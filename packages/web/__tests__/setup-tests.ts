@@ -109,6 +109,16 @@ jest.mock("~/utils/trpc", () => ({
   api: jest.requireActual("~/__tests__/trpc-react").trpcReact,
 }));
 
+// Flags come from `mockFeatureFlags` in test-utils instead of `/api/flags`. A test file
+// that mocks this module itself replaces this. `use-feature-flags.spec.ts` tests the hook.
+jest.mock("~/hooks/use-feature-flags", () => ({
+  useFeatureFlags: () =>
+    jest.requireActual("~/__tests__/feature-flags-mock").getMockFeatureFlags(),
+}));
+beforeEach(() => {
+  jest.requireActual("~/__tests__/feature-flags-mock").setMockFeatureFlags({});
+});
+
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(async () => {
   // Unmount observers first, then cancel queries and settle registry loads while

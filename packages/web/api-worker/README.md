@@ -45,6 +45,32 @@ does not select this config and would write the pages Worker instead. Add
   `8453`, `42161`, `43114`, and `81457` (comma-separated URLs; omit a chain to use
   its public endpoint only)
 
+## Feature flags
+
+Flags live in [Cloudflare Flagship](https://developers.cloudflare.com/flagship/), one
+app per environment, bound to this Worker as `FLAGS` (`flagship` in `wrangler.jsonc`).
+Evaluation happens inside the Worker from configuration Flagship propagates, so a read
+makes no network call. A change reaches every location within about 30 seconds, and
+open tabs pick it up within a minute (`hooks/use-feature-flags.ts` polls `/api/flags`).
+
+- Keys and the browser's fallback values are in `config/feature-flags.ts`. Server-only
+  flags (`evm-rpc-proxy`, `solana-skip-routes`) are read in API handlers through
+  `isServerFlagEnabled` and are never sent to the browser.
+- Each flag is a boolean with variations `on` (true) and `off` (false), default `off`,
+  and one catch-all rule serving `on`. Enabling the flag turns it on; disabling it
+  serves `off`. A missing flag or an evaluation error also reads as off.
+- Adding a flag: add it to `AvailableFlags` and `CLIENT_FLAG_KEYS` (or
+  `SERVER_FLAG_KEYS`), then create it in every app:
+
+  ```bash
+  yarn wrangler flagship flags create <APP_ID> <key> --rule "serve=on" --disabled
+  yarn wrangler flagship flags enable <APP_ID> <key>   # when it should be on
+  ```
+
+- Local development evaluates against an empty local store, so client flags take their
+  fallback values and server-only flags are off. To use the staging values, run
+  `yarn wrangler flagship flags pull <STAGING_APP_ID>` once from `packages/web`.
+
 ## Request scope
 
 On Workers a promise may only settle in the request that created it, so in-flight

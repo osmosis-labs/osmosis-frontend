@@ -197,7 +197,7 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
         ? "limit"
         : queryType;
 
-    // The flag can flip while a review is open (LaunchDarkly streams updates),
+    // The flag can flip while a review is open (flags are re-read every minute),
     // which would turn a reviewed limit order into an unreviewed market order.
     // Close the review so the user must review the new order type.
     useEffect(() => {

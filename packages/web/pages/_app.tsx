@@ -11,16 +11,9 @@ import localizedFormat from "dayjs/plugin/localizedFormat";
 import relativeTime from "dayjs/plugin/relativeTime";
 import updateLocale from "dayjs/plugin/updateLocale";
 import utc from "dayjs/plugin/utc";
-import { ProviderConfig, withLDProvider } from "launchdarkly-react-client-sdk";
 import type { AppProps } from "next/app";
 import { NuqsAdapter } from "nuqs/adapters/next/pages";
-import {
-  ComponentType,
-  FunctionComponent,
-  ReactNode,
-  useEffect,
-  useMemo,
-} from "react";
+import { FunctionComponent, ReactNode, useEffect, useMemo } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { Bounce, ToastContainer } from "react-toastify";
 import { WagmiProvider } from "wagmi";
@@ -202,25 +195,4 @@ const MainLayoutWrapper: FunctionComponent<{
   );
 };
 
-const ldAnonymousContext = {
-  key: "SHARED-CONTEXT-KEY",
-  anonymous: true,
-};
-
-const myID = process.env.NEXT_PUBLIC_LAUNCH_DARKLY_CLIENT_SIDE_ID;
-
-const isClientIdValid = Boolean(myID);
-
-const ldConfig: ProviderConfig = {
-  clientSideID: process.env.NEXT_PUBLIC_LAUNCH_DARKLY_CLIENT_SIDE_ID || "",
-  options: {
-    bootstrap: "localStorage",
-  },
-  context: ldAnonymousContext,
-};
-
-const LDWrappedApp = isClientIdValid
-  ? withLDProvider(ldConfig)(MyApp as ComponentType<{}>)
-  : MyApp;
-
-export default api.withTRPC(LDWrappedApp);
+export default api.withTRPC(MyApp);

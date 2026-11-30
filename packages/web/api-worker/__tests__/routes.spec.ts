@@ -33,6 +33,7 @@ const ROUTE_FIXTURE: readonly (readonly [string, ApiHandlerId])[] = [
   ["/api/skip-track-tx", "skipTrackTx"],
   ["/api/skip-tx-status", "skipTxStatus"],
   ["/api/csp-report", "cspReport"],
+  ["/api/flags", "flags"],
 ];
 
 const FIXTURE_IDS = [...new Set(ROUTE_FIXTURE.map(([, id]) => id))];

@@ -92,8 +92,7 @@ yarn cf:cache:create
 
 Configure public `NEXT_PUBLIC_*` values in the build environment or the ignored
 `packages/web/.env.production.local` file before building. In particular, use the
-staging LaunchDarkly client-side ID and WalletConnect project key (allow the
-staging origin in their settings). Set the desired sidecar, historical-data, and
+staging WalletConnect project key (allow the staging origin in its settings). Set the desired sidecar, historical-data, and
 chain endpoints; `packages/web/.env` documents the defaults. Dashboard-only
 changes to public variables do not update the browser bundle: rebuild to change
 them. Supply build-time API credentials if your data-generation configuration
@@ -110,9 +109,10 @@ the API Worker. The frontend also needs `COINGECKO_API_KEY` and `NUMIA_API_KEY`
 for prerendering and ISR. `api-worker/README.md` covers API secrets and deployment.
 Only enable providers whose staging credentials are configured.
 
-For Solana testing, configure `NEXT_PUBLIC_LAUNCH_DARKLY_CLIENT_SIDE_ID` at build
-time and enable `solana-skip-routes` in that LaunchDarkly environment. Deployed
-builds intentionally return 404 from `/api/solana-rpc` without the flag enabled.
+Feature flags live in Cloudflare Flagship, one app per environment, bound to the API
+Worker as `FLAGS` (see "Feature flags" in `api-worker/README.md`). For Solana testing,
+enable `solana-skip-routes` in the staging app. `/api/solana-rpc` and `/api/evm-rpc`
+return 404 while their flags are off.
 
 Deploy the API Worker first (`yarn cf:api:deploy`, see `api-worker/README.md`): until
 it exists, the binding fails `/api/*`. Then deploy to the dedicated staging Worker, not a

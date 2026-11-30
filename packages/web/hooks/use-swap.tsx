@@ -1181,7 +1181,7 @@ function useSwapAmountInput({
     gasAmount: gasAmount,
   });
 
-  // Flags are undefined until LaunchDarkly loads, so coerce to keep this a
+  // Flags are undefined until the feature flags load, so coerce to keep this a
   // boolean: an undefined `enabled` would let the quote query run.
   const balanceQuoteQueryEnabled =
     !disableQuotes &&
