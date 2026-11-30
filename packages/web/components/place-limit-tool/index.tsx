@@ -211,6 +211,8 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
     );
 
     const [fiatAmount, setFiatAmount] = useState<string>("");
+    /** Set when the user switches between the fiat and token fields. */
+    const userPickedField = useRef(false);
 
     // Highlight state for the amount presets in limit-buy. Unlike market and
     // limit-sell (which drive a `useAmountInput` whose own `fraction` tracks
@@ -278,6 +280,30 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
       limitOnly,
     });
 
+    // The default field (`focused`) depends on `inGivenOut`, which can still be loading
+    // when the tool mounts. Apply it once the flags load, unless the user has already
+    // switched fields or typed an amount (switching then would change its meaning).
+    const flagsReady = featureFlags._isInitialized;
+    const flagDefaultApplied = useRef(flagsReady);
+    const tokenAmountEntered = Boolean(
+      swapState.inAmountInput.inputAmount ||
+      swapState.marketState.inAmountInput.inputAmount
+    );
+    useEffect(() => {
+      if (!flagsReady || flagDefaultApplied.current) return;
+      flagDefaultApplied.current = true;
+      if (userPickedField.current || fiatAmount !== "" || tokenAmountEntered) {
+        return;
+      }
+      setFocused(!featureFlags.inGivenOut && tab === "sell" ? "token" : "fiat");
+    }, [
+      flagsReady,
+      featureFlags.inGivenOut,
+      tab,
+      fiatAmount,
+      tokenAmountEntered,
+    ]);
+
     const selectedBaseDenom = swapState.baseAsset?.coinMinimalDenom;
     const selectedQuoteDenom = swapState.quoteAsset?.coinMinimalDenom;
     useEffect(() => {
@@ -307,13 +333,15 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
       slippageConfig.setDefaultSlippage(defaultSlippage);
     }, [quoteType, slippageConfig]);
 
+    // Only once the flags have loaded; see the swap tool's matching effect.
+    const inGivenOutOff = flagsReady && !featureFlags.inGivenOut;
     useEffect(() => {
-      if (!featureFlags.inGivenOut && quoteType === "in-given-out") {
+      if (inGivenOutOff && quoteType === "in-given-out") {
         setQuoteType("out-given-in");
 
         setFocused(tab === "buy" ? "fiat" : "token");
       }
-    }, [featureFlags.inGivenOut, quoteType, tab]);
+    }, [inGivenOutOff, quoteType, tab]);
 
     useDynamicSlippageConfig({
       slippageConfig,
@@ -1020,6 +1048,7 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
                 type="button"
                 className="inline-flex min-h-[2rem] flex-1 items-center gap-2 text-start disabled:pointer-events-none disabled:cursor-default"
                 onClick={() => {
+                  userPickedField.current = true;
                   setFocused((p) => (p === "fiat" ? "token" : "fiat"));
                   if (inputRef.current) {
                     inputRef.current.focus();

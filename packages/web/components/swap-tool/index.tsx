@@ -114,12 +114,16 @@ export const SwapTool: FunctionComponent<SwapToolProps> = memo(
       if (type !== null) setType(null);
     });
 
+    // Only once the flags have loaded: while they load `inGivenOut` is undefined, and
+    // an amount typed into the output field must not be turned into an input amount.
+    const inGivenOutOff =
+      featureFlags._isInitialized && !featureFlags.inGivenOut;
     useEffect(() => {
-      if (!featureFlags.inGivenOut && quoteType === "in-given-out") {
+      if (inGivenOutOff && quoteType === "in-given-out") {
         setQuoteType("out-given-in");
         fromAmountInputEl.current?.focus();
       }
-    }, [featureFlags.inGivenOut, quoteType]);
+    }, [inGivenOutOff, quoteType]);
 
     const { address, walletStatus, isWalletConnected } = useWallet(chainId);
     const slippageConfig = useSwapSlippageConfig();

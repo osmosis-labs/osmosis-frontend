@@ -142,3 +142,45 @@ it("turns 1-Click Trading off on mobile and without fee simulation", async () =>
   expect(noSim.result.current.oneClickTrading).toBe(false);
   noSim.client.clear();
 });
+
+it("serves the cached flags, not yet initialized, until /api/flags answers", async () => {
+  localStorage.setItem(
+    CACHE_KEY,
+    JSON.stringify({ ...allFlags(true), limitOrders: false })
+  );
+  let answer: (response: Response) => void = () => {};
+  fetchMock.mockReturnValue(new Promise<Response>((r) => (answer = r)));
+  const { result, client } = renderFlags();
+
+  expect(result.current._isInitialized).toBe(false);
+  expect(result.current.limitOrders).toBe(false);
+  expect(result.current.inGivenOut).toBe(true);
+
+  answer(
+    new Response(JSON.stringify({ flags: allFlags(true), missing: [] }), {
+      headers: { "Content-Type": "application/json" },
+    })
+  );
+  await waitFor(() => expect(result.current._isInitialized).toBe(true));
+  expect(result.current.limitOrders).toBe(true);
+  client.clear();
+});
+
+it("falls back at once on a 4xx instead of retrying", async () => {
+  serve({ error: "Not found" }, 404);
+  const { result, client } = renderFlags();
+
+  await waitFor(() => expect(result.current._isInitialized).toBe(true));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(result.current.inGivenOut).toBe(FALLBACK_CLIENT_FLAGS.inGivenOut);
+  client.clear();
+});
+
+it("retries a 5xx twice before falling back", async () => {
+  serve({ error: "down" }, 503);
+  const { result, client } = renderFlags();
+
+  await waitFor(() => expect(result.current._isInitialized).toBe(true));
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  client.clear();
+});
