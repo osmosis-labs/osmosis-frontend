@@ -100,8 +100,12 @@ const Transactions: React.FC = memo(() => {
           })
         : undefined;
       if (asset) {
+        // Keep the asset page's own query (e.g. `ref=portfolio`, which sets its
+        // back button); the path itself is rebuilt from the listed asset.
+        const queryIndex = fromPath.indexOf("?");
+        const query = queryIndex === -1 ? "" : fromPath.slice(queryIndex);
         return {
-          href: `/assets/${encodeURIComponent(asset.coinMinimalDenom)}`,
+          href: `/assets/${encodeURIComponent(asset.coinMinimalDenom)}${query}`,
           label: asset.symbol,
         };
       }
