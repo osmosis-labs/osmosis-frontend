@@ -67,9 +67,18 @@ open tabs pick it up within a minute (`hooks/use-feature-flags.ts` polls `/api/f
   yarn wrangler flagship flags enable <APP_ID> <key>   # when it should be on
   ```
 
+- Apps (account Osmosis Labs, dashboard Compute > Flagship):
+
+  | Environment | App                           | ID                                     |
+  | ----------- | ----------------------------- | -------------------------------------- |
+  | stage       | `osmosis-frontend-stage`      | `0ecef60f-31bb-4fa6-8646-9ab7131e1cae` |
+  | production  | `osmosis-frontend-production` | `00108b48-c3de-4d8a-8888-b89ca3d6cb7f` |
+  | testnet     | `osmosis-frontend-testnet`    | `961a3163-9588-41a5-8361-3d6ca70aa29e` |
+
 - Local development evaluates against an empty local store, so client flags take their
   fallback values and server-only flags are off. To use the staging values, run
-  `yarn wrangler flagship flags pull <STAGING_APP_ID>` once from `packages/web`.
+  `yarn wrangler flagship flags pull 0ecef60f-31bb-4fa6-8646-9ab7131e1cae` once from
+  `packages/web` (needs `wrangler login`).
 
 ## Request scope
 

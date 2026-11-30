@@ -83,9 +83,9 @@ export const FALLBACK_CLIENT_FLAGS: ClientFlags = {
   onrampmoney: true,
   multiTxBridgeRoutes: true,
   positionMigration: true,
-  solanaSkipRoutes: false,
-  fastBridgeTransfers: false,
-  fastBridgeTransfersNonEvmSources: false,
+  solanaSkipRoutes: true,
+  fastBridgeTransfers: true,
+  fastBridgeTransfersNonEvmSources: true,
   inactiveValidatorAlerts: false,
   forcedMigrations: true,
 };

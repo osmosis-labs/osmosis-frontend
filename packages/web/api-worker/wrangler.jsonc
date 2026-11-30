@@ -21,6 +21,15 @@
     // Unset, tRPC treats the Worker as development and puts stack traces in error responses.
     "NODE_ENV": "production",
   },
+  // Feature flags (README "Feature flags"). One Flagship app per environment; bindings
+  // are not inherited, so each env below names its own app.
+  "flagship": [
+    {
+      "binding": "FLAGS",
+      // osmosis-frontend-stage
+      "app_id": "0ecef60f-31bb-4fa6-8646-9ab7131e1cae",
+    },
+  ],
   "observability": {
     "enabled": true,
   },
@@ -53,6 +62,13 @@
       "vars": {
         "NODE_ENV": "production",
       },
+      "flagship": [
+        {
+          "binding": "FLAGS",
+          // osmosis-frontend-production
+          "app_id": "00108b48-c3de-4d8a-8888-b89ca3d6cb7f",
+        },
+      ],
     },
     // osmosis-frontend-api-testnet, bound from osmosis-frontend-testnet.
     "testnet": {
@@ -61,6 +77,13 @@
       "vars": {
         "NODE_ENV": "production",
       },
+      "flagship": [
+        {
+          "binding": "FLAGS",
+          // osmosis-frontend-testnet
+          "app_id": "961a3163-9588-41a5-8361-3d6ca70aa29e",
+        },
+      ],
     },
   },
 }
