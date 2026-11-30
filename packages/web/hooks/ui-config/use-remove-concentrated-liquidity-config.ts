@@ -327,16 +327,21 @@ export function useRemoveConcentratedLiquidityConfig(
     // the shortfall (and is swapped, still at or above the min-out) instead.
     // Truncation is per-leg, so the actual total input is slightly below the
     // full quote input.
-    const routes = zapQuote.quote.split.map((route) => ({
-      pools: route.pools.map((routePool, i: number) => ({
-        id: routePool.id,
-        tokenOutDenom: route.tokenOutDenoms[i],
-      })),
-      tokenInAmount: new Dec(route.initialAmount)
-        .mul(slippageMultiplier)
-        .truncate()
-        .toString(),
-    }));
+    const routes = zapQuote.quote.split
+      .map((route) => ({
+        pools: route.pools.map((routePool, i: number) => ({
+          id: routePool.id,
+          tokenOutDenom: route.tokenOutDenoms[i],
+        })),
+        tokenInAmount: new Dec(route.initialAmount)
+          .mul(slippageMultiplier)
+          .truncate()
+          .toString(),
+      }))
+      // A dust leg can truncate to zero, which the chain rejects in a split
+      // route; it contributes nothing, so drop it (a single surviving leg
+      // composes as a plain single-route swap).
+      .filter((route) => route.tokenInAmount !== "0");
 
     // The min-out tracks the ACTUAL scaled input, not the full quote output:
     // scale the expected output by the realised input ratio (sum of scaled leg

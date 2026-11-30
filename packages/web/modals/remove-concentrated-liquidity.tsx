@@ -35,7 +35,10 @@ import { EntityImage } from "~/components/ui/entity-image";
 import { RecapRow } from "~/components/ui/recap-row";
 import { Slider } from "~/components/ui/slider";
 import { OsmosisChainInfo } from "~/config/chain";
-import { HighSlippageToleranceGate } from "~/config/trade-warnings";
+import {
+  HighPriceImpactGate,
+  HighSlippageToleranceGate,
+} from "~/config/trade-warnings";
 import { useConnectWalletModalRedirect, useTranslation } from "~/hooks";
 import {
   getTokenInFeeAmountFiatValue,
@@ -193,17 +196,20 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
         )
       : undefined;
 
+  // The execution plan for the current quote exists: the only state in which
+  // the breakdown, the high-cost warning and its Confirm describe what will
+  // be signed.
+  const planReady =
+    quoteCurrent && !quoteFailed && !zapOutBlockedReason && Boolean(swapMinOut);
+
   // The impact figure every guard and value display below must use: the
   // quoted impact compounded with the own-pool post-withdraw degradation
   // (`swapEffectiveImpact`). A direct own-pool route can quote ~1% impact
   // while the withdraw-thinned book degrades the output far past the
   // high-cost threshold; the raw quote figure alone would let that through
-  // unconfirmed and overstate value out. Falls back to the quoted impact
-  // while the execution plan isn't ready (submission is blocked then).
-  // Undefined when SQS could not compute the impact: never a 0% placeholder.
-  const effectiveImpact = swapImpactUnknown
-    ? undefined
-    : (swapEffectiveImpact ?? quote?.priceImpactTokenOut?.toDec());
+  // unconfirmed and overstate value out. Undefined until the plan exists,
+  // and when SQS could not compute the impact: never a 0% placeholder.
+  const effectiveImpact = swapImpactUnknown ? undefined : swapEffectiveImpact;
 
   // Value lost on the swapped slice (impact + fee), then the whole-position
   // value out. Uses the swap tool's fiat method so value out can't exceed in.
@@ -291,18 +297,20 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
     config.targetBaseValueFraction !== undefined &&
     !requiredSwap;
 
-  // High price-impact guard, mirroring the zap-in: a large-loss swap requires an
-  // explicit Confirm before it can be submitted. An impact SQS could not
-  // compute counts as high cost.
-  // A tolerance at or above the shared gate also needs the Confirm, as on the
-  // zap-in and the swap review (the slippage row shows its warning).
+  // High-cost guard, on the shared trade gates: an effective impact at or
+  // above `HighPriceImpactGate`, an impact SQS could not compute, or a
+  // tolerance at or above `HighSlippageToleranceGate` (the slippage row shows
+  // its warning) requires an explicit Confirm before submission. Evaluated
+  // only once the plan exists, so the Confirm is never given against figures
+  // other than the ones being signed.
   const slippageHigh = zapSlippageConfig.slippage
     .toDec()
     .gte(HighSlippageToleranceGate);
-  const highImpact = Boolean(
-    swapImpactUnknown || effectiveImpact?.lt(new Dec(-0.1))
-  );
-  const highCost = Boolean(needsSwap && quote && (highImpact || slippageHigh));
+  const impactOverGate = effectiveImpact
+    ? priceImpactLoss(effectiveImpact).gte(HighPriceImpactGate)
+    : false;
+  const highImpact = swapImpactUnknown || impactOverGate;
+  const highCost = needsSwap && planReady && (highImpact || slippageHigh);
 
   // The shared frozen-basis acknowledgement: the Confirm holds only for the
   // swap it was given for (identity: direction plus the live swap amount, which
@@ -310,7 +318,7 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
   // when a refetch worsens the effective impact past `AckReArmTolerance`, the
   // tolerance rises, or a new warning type appears.
   const lossFigures: LossFigures | undefined =
-    needsSwap && requiredSwap && quote
+    needsSwap && planReady && requiredSwap
       ? {
           identityKey: `${requiredSwap.tokenInCurrency.coinMinimalDenom}>${
             requiredSwap.tokenOutCurrency.coinMinimalDenom
@@ -321,7 +329,7 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
             : new Dec(0),
           priceImpactUnknown: swapImpactUnknown,
           warnSlippage: slippageHigh,
-          warnPriceImpact: Boolean(effectiveImpact?.lt(new Dec(-0.1))),
+          warnPriceImpact: impactOverGate,
           swapImpactUnknown,
         }
       : undefined;
@@ -588,7 +596,7 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
                   />
                 )}
 
-                {highCost && quote && quoteCurrent && (
+                {highCost && (
                   <div className="flex items-center gap-3 rounded-xl border border-rust-500 bg-rust-800/40 p-3">
                     <Icon
                       id="alert-circle-filled"
