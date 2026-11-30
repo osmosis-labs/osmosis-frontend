@@ -32,7 +32,7 @@ export type SkipChain = {
   chain_type: string;
 };
 
-export type SkipRouteRequestBase = {
+type SkipRouteRequestBase = {
   source_asset_denom: string;
   source_asset_chain_id: string;
   dest_asset_denom: string;
@@ -62,12 +62,12 @@ export type SkipRouteRequestBase = {
   };
 };
 
-export type SkipRouteRequestGivenIn = SkipRouteRequestBase & {
+type SkipRouteRequestGivenIn = SkipRouteRequestBase & {
   amount_in: string;
   amount_out?: never;
 };
 
-export type SkipRouteRequestGivenOut = SkipRouteRequestBase & {
+type SkipRouteRequestGivenOut = SkipRouteRequestBase & {
   amount_in?: never;
   amount_out: string;
 };
@@ -142,7 +142,7 @@ export type SkipOperation =
  * source chain first. The same fee is reported as one `BRIDGE` entry in the
  * route's `estimated_fees`, which is what the quote reads.
  */
-export type SkipGoFastTransfer = {
+type SkipGoFastTransfer = {
   from_chain_id: string;
   to_chain_id: string;
   fee: {
@@ -166,7 +166,7 @@ export type SkipGoFastTransfer = {
  * IBC Eureka transfer between the Cosmos Hub and Ethereum. Its relay fee is
  * reported as a SMART_RELAY estimated fee, like CCTP.
  */
-export type SkipEurekaTransfer = {
+type SkipEurekaTransfer = {
   from_chain_id: string;
   to_chain_id: string;
   denom_in: string;
@@ -176,7 +176,7 @@ export type SkipEurekaTransfer = {
 };
 
 /** A swap performed on the destination EVM chain by the Axelar GMP executor. */
-export type SkipEvmSwap = {
+type SkipEvmSwap = {
   input_token: string;
   /**
    * What the executor's calldata spends. Skip fixes this at the untoleranced
@@ -190,7 +190,7 @@ export type SkipEvmSwap = {
   denom_out: string;
 };
 
-export type SkipTransfer = {
+type SkipTransfer = {
   port: string;
   channel: string;
   chain_id: string;
@@ -206,25 +206,25 @@ export type SkipSwap = (
   estimated_affiliate_fee?: string;
 };
 
-export type SkipSwapExactCoinIn = {
+type SkipSwapExactCoinIn = {
   swap_venue: SkipSwapVenue;
   swap_operations: SkipSwapOperation[];
   swap_amount_in?: string;
   price_impact_percent?: string;
 };
 
-export type SkipSwapVenue = {
+type SkipSwapVenue = {
   name: string;
   chain_id: string;
 };
 
-export type SkipSwapOperation = {
+type SkipSwapOperation = {
   pool: string;
   denom_in: string;
   denom_out: string;
 };
 
-export type SkipAxelarTransfer = {
+type SkipAxelarTransfer = {
   from_chain: string;
   from_chain_id: string;
   to_chain: string;
@@ -237,7 +237,7 @@ export type SkipAxelarTransfer = {
 };
 
 /** A Circle CCTP burn-and-mint leg, used on the native USDC routes. */
-export type SkipCctpTransfer = {
+type SkipCctpTransfer = {
   from_chain_id: string;
   to_chain_id: string;
   burn_token: string;
@@ -260,7 +260,7 @@ export type SkipCctpTransfer = {
   };
 };
 
-export type SkipSwapExactCoinOut = {
+type SkipSwapExactCoinOut = {
   swap_venue: SkipSwapVenue;
   swap_operations: SkipSwapOperation[];
   swap_amount_out: string;
@@ -291,7 +291,7 @@ export type SkipMsgsRequest = {
   client_id?: string;
 };
 
-export type SkipAffiliate = {
+type SkipAffiliate = {
   basis_points_fee: string;
   address: string;
 };
@@ -350,13 +350,13 @@ export type SkipEvmTx = {
   required_erc20_approvals: SkipERC20Approval[];
 };
 
-export type SkipERC20Approval = {
+type SkipERC20Approval = {
   token_contract: Address;
   spender: Address;
   amount: string;
 };
 
-export type SkipStatusState =
+type SkipStatusState =
   | "STATE_UNKNOWN"
   | "STATE_SUBMITTED"
   | "STATE_PENDING"

@@ -13,6 +13,7 @@ export interface SquidGetRouteParams {
   receiveGasOnDestination: boolean;
 }
 
+/** @public Named in emitted declarations (exported signatures), so it must stay exported. */
 export interface SquidToken {
   chainId: string | number;
   address: string;
@@ -23,6 +24,7 @@ export interface SquidToken {
   ibcDenom?: string;
 }
 
+/** @public Named in emitted declarations (exported signatures), so it must stay exported. */
 export interface SquidChain {
   chainId: string | number;
   chainType: "evm" | "cosmos";

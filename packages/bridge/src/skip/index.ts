@@ -2551,7 +2551,7 @@ export class SkipBridgeProvider implements BridgeProvider {
  * identical msgs (verified against the live API), so rebuilt steps stay
  * signable no matter how long the intermediate funds took to arrive.
  */
-export function removeSmartRelayFeeQuotes<T>(value: T): T {
+function removeSmartRelayFeeQuotes<T>(value: T): T {
   if (Array.isArray(value)) {
     return value.map(removeSmartRelayFeeQuotes) as T;
   }

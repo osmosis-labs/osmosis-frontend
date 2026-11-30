@@ -13,11 +13,13 @@ interface ScreenManagerState {
   canGoBack: boolean;
 }
 
-export const [ScreenManagerProvider, useScreenManager] =
+const [ScreenManagerProvider, useScreenManager] =
   createContext<ScreenManagerState>({
     strict: true,
     name: "ScreenManager",
   });
+
+export { useScreenManager };
 
 interface ScreenManagerProps {
   defaultScreen?: string;

@@ -1,7 +1,14 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // Exports referenced elsewhere in their own module are not dead code.
-  "ignoreExportsUsedInFile": true,
+  // An export only its own module uses is still dead API surface: drop the `export`.
+  "ignoreExportsUsedInFile": false,
+  // Entry exports count too: the internal packages were never published (see npm),
+  // so their index exports are API for this repo only. Workspaces whose entries are
+  // consumed by tooling or by npm users opt out below.
+  // Caveat: a `jest.requireActual("@osmosis-labs/<pkg>")` anywhere marks every export
+  // of that package as used, so server, tx, unit and utils entry exports are
+  // effectively unchecked until those mocks name what they keep.
+  "includeEntryExports": true,
   // Workspace imports resolve through build/ (package main), so CI builds first.
   // The emitted output itself is not source and is never reported on.
   "ignore": ["**/build/**"],
@@ -16,7 +23,14 @@
       // tsx CLI scripts run from package.json scripts, workflows and the README.
       "entry": ["scripts/*.ts"],
     },
+    "packages/math": {
+      // Published to npm: its exports (deep build/ paths included) are public API.
+      "includeEntryExports": false,
+      "ignoreExportsUsedInFile": true,
+    },
     "packages/proto-codecs": {
+      // Published to npm.
+      "includeEntryExports": false,
       // Telescope output: regenerated wholesale, never hand-edited.
       "ignore": ["src/codegen/**"],
     },
@@ -25,6 +39,8 @@
       "entry": ["src/__tests_e2e__/**/*.spec.ts"],
     },
     "packages/web": {
+      // Entry exports here are consumed by Next, wrangler, webpack aliases and CLIs.
+      "includeEntryExports": false,
       "entry": [
         "api-worker/worker.ts",
         "router/worker.ts",

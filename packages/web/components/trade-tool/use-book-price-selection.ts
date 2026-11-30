@@ -22,7 +22,7 @@ export interface WidgetPair {
  * orientation, it was picked on. A price from another pair, or from a book
  * quoted the other way round, must never reach the limit price.
  */
-export function bookPriceForPair(
+function bookPriceForPair(
   selection: BookPriceSelection | undefined,
   pair: WidgetPair
 ): string {
