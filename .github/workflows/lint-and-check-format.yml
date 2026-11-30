@@ -70,6 +70,19 @@ jobs:
         if: steps.cache-deps.outputs.cache-hit != 'true'
         run: corepack yarn install --immutable
 
+      - name: Cache workspace packages build
+        uses: actions/cache@v5
+        with:
+          path: |
+            packages/*/build
+            packages/*/tsconfig.tsbuildinfo
+          key: ${{ runner.OS }}-packages-build-${{ hashFiles('packages/*/src/**', 'packages/*/package.json', 'packages/*/tsconfig.json', 'tsconfig.json', 'tsconfig.packages.json', 'yarn.lock') }}
+
+      # Workspace packages resolve through their build/ output (package main). Without
+      # it knip cannot link cross-workspace imports and silently under-reports.
+      - name: Build workspace packages
+        run: corepack yarn build:packages
+
       - name: Knip
         run: corepack yarn knip --no-progress --treat-config-hints-as-errors
 

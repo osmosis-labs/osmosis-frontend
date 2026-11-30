@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // Exports referenced elsewhere in their own module are not dead code.
   "ignoreExportsUsedInFile": true,
+  // Workspace imports resolve through build/ (package main), so CI builds first.
+  // The emitted output itself is not source and is never reported on.
+  "ignore": ["**/build/**"],
   "workspaces": {
     ".": {},
     "packages/bridge": {
