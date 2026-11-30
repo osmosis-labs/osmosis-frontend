@@ -1,0 +1,52 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Exports referenced elsewhere in their own module are not dead code.
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {},
+    "packages/bridge": {
+      // Imported by web through the deep path @osmosis-labs/bridge/build/int3face/transfer-status
+      // (kept so past int3face transfers in local history still resolve).
+      "entry": ["src/int3face/transfer-status.ts"],
+    },
+    "packages/e2e": {
+      // tsx CLI scripts run from package.json scripts, workflows and the README.
+      "entry": ["scripts/*.ts"],
+    },
+    "packages/proto-codecs": {
+      // Telescope output: regenerated wholesale, never hand-edited.
+      "ignore": ["src/codegen/**"],
+    },
+    "packages/trpc": {
+      // Run by `test:e2e`, which overrides testMatch on the CLI.
+      "entry": ["src/__tests_e2e__/**/*.spec.ts"],
+    },
+    "packages/web": {
+      "entry": [
+        "api-worker/worker.ts",
+        "router/worker.ts",
+        "config/*.server.ts",
+        "localizations/dayjs-locale-*.js",
+        "localizations/scripts/*.{js,mjs}",
+        "__tests_wallet_local__/**/*.spec.tsx",
+        "jest.wallet-local-chain.config.js",
+        "etc/*/index.js",
+        "next-sitemap.config.js",
+        // Loaded implicitly by opennextjs-cloudflare.
+        "open-next.config.ts",
+      ],
+      "ignore": ["**/tradingview/**", "**/light-weight-charts/**"],
+      "ignoreDependencies": [
+        // Webpack alias target for bip39 (next.config.js, api-worker).
+        "bip39-light",
+        // Loaded by next/image at runtime, never imported.
+        "sharp",
+        // Opt-in render debugging hooks documented in the README.
+        "use-debugger-hooks",
+        // Transitive dependency mocked in __tests__/setup-tests.ts.
+        "@chain-registry/client",
+      ],
+    },
+    "packages/*": {},
+  },
+}

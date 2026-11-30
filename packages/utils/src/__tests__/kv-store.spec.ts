@@ -1,5 +1,3 @@
-/** @jest-environment ../../jsdom-extended.js */
-
 import "fake-indexeddb/auto";
 
 import { IndexedDBKVStore, LocalKVStore } from "../kv-store";
