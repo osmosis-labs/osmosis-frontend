@@ -297,7 +297,9 @@ export function useRemoveConcentratedLiquidityConfig(
   const { data: liquidityDepths, isError: isDepthsError } =
     api.local.concentratedLiquidity.getLiquidityPerTickRange.useQuery(
       { poolId },
-      { enabled: needsDepthAdjustment }
+      // Refreshed with the 5s requote: another LP's withdrawal while the
+      // modal is open would otherwise leave the min-out on stale depths.
+      { enabled: needsDepthAdjustment, refetchInterval: 5_000 }
     );
 
   // The swap-leg execution plan: the slippage-scaled per-leg routes and the

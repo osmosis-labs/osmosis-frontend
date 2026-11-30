@@ -118,6 +118,12 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
     config.targetBaseValueFraction ?? currentBaseValueFraction;
   const setTargetMix = (fraction: number | undefined) =>
     config.setTargetBaseValueFraction(fraction);
+  // Slider position of the no-swap point (where the handle renders while no
+  // target is chosen); the center until the current ratio loads.
+  const mixStartValue =
+    currentBaseValueFraction === undefined
+      ? 50
+      : Math.round((1 - currentBaseValueFraction) * 100);
   // Whether the mix slider's current interaction started with a pointer (see
   // its `onValueCommit`).
   const mixPointerActive = useRef(false);
@@ -226,9 +232,17 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
           )
         )
       : undefined;
+  // The swapped slice can lose at most its whole value (a fee larger than a
+  // near-zero output would otherwise push value out below zero).
   const swapCost =
     swapInValue && swapValueOut
-      ? swapInValue.toDec().sub(swapValueOut.toDec())
+      ? swapInValue
+          .toDec()
+          .sub(
+            swapValueOut.toDec().isNegative()
+              ? new Dec(0)
+              : swapValueOut.toDec()
+          )
       : undefined;
   // No value out without a known cost: showing value in instead would read as
   // a free swap.
@@ -463,12 +477,25 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
                 // ratio (the no-swap point); falls back to center until that
                 // loads.
                 value={[Math.round((1 - (displayMixFraction ?? 0.5)) * 100)]}
+                // Landing on the start position, by any input and including an
+                // end when the start rounds to one, restores the explicit
+                // no-swap state (undefined) rather than a near-equal numeric
+                // target, so returning there never leaves a dust swap. This
+                // lives in the change handler because Radix fires a key step's
+                // commit BEFORE its change, and skips the commit when a drag
+                // ends where it began.
                 onValueChange={(value: number[]) => {
-                  setTargetMix(Number((1 - value[0] / 100).toFixed(2)));
+                  setTargetMix(
+                    value[0] === mixStartValue
+                      ? undefined
+                      : Number((1 - value[0] / 100).toFixed(2))
+                  );
                 }}
-                // Radix commits on every key step as well as on pointer
-                // release; only a pointer release gets the 2% snap band, or a
-                // one-step arrow move would always snap straight back.
+                // Pointer release within 2% of the current ratio also counts
+                // as returning to the start. Pointer only: Radix commits on
+                // every key step too, and a one-step arrow move would always
+                // snap straight back. The ends are always a deliberate
+                // all-one-asset choice.
                 onPointerDown={() => {
                   mixPointerActive.current = true;
                 }}
@@ -478,26 +505,15 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
                 onValueCommit={(value: number[]) => {
                   const fromPointer = mixPointerActive.current;
                   mixPointerActive.current = false;
-                  // Returning to the start restores the explicit no-swap state
-                  // (undefined) rather than a near-equal numeric target, so a
-                  // near-miss never triggers a tiny swap. A pointer released
-                  // within 2% of the current ratio counts; a key step counts
-                  // only when it lands on the start position itself. The ends
-                  // are always a deliberate all-one-asset choice. If the current
-                  // ratio is unknown, the handle renders at 50, so landing there
-                  // is the way back to a plain withdrawal.
-                  if (value[0] === 0 || value[0] === 100) return;
-                  const startValue =
-                    currentBaseValueFraction === undefined
-                      ? 50
-                      : Math.round((1 - currentBaseValueFraction) * 100);
-                  const backToStart =
-                    fromPointer && currentBaseValueFraction !== undefined
-                      ? Math.abs(
-                          1 - value[0] / 100 - currentBaseValueFraction
-                        ) <= 0.02
-                      : value[0] === startValue;
-                  if (backToStart) setTargetMix(undefined);
+                  if (
+                    fromPointer &&
+                    currentBaseValueFraction !== undefined &&
+                    value[0] !== 0 &&
+                    value[0] !== 100 &&
+                    Math.abs(1 - value[0] / 100 - currentBaseValueFraction) <=
+                      0.02
+                  )
+                    setTargetMix(undefined);
                 }}
                 min={0}
                 max={100}
