@@ -365,11 +365,11 @@ export const OrderHistory = ({
   const rowVirtualizer = useWindowVirtualizer({
     count: rows.length,
     getItemKey: getRowKey,
-    // Group-header rows (string entries) are short; data rows are taller. A
-    // single height for both left big gaps around the "Pending"/"Past" headers.
+    // Group-header rows (string entries) are shorter than data rows. 72px
+    // matches stage's pool-page header (tr py-2 + td p-4 around the label).
     estimateSize: (index) => {
       if (isMobile) return 60;
-      return typeof rows[index] === "string" ? 48 : 80;
+      return typeof rows[index] === "string" ? 72 : 80;
     },
     paddingEnd: 110,
     overscan: 10,
