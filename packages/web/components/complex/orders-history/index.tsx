@@ -347,8 +347,24 @@ export const OrderHistory = ({
     [groups, groupedOrders]
   );
 
+  // Key rows by identity, and give the virtualizer a new key function whenever
+  // the rows change: it caches sizes by key and only recomputes them when its
+  // options (not `estimateSize`) change, so an order moving between groups at
+  // the same row count would otherwise keep the previous row's height.
+  const getRowKey = useCallback(
+    (index: number) => {
+      const row = rows[index];
+      if (!row) return index;
+      return typeof row === "string"
+        ? `group-${row}`
+        : `${row.orderbookAddress}-${row.order_id}`;
+    },
+    [rows]
+  );
+
   const rowVirtualizer = useWindowVirtualizer({
     count: rows.length,
+    getItemKey: getRowKey,
     // Group-header rows (string entries) are short; data rows are taller. A
     // single height for both left big gaps around the "Pending"/"Past" headers.
     estimateSize: (index) => {
@@ -657,9 +673,10 @@ export const OrderHistory = ({
         // Remount per loaded page so a fresh observer reports its state again.
         // A still-visible sentinel then keeps paging until the view has orders
         // or the pages run out, which plain visibility transitions miss once the
-        // sentinel stops moving. The key only advances on a successful page, so
-        // a failed fetch can't loop; the refetch poll recovers it.
-        key={pagesLoaded}
+        // sentinel stops moving. The key only advances on a successful page or
+        // a change in the error state, so a failed fetch can't loop, and once
+        // the refetch poll clears the error the sentinel remounts and resumes.
+        key={`${pagesLoaded}-${isError}`}
         onVisible={() => {
           if (hasNextPage && !isFetchingNextPage && !isLoading) {
             fetchNextPage();

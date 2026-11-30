@@ -1,4 +1,5 @@
 import type { MappedLimitOrder } from "@osmosis-labs/server";
+import { getAssetFromAssetList } from "@osmosis-labs/utils";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import { useQueryState } from "nuqs";
@@ -17,6 +18,7 @@ import {
   useTransactionFilters,
 } from "~/components/transactions/transaction-filters";
 import { useTransactionModal } from "~/components/transactions/use-transaction-details-state";
+import { ClientAssetLists as AssetLists } from "~/config/generated/client-asset-lists";
 import {
   useFeatureFlags,
   useNavBar,
@@ -72,9 +74,6 @@ const Transactions: React.FC = memo(() => {
 
   const [fromPage] = useQueryState("fromPage");
   const [fromPath] = useQueryState("from");
-  // The symbol the asset-page link carries (e.g. "OSMO"), used only as the back
-  // button's label. The href still comes from the trusted path below.
-  const [assetLabel] = useQueryState("asset");
 
   const { t } = useTranslation();
 
@@ -83,15 +82,26 @@ const Transactions: React.FC = memo(() => {
   // query value cannot turn the back button into an open redirect.
   const back = (() => {
     if (fromPath?.startsWith("/assets/")) {
-      // The href must stay the trusted internal path, but the label can show
-      // the human-readable symbol the link carries (the path segment is the
-      // raw denom, e.g. "uosmo"). Fall back to that segment, then Portfolio.
-      const denomSegment = decodeURIComponent(
-        fromPath.slice("/assets/".length).split(/[/?#]/)[0]
-      );
+      // The path holds the asset's coinMinimalDenom (e.g. "uosmo" or
+      // "ibc/<hash>", encoded or not). Label the button with that asset's
+      // symbol from the asset list, never with free text from the URL.
+      let denom: string | undefined;
+      try {
+        denom = decodeURIComponent(
+          fromPath.slice("/assets/".length).split(/[?#]/)[0]
+        );
+      } catch {
+        denom = undefined;
+      }
+      const symbol = denom
+        ? getAssetFromAssetList({
+            coinMinimalDenom: denom,
+            assetLists: AssetLists,
+          })?.symbol
+        : undefined;
       return {
         href: fromPath,
-        label: assetLabel || denomSegment || t("menu.portfolio"),
+        label: symbol ?? t("menu.portfolio"),
       };
     }
     if (fromPage === "swap") {
