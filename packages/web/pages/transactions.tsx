@@ -78,13 +78,13 @@ const Transactions: React.FC = memo(() => {
   const { t } = useTranslation();
 
   // Where the back button points depends on where the user arrived from.
-  // An asset path is only trusted when it is internal, so a crafted `from`
-  // query value cannot turn the back button into an open redirect.
+  // An asset path is only used when its denom is a listed asset, and the link
+  // is rebuilt from that asset, so a crafted `from` value can't set the label
+  // or send the button anywhere other than a real asset page.
   const back = (() => {
     if (fromPath?.startsWith("/assets/")) {
       // The path holds the asset's coinMinimalDenom (e.g. "uosmo" or
-      // "ibc/<hash>", encoded or not). Label the button with that asset's
-      // symbol from the asset list, never with free text from the URL.
+      // "ibc/<hash>", encoded or not).
       let denom: string | undefined;
       try {
         denom = decodeURIComponent(
@@ -93,16 +93,18 @@ const Transactions: React.FC = memo(() => {
       } catch {
         denom = undefined;
       }
-      const symbol = denom
+      const asset = denom
         ? getAssetFromAssetList({
             coinMinimalDenom: denom,
             assetLists: AssetLists,
-          })?.symbol
+          })
         : undefined;
-      return {
-        href: fromPath,
-        label: symbol ?? t("menu.portfolio"),
-      };
+      if (asset) {
+        return {
+          href: `/assets/${encodeURIComponent(asset.coinMinimalDenom)}`,
+          label: asset.symbol,
+        };
+      }
     }
     if (fromPage === "swap") {
       return { href: "/", label: t("limitOrders.trade") };

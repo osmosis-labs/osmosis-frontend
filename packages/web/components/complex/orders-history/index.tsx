@@ -355,11 +355,14 @@ export const OrderHistory = ({
     (index: number) => {
       const row = rows[index];
       if (!row) return index;
+      // The layout is part of the key: the estimate depends on `isMobile`,
+      // which only settles after mount.
+      const layout = isMobile ? "m" : "d";
       return typeof row === "string"
-        ? `group-${row}`
-        : `${row.orderbookAddress}-${row.order_id}`;
+        ? `${layout}-group-${row}`
+        : `${layout}-${row.orderbookAddress}-${row.order_id}`;
     },
-    [rows]
+    [rows, isMobile]
   );
 
   const rowVirtualizer = useWindowVirtualizer({
@@ -674,11 +677,12 @@ export const OrderHistory = ({
         // A still-visible sentinel then keeps paging until the view has orders
         // or the pages run out, which plain visibility transitions miss once the
         // sentinel stops moving. The key only advances on a successful page or
-        // a change in the error state, so a failed fetch can't loop, and once
-        // the refetch poll clears the error the sentinel remounts and resumes.
+        // a change in the error state. It doesn't fetch while in error, so a
+        // failed page isn't retried on the spot; once the refetch poll clears
+        // the error the sentinel remounts and resumes.
         key={`${pagesLoaded}-${isError}`}
         onVisible={() => {
-          if (hasNextPage && !isFetchingNextPage && !isLoading) {
+          if (hasNextPage && !isFetchingNextPage && !isLoading && !isError) {
             fetchNextPage();
           }
         }}
