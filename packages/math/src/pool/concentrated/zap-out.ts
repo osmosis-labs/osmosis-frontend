@@ -160,19 +160,6 @@ export function subtractLiquidityFromDepths({
 }
 
 /**
- * How much the zap-out swap's output through the position's OWN pool degrades
- * because the withdraw leg executes first: `MsgWithdrawPosition` removes the
- * withdrawn liquidity from exactly the depths the SQS quote assumed, so the
- * swap lands on a thinner book than quoted.
- *
- * Returns the factor in `[0, 1]` to scale the quoted output of the
- * pool-routed slice by: simulated output over the post-withdraw depths
- * divided by simulated output over the full depths. Both simulations treat
- * fees identically, so fee handling cancels in the ratio and `swapInAmount`
- * can be passed without fee deduction. Returns `1` (no adjustment) for
- * degenerate inputs where the full-depth simulation yields nothing.
- */
-/**
  * Effective execution price impact of the zap-out swap: the SQS-quoted
  * impact (computed against PRE-withdraw depths) compounded with the
  * post-withdraw output degradation, `(1 + effective) = (1 + quoted) x
@@ -195,6 +182,21 @@ export function combineImpactWithDegradation({
   return one.add(quotedImpact).mul(degradation).sub(one);
 }
 
+/**
+ * How much the zap-out swap's output through the position's OWN pool degrades
+ * because the withdraw leg executes first: `MsgWithdrawPosition` removes the
+ * withdrawn liquidity from exactly the depths the SQS quote assumed, so the
+ * swap lands on a thinner book than quoted.
+ *
+ * Returns the factor in `[0, 1]` to scale the quoted output of the
+ * pool-routed slice by: simulated output over the post-withdraw depths
+ * divided by simulated output over the full depths. `swapInAmount` is passed
+ * gross of the swap fee. Within one range the ratio falls as the input grows,
+ * so the gross input gives the more conservative factor; across range
+ * boundaries the difference from the fee-net input is far below any slippage
+ * tolerance. Returns `1` (no adjustment) for degenerate inputs where the
+ * full-depth simulation yields nothing.
+ */
 export function calcZapOutRouteDegradation({
   swapInAmount,
   swapSide,

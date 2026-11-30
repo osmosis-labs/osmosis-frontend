@@ -53,6 +53,10 @@ export type RemoveConcentratedLiquidityConfig = {
   setTargetBaseValueFraction: (fraction: number | undefined) => void;
 };
 
+export type ZapOutBlockedReason =
+  | "mixedOwnPoolRoute"
+  | "ownPoolDepthsUnavailable";
+
 /** The swap leg a single-asset (zap-out) exit requires to reach the target
  *  value split, plus the input-state classification used by the modal/submit. */
 export interface ZapOutRequiredSwap {
@@ -115,9 +119,10 @@ export function useRemoveConcentratedLiquidityConfig(
   swapImpactUnknown: boolean;
   /** Set when the execution plan is deliberately withheld: a split route
    *  passes partly through the position's own pool and no safe min-out can
-   *  be derived for it (see `swapExecution`). Submission stays blocked while
-   *  set; requotes usually resolve to a clean route. */
-  zapOutBlockedReason: "mixedOwnPoolRoute" | undefined;
+   *  be derived for it (requotes usually resolve to a clean route), or the
+   *  own pool's tick depths needed for the min-out failed to load (see
+   *  `swapExecution`). Submission stays blocked while set. */
+  zapOutBlockedReason: ZapOutBlockedReason | undefined;
   /** Whether the pool query (source of the spot price the swap math needs) is
    *  still loading. The consumer only blocks a chosen mix while this is true, so
    *  a never-resolving query can't trap the user with no path to withdraw. */
@@ -289,7 +294,7 @@ export function useRemoveConcentratedLiquidityConfig(
     .filter((route) => route.pools.length === 1 && route.pools[0].id === poolId)
     .reduce((sum, route) => sum.add(route.initialAmount), new Int(0));
   const needsDepthAdjustment = poolRoutedInput.gt(new Int(0));
-  const { data: liquidityDepths } =
+  const { data: liquidityDepths, isError: isDepthsError } =
     api.local.concentratedLiquidity.getLiquidityPerTickRange.useQuery(
       { poolId },
       { enabled: needsDepthAdjustment }
@@ -300,7 +305,7 @@ export function useRemoveConcentratedLiquidityConfig(
   // for the "receive at least" display, so the UI shows exactly what the tx
   // enforces (no drift between the displayed minimum and the on-chain floor).
   const slippageMultiplier = new Dec(1).sub(zapSlippageConfig.slippage.toDec());
-  let zapOutBlockedReason: "mixedOwnPoolRoute" | undefined;
+  let zapOutBlockedReason: ZapOutBlockedReason | undefined;
   const swapExecution = (() => {
     if (!quotedSwap?.needsSwap || !zapQuote.quote) return undefined;
     // A held quote for an older amount (shown while the current amount is
@@ -365,8 +370,13 @@ export function useRemoveConcentratedLiquidityConfig(
         !liquidityDepths ||
         liquidityDepths.length === 0 ||
         !config.effectiveLiquidity
-      )
+      ) {
+        // Still loading: no reason, the breakdown shows its skeleton. Failed
+        // or empty: say so, or the button would stay disabled unexplained.
+        if (isDepthsError || liquidityDepths?.length === 0)
+          zapOutBlockedReason = "ownPoolDepthsUnavailable";
         return undefined;
+      }
       // The degradation is only sound for a quote routed ENTIRELY through
       // the own pool (the dominant direct-route case, where whole-output
       // application is exact). For a mixed split there is no safe scaling:

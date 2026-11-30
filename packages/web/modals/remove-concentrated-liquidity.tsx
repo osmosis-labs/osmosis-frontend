@@ -13,12 +13,17 @@ import {
   RatePretty,
 } from "@osmosis-labs/unit";
 import classNames from "classnames";
-import { FunctionComponent, memo, ReactNode, useState } from "react";
+import { FunctionComponent, memo, ReactNode, useRef } from "react";
 
 import { Icon } from "~/components/assets";
 import { MyPositionStatus } from "~/components/cards/my-position/status";
 import { SkeletonLoader } from "~/components/loaders/skeleton-loader";
 import { tError } from "~/components/localization";
+import {
+  type LossFigures,
+  priceImpactLoss,
+} from "~/components/loss-acknowledgement";
+import { useLossAcknowledgement } from "~/components/loss-acknowledgement/use-loss-acknowledgement";
 import {
   SlippageToleranceInput,
   SlippageToleranceRow,
@@ -110,6 +115,9 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
     config.targetBaseValueFraction ?? currentBaseValueFraction;
   const setTargetMix = (fraction: number | undefined) =>
     config.setTargetBaseValueFraction(fraction);
+  // Whether the mix slider's current interaction started with a pointer (see
+  // its `onValueCommit`).
+  const mixPointerActive = useRef(false);
 
   const { price: baseAssetPrice, isLoading: isLoadingBaseAssetPrice } =
     usePrice(baseAsset?.currency);
@@ -296,21 +304,32 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
   );
   const highCost = Boolean(needsSwap && quote && (highImpact || slippageHigh));
 
-  // The acknowledgement holds only for the trade context it was given in, so a
-  // prior confirm can't carry over to a different high-impact swap. Keyed on the
-  // swap direction (the sold denom — dragging across the no-swap point flips
-  // it, and the amount alone can coincide across the flip) and the live swap
-  // amount (changes when the user moves the mix, not on the 5s refetch), plus
-  // whether the warning is showing.
-  const costContextKey = `${
-    requiredSwap?.tokenInCurrency.coinMinimalDenom ?? ""
-  }>${requiredSwap?.tokenOutCurrency.coinMinimalDenom ?? ""}:${
-    requiredSwap?.swapInAmount.toString() ?? ""
-  }:${zapSlippageConfig.slippage.toDec().toString()}:${highCost}`;
-  const [acknowledgedCostContext, setAcknowledgedCostContext] = useState<
-    string | null
-  >(null);
-  const costAcknowledged = acknowledgedCostContext === costContextKey;
+  // The shared frozen-basis acknowledgement: the Confirm holds only for the
+  // swap it was given for (identity: direction plus the live swap amount, which
+  // changes when the user moves the mix, not on the 5s refetch), and re-arms
+  // when a refetch worsens the effective impact past `AckReArmTolerance`, the
+  // tolerance rises, or a new warning type appears.
+  const lossFigures: LossFigures | undefined =
+    needsSwap && requiredSwap && quote
+      ? {
+          identityKey: `${requiredSwap.tokenInCurrency.coinMinimalDenom}>${
+            requiredSwap.tokenOutCurrency.coinMinimalDenom
+          }:${requiredSwap.swapInAmount.toString()}`,
+          slippage: zapSlippageConfig.slippage.toDec(),
+          priceImpact: effectiveImpact
+            ? priceImpactLoss(effectiveImpact)
+            : new Dec(0),
+          priceImpactUnknown: swapImpactUnknown,
+          warnSlippage: slippageHigh,
+          warnPriceImpact: Boolean(effectiveImpact?.lt(new Dec(-0.1))),
+          swapImpactUnknown,
+        }
+      : undefined;
+  const {
+    hasAcknowledgedLoss,
+    setLossAcknowledged,
+    warningNeedsAcknowledgement,
+  } = useLossAcknowledgement(lossFigures);
 
   const { showModalBase, accountActionButton } = useConnectWalletModalRedirect(
     {
@@ -338,7 +357,7 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
         // withdrawal without any pool data. An error caption below the mix
         // slider says exactly that once the query has settled.
         mixUncomputable ||
-        (highCost && !costAcknowledged),
+        warningNeedsAcknowledgement,
       onClick: () =>
         (needsSwap ? zapOutLiquidity() : removeLiquidity())
           .then(() => props.onRequestClose())
@@ -439,22 +458,38 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
                 onValueChange={(value: number[]) => {
                   setTargetMix(Number((1 - value[0] / 100).toFixed(2)));
                 }}
+                // Radix commits on every key step as well as on pointer
+                // release; only a pointer release gets the 2% snap band, or a
+                // one-step arrow move would always snap straight back.
+                onPointerDown={() => {
+                  mixPointerActive.current = true;
+                }}
+                onKeyDown={() => {
+                  mixPointerActive.current = false;
+                }}
                 onValueCommit={(value: number[]) => {
-                  // Released within 2% of the current ratio: return to the
-                  // explicit no-swap state (undefined) rather than a near-equal
-                  // numeric target, so a near-miss never triggers a tiny swap.
-                  // The ends are always a deliberate all-one-asset choice. If
-                  // the current ratio is unknown, the handle renders at 50, so
-                  // releasing it there is the way back to a plain withdrawal.
+                  const fromPointer = mixPointerActive.current;
+                  mixPointerActive.current = false;
+                  // Returning to the start restores the explicit no-swap state
+                  // (undefined) rather than a near-equal numeric target, so a
+                  // near-miss never triggers a tiny swap. A pointer released
+                  // within 2% of the current ratio counts; a key step counts
+                  // only when it lands on the start position itself. The ends
+                  // are always a deliberate all-one-asset choice. If the current
+                  // ratio is unknown, the handle renders at 50, so landing there
+                  // is the way back to a plain withdrawal.
                   if (value[0] === 0 || value[0] === 100) return;
-                  const target = 1 - value[0] / 100;
-                  if (
+                  const startValue =
                     currentBaseValueFraction === undefined
-                      ? value[0] === 50
-                      : Math.abs(target - currentBaseValueFraction) <= 0.02
-                  ) {
-                    setTargetMix(undefined);
-                  }
+                      ? 50
+                      : Math.round((1 - currentBaseValueFraction) * 100);
+                  const backToStart =
+                    fromPointer && currentBaseValueFraction !== undefined
+                      ? Math.abs(
+                          1 - value[0] / 100 - currentBaseValueFraction
+                        ) <= 0.02
+                      : value[0] === startValue;
+                  if (backToStart) setTargetMix(undefined);
                 }}
                 min={0}
                 max={100}
@@ -515,17 +550,30 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
                       ? t(...tError(zapQuote.routerError))
                       : t("errors.generic")}
                   </p>
-                ) : zapOutBlockedReason === "mixedOwnPoolRoute" ? (
+                ) : zapOutBlockedReason ? (
                   // The execution plan is deliberately withheld: a split
                   // route passes partly through the position's own pool and
-                  // no safe minimum can be derived for it. The 5s requote
-                  // usually resolves to a clean route; a different amount or
-                  // mix also changes the routing.
+                  // no safe minimum can be derived for it (the 5s requote
+                  // usually resolves to a clean route), or the own pool's
+                  // tick depths needed for the minimum could not be loaded.
                   <p className="caption py-2 text-center text-rust-300">
                     {t(
-                      "addConcentratedLiquidity.singleAsset.mixedOwnPoolRoute"
+                      zapOutBlockedReason === "mixedOwnPoolRoute"
+                        ? "addConcentratedLiquidity.singleAsset.mixedOwnPoolRoute"
+                        : "addConcentratedLiquidity.singleAsset.poolDataUnavailable"
                     )}
                   </p>
+                ) : !swapMinOut ? (
+                  // Quote is current but the execution plan is still being
+                  // built (an own-pool route waiting on tick depths). Never
+                  // show the ready breakdown here: its value out would use the
+                  // undegraded quote impact.
+                  <ZapOutBreakdownSkeleton
+                    zapSlippageConfig={zapSlippageConfig}
+                    slippageInput={slippageInput}
+                    slippageSource={zapSlippageSource}
+                    slippageLiquidityUnknown={zapSlippageLiquidityUnknown}
+                  />
                 ) : (
                   <ZapOutBreakdown
                     quote={quote}
@@ -571,11 +619,9 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
                       id="cl-zap-out-cost-ack"
                       variant="destructive"
                       className="shrink-0"
-                      checked={costAcknowledged}
+                      checked={hasAcknowledgedLoss}
                       onCheckedChange={(checked) =>
-                        setAcknowledgedCostContext(
-                          checked === true ? costContextKey : null
-                        )
+                        setLossAcknowledged(checked === true)
                       }
                     />
                   </div>
