@@ -660,6 +660,20 @@ export interface SingleAssetSwap {
   rangeIsOneSided: boolean;
 }
 
+/** The tick range a new position is signed with. The create-position and
+ *  zap-in builders move a bound of tick 0 out by one tick spacing (a 0 tick
+ *  doesn't serialize), so the single-asset swap split, one-sided check and
+ *  minima must be sized for the moved range. */
+export function signedTickRange(
+  [lowerTick, upperTick]: [Int, Int],
+  tickSpacing: number
+): [Int, Int] {
+  return [
+    lowerTick.isZero() ? new Int(-tickSpacing) : lowerTick,
+    upperTick.isZero() ? new Int(tickSpacing) : upperTick,
+  ];
+}
+
 /** Swap required for a single-asset deposit of `input` on `side`, or
  *  undefined before the pool price is known or a positive amount is entered. */
 export function deriveSingleAssetSwap({

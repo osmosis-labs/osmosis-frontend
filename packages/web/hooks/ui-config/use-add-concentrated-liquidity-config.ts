@@ -4,6 +4,7 @@ import {
   calcZapInCostFraction,
   calcZapInPositionMinima,
   estimateSqrtPriceAfterSwapIn,
+  tickToSqrtPrice,
 } from "@osmosis-labs/math";
 import type { Pool } from "@osmosis-labs/server";
 import {
@@ -54,6 +55,7 @@ import {
   isInactiveConcentratedPool,
   planCounterpartyUpdate,
   RangeView,
+  signedTickRange,
   SingleAssetInputState,
   SingleAssetSwap,
 } from "./add-concentrated-liquidity-state";
@@ -484,7 +486,9 @@ export function useAddConcentratedLiquidityState({
             counterpartyCurrency:
               singleAssetSide === "base" ? quoteCurrency : baseCurrency,
             pool: poolParams,
-            tickRange,
+            tickRange: poolParams
+              ? signedTickRange(tickRange, poolParams.tickSpacing)
+              : tickRange,
           })
         : undefined,
     [
@@ -1049,7 +1053,10 @@ function useZapIn({
         try {
           if (!requiredSwap) throw new Error("No single-asset amount entered");
           if (!clPool) throw new Error(`Pool #${poolId} not found`);
-          const [lowerTick, upperTick] = tickRange;
+          const [lowerTick, upperTick] = signedTickRange(
+            tickRange,
+            clPool.tickSpacing
+          );
 
           const onFulfill = (tx: { code?: number; rawLog?: string }) => {
             if (tx.code) reject(tx.rawLog);
@@ -1164,6 +1171,26 @@ function useZapIn({
               currentSqrtPrice: clPool.currentSqrtPrice,
               liquidityDepths: depths,
             });
+          }
+
+          // A range on one side of spot needs only the token the swap buys,
+          // so the whole input is swapped. Routed through this pool, that
+          // swap moves the price toward the range; if it gets there, the
+          // position needs a token the wallet no longer holds and creation
+          // reverts. Refuse before signing.
+          if (postSwapSqrtPrice && requiredSwap.rangeIsOneSided) {
+            const lowerSqrtPrice = new BigDec(tickToSqrtPrice(lowerTick));
+            const upperSqrtPrice = new BigDec(tickToSqrtPrice(upperTick));
+            const stillOutsideRange = clPool.currentSqrtPrice.gte(
+              upperSqrtPrice
+            )
+              ? postSwapSqrtPrice.gte(upperSqrtPrice)
+              : postSwapSqrtPrice.lte(lowerSqrtPrice);
+            if (!stillOutsideRange) {
+              throw new Error(
+                "This deposit would move the pool price into your selected range, so the position can't be created. Lower the amount or move the range further from the current price."
+              );
+            }
           }
 
           const minima = calcZapInPositionMinima({

@@ -10,6 +10,7 @@ import {
   INITIAL_ADD_CL_STATE,
   priceInputToDec,
   reducePriceInput,
+  signedTickRange,
 } from "../add-concentrated-liquidity-state";
 
 const osmo = { coinDenom: "OSMO", coinMinimalDenom: "uosmo", coinDecimals: 6 };
@@ -168,6 +169,17 @@ describe("calcTickRange", () => {
   it("pads when both ends round to the same tick", () => {
     const [lo, hi] = calcTickRange([new Dec(1), new Dec(1)], new Int(100));
     expect(hi.sub(lo).equals(new Int(200))).toBe(true);
+  });
+});
+
+describe("signedTickRange", () => {
+  it("moves tick 0 bounds out by one spacing, as the tx builders do", () => {
+    const [lo, hi] = signedTickRange([new Int(0), new Int(6000)], 100);
+    expect(lo.toString()).toBe("-100");
+    expect(hi.toString()).toBe("6000");
+    expect(
+      signedTickRange([new Int(-500), new Int(0)], 100)[1].toString()
+    ).toBe("100");
   });
 });
 
