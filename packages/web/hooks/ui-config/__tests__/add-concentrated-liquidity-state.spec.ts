@@ -169,6 +169,12 @@ describe("calcTickRange", () => {
     const [lo, hi] = calcTickRange([new Dec(1), new Dec(1)], new Int(100));
     expect(hi.sub(lo).equals(new Int(200))).toBe(true);
   });
+
+  it("moves a tick 0 bound out by one spacing, as the tx builders do", () => {
+    const [lo, hi] = calcTickRange([new Dec(1), new Dec(1.01)], new Int(100));
+    expect(lo.toString()).toBe("-100");
+    expect(hi.gt(new Int(0))).toBe(true);
+  });
 });
 
 describe("addConcentratedLiquidityReducer", () => {
