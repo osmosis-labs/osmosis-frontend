@@ -1029,18 +1029,19 @@ const TableOrderRow = memo(
                   />
                 </div>
                 <span>{lineAsset?.symbol}</span>
+                {/* The price column is hidden in the compact layouts, so the
+                    limit price joins this line there. */}
+                <span
+                  className={classNames("text-osmoverse-300", {
+                    "hidden xl:inline": !forceCompact,
+                  })}
+                >
+                  {t("limitOrders.atPrice", {
+                    price: limitPrice,
+                    symbol: quoteAsset?.symbol ?? "",
+                  })}
+                </span>
               </div>
-              {/* The price column is hidden in the compact layouts, so the limit price moves here. */}
-              <p
-                className={classNames("body2 md:caption text-osmoverse-300", {
-                  "hidden xl:block": !forceCompact,
-                })}
-              >
-                {t("limitOrders.atPrice", {
-                  price: limitPrice,
-                  symbol: quoteAsset?.symbol ?? "",
-                })}
-              </p>
             </div>
           </div>
         </td>
