@@ -6785,7 +6785,6 @@ __metadata:
     jest: "npm:^30.5.2"
     jest-in-case: "npm:^1.0.2"
     jsdom: "npm:^26.1.0"
-    knip: "npm:^6.42.1"
     lightweight-charts: "npm:^4.1.4"
     lottie-react: "npm:^3.1.2"
     lru-cache: "npm:^10.0.1"
