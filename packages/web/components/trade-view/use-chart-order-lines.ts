@@ -1,46 +1,31 @@
 import type { MappedLimitOrder } from "@osmosis-labs/server";
-import { CoinPretty, Dec } from "@osmosis-labs/unit";
+import { Dec } from "@osmosis-labs/unit";
 import { useMemo } from "react";
 
 import type { ChartPriceLine } from "~/components/chart/light-weight-charts/advanced-chart";
 import { useCanonicalOrderbookForPair } from "~/components/trade-view/hooks";
-import { useFeatureFlags, useTranslation } from "~/hooks";
+import { useFeatureFlags } from "~/hooks";
 import { useOrderbookOrders } from "~/hooks/limit-orders/use-orderbook";
 import { usePrice } from "~/hooks/queries/assets/use-price";
 import { useWallet } from "~/hooks/use-wallet";
-import { formatPretty } from "~/utils/formatter";
 
 /**
  * A chart line for an open order, in the chart's USD units, or undefined when
- * the order can't be placed exactly (no asset metadata for its decimals).
+ * the order can't be placed exactly (no base asset metadata for its price).
  * `order.price` is quote per base in display units, so the USD price of the
  * base is that times the quote's USD price.
  */
 export function orderToChartPriceLine(
   order: MappedLimitOrder,
-  quoteUsdPrice: Dec,
-  labels: { buy: string; sell: string }
+  quoteUsdPrice: Dec
 ): ChartPriceLine | undefined {
-  const { baseAsset, order_direction, placed_quantity, output, price } = order;
+  const { baseAsset, order_direction, price } = order;
   if (!baseAsset) return undefined;
   const usd = Number(price.mul(quoteUsdPrice).toString());
   if (!Number.isFinite(usd) || usd <= 0) return undefined;
-
-  // An ask is placed in the base asset; a bid's base amount is what it buys.
-  const baseAmount = order_direction === "ask" ? placed_quantity : output;
-  const size = formatPretty(
-    new CoinPretty(
-      {
-        coinDecimals: baseAsset.decimals,
-        coinDenom: baseAsset.symbol,
-        coinMinimalDenom: baseAsset.coinMinimalDenom,
-      },
-      baseAmount
-    )
-  );
   return {
+    id: `${order.orderbookAddress}-${order.tick_id}-${order.order_id}`,
     price: usd,
-    text: `${order_direction === "bid" ? labels.buy : labels.sell} ${size}`,
     side: order_direction,
   };
 }
@@ -61,7 +46,6 @@ export function useChartOrderLines({
   quote?: string;
   poolId?: string;
 }): ChartPriceLine[] | undefined {
-  const { t } = useTranslation();
   const { address } = useWallet();
   const featureFlags = useFeatureFlags();
   const { orderbook } = useCanonicalOrderbookForPair({
@@ -88,8 +72,6 @@ export function useChartOrderLines({
   );
   const quoteUsdPrice = quotePrice?.toDec();
 
-  const buy = t("limitOrders.buy");
-  const sell = t("limitOrders.sell");
   return useMemo(() => {
     if (!isCharted || !orderbook || !quoteUsdPrice?.isPositive()) {
       return undefined;
@@ -100,8 +82,8 @@ export function useChartOrderLines({
           o.orderbookAddress === orderbook.contractAddress &&
           (o.status === "open" || o.status === "partiallyFilled")
       )
-      .map((o) => orderToChartPriceLine(o, quoteUsdPrice, { buy, sell }))
+      .map((o) => orderToChartPriceLine(o, quoteUsdPrice))
       .filter((line): line is ChartPriceLine => line !== undefined);
     return lines.length ? lines : undefined;
-  }, [isCharted, orderbook, orders, quoteUsdPrice, buy, sell]);
+  }, [isCharted, orderbook, orders, quoteUsdPrice]);
 }

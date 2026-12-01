@@ -10,9 +10,10 @@ import { theme } from "~/tailwind.config";
 
 /** A horizontal marker at a price on the chart, e.g. one of the user's open orders. */
 export interface ChartPriceLine {
+  /** Stable per order, so the chart refits only when the set of orders changes. */
+  id: string;
   /** In the chart's price units. */
   price: number;
-  text: string;
   side: "bid" | "ask";
 }
 
@@ -73,8 +74,10 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
   // drawings, so lines are only drawn once the new symbol's data is in.
   const loadedSymbolRef = useRef<string | null>(null);
   const onDataLoadedRef = useRef<(() => void) | null>(null);
-  // The set of lines the price scale was last widened for.
+  // The set of lines the price scale was last fitted for, and whether that
+  // fit took the scale off autoscale (so it can be handed back).
   const fittedKeyRef = useRef<string | null>(null);
+  const widenedRef = useRef(false);
 
   // Reads the latest props without re-creating the widget when they change.
   const createWidget = useEffectEvent((container: HTMLDivElement) => {
@@ -141,9 +144,22 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
   // the symbol changes, or the chart unmounts.
   const { priceLines, coinDenom } = props;
   useEffect(() => {
-    if (!isReady || !priceLines?.length) return;
+    if (!isReady) return;
     const chart = widgetRef.current?.activeChart();
     if (!chart) return;
+    if (!priceLines?.length) {
+      // The last line is gone: give back autoscale if a fit had taken it.
+      fittedKeyRef.current = null;
+      if (widenedRef.current) {
+        widenedRef.current = false;
+        try {
+          chart.getPanes()[0]?.getMainSourcePriceScale()?.setAutoScale(true);
+        } catch {
+          // no scale to restore
+        }
+      }
+      return;
+    }
 
     let drawn: { remove: () => void }[] = [];
     const clear = () => {
@@ -190,13 +206,13 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
       }
       fitToLines();
     };
-    // Order lines don't count toward autoscale, so a line outside the visible
-    // prices is off screen. Widen the price scale to include every line once
-    // per set of orders (keyed by side and label, not price, so a quote price
-    // refresh doesn't refit and undo the user's own zoom).
+    // Lines don't count toward autoscale, so a line outside the visible prices
+    // is off screen. Widen the price scale to include every line once per set
+    // of orders (keyed by order, not price, so a quote price refresh doesn't
+    // refit and undo the user's own zoom).
     const fitToLines = () => {
       const key = priceLines
-        .map(({ side, text }) => `${side}:${text}`)
+        .map(({ id }) => id)
         .sort()
         .join("|");
       if (!drawn.length || fittedKeyRef.current === key) return;
@@ -211,6 +227,7 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
         if (low >= range.from && high <= range.to) return;
         const pad = (high - low) * 0.05;
         scale.setVisiblePriceRange({ from: low - pad, to: high + pad });
+        widenedRef.current = true;
       } catch {
         // Leave the scale as it is if the chart can't report one.
       }
