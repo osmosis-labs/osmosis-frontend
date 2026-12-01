@@ -52,9 +52,8 @@ export interface TradeWarningInput {
  *   raw figure fails `gte` silently and the gate never fires, while a magnitude
  *   would gate a favourable impact. See `priceImpactLoss`.
  * - **A true limit order gates only on being priced past the market.** It
- *   rests and executes at its own price (it does not fill against the better
- *   priced orders already on the book), so the market quote's impact and the market
- *   slippage tolerance say nothing about it.
+ *   rests at its own price rather than filling at market, so the market
+ *   quote's impact and the market slippage tolerance say nothing about it.
  * - **Missing price-impact data fails open**, never closed: no impact figure
  *   means no impact gate, rather than a checkbox the user has no way to clear.
  *   Slippage is gated independently, so a quote without impact data is still

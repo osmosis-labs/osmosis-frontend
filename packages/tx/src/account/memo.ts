@@ -91,9 +91,9 @@ export interface TxFeMemoFlags {
   /**
    * Acknowledged distance past the market price at which a true limit order was
    * placed, as a positive magnitude fraction (0..1) — stamped as
-   * `mktfill=<pct>`. Such an order rests at its own price without filling
-   * against the better-priced orders already on the book, and fills later at
-   * that worse price, which is what the user is acknowledging.
+   * `mktfill=<pct>`. Such an order rests at its own price rather than
+   * filling at market, and can be filled at that worse price (for example by
+   * arbitrage), which is what the user is acknowledging.
    */
   marketFillDistance?: Dec;
 }

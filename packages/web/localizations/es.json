@@ -1357,11 +1357,11 @@
     },
     "aboveMarket": {
       "title": "Precio límite por encima del precio de mercado",
-      "description": "Su orden de compra permanecerá en el libro a este precio y no se ejecutará contra órdenes de venta más baratas que ya estén en el libro. Podría ejecutarse más tarde a este precio más alto. Una orden de mercado le daría un mejor precio."
+      "description": "Este precio está por encima del precio de mercado actual. Su orden se colocará a este precio en lugar de ejecutarse a mercado, y quien la ejecute recibirá su precio más alto. Una orden de mercado le daría un mejor precio."
     },
     "belowMarket": {
       "title": "Precio límite por debajo del precio de mercado",
-      "description": "Su orden de venta permanecerá en el libro a este precio y no se ejecutará contra órdenes de compra a un precio más alto que ya estén en el libro. Podría ejecutarse más tarde a este precio más bajo. Una orden de mercado le daría un mejor precio."
+      "description": "Este precio está por debajo del precio de mercado actual. Su orden se colocará a este precio en lugar de ejecutarse a mercado, y quien la ejecute pagará solo su precio más bajo. Una orden de mercado le daría un mejor precio."
     },
     "enterAnAmountTo": "Introduzca una cantidad a",
     "toSell": "vender",

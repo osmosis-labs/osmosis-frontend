@@ -53,11 +53,11 @@ export interface LossFigures {
 
   /**
    * How far past the market price a true limit order is priced, as a positive
-   * magnitude fraction (0..1) — such an order rests at its own price
-   * without filling against the better-priced orders already on the book, and
-   * fills later at that worse price. Trade surfaces only; absent when the figure
-   * is unavailable, in which case `warnMarketFill` still gates but there is
-   * nothing to stamp.
+   * magnitude fraction (0..1) — measured against the market spot price. Such an
+   * order rests at its own price rather than filling at market, and can be
+   * filled at that worse price (for example by arbitrage). Trade surfaces
+   * only; absent when the figure is unavailable, in which case
+   * `warnMarketFill` still gates but there is nothing to stamp.
    */
   marketFillDistance?: Dec;
 
