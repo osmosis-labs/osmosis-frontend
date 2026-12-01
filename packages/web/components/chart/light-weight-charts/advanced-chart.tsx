@@ -73,6 +73,8 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
   // drawings, so lines are only drawn once the new symbol's data is in.
   const loadedSymbolRef = useRef<string | null>(null);
   const onDataLoadedRef = useRef<(() => void) | null>(null);
+  // The set of lines the price scale was last widened for.
+  const fittedKeyRef = useRef<string | null>(null);
 
   // Reads the latest props without re-creating the widget when they change.
   const createWidget = useEffectEvent((container: HTMLDivElement) => {
@@ -130,6 +132,7 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
   useEffect(() => {
     if (!isReady || symbolRef.current === props.coinDenom) return;
     loadedSymbolRef.current = null;
+    fittedKeyRef.current = null;
     widgetRef.current?.activeChart().setSymbol(props.coinDenom);
     symbolRef.current = props.coinDenom;
   }, [isReady, props.coinDenom]);
@@ -155,23 +158,62 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
     };
     const draw = () => {
       clear();
-      drawn = priceLines.map(({ price, text, side }) => {
+      // A plain locked horizontal line: the line and its price on the axis,
+      // with no label box (an order line always draws one).
+      const time = Math.floor(Date.now() / 1000);
+      for (const { price, side } of priceLines) {
         const color =
           side === "bid" ? theme.colors.bullish[400] : theme.colors.rust[400];
-        return chart
-          .createOrderLine({ disableUndo: true })
-          .setPrice(price)
-          .setText(text)
-          .setQuantity("")
-          .setEditable(false)
-          .setCancellable(false)
-          .setLineColor(color)
-          .setBodyBorderColor(color)
-          .setBodyTextColor(color)
-          .setBodyBackgroundColor(theme.colors.osmoverse[900])
-          .setQuantityBackgroundColor(theme.colors.osmoverse[900])
-          .setQuantityBorderColor(color);
-      });
+        try {
+          const id = chart.createShape(
+            { time, price },
+            {
+              shape: "horizontal_line",
+              lock: true,
+              disableSelection: true,
+              disableSave: true,
+              disableUndo: true,
+              overrides: {
+                linecolor: color,
+                linestyle: 2,
+                linewidth: 1,
+                showPrice: true,
+                showLabel: false,
+              },
+            }
+          );
+          if (id) drawn.push({ remove: () => chart.removeEntity(id) });
+        } catch {
+          // With an empty series there is nothing to draw against, so the
+          // line is skipped.
+        }
+      }
+      fitToLines();
+    };
+    // Order lines don't count toward autoscale, so a line outside the visible
+    // prices is off screen. Widen the price scale to include every line once
+    // per set of orders (keyed by side and label, not price, so a quote price
+    // refresh doesn't refit and undo the user's own zoom).
+    const fitToLines = () => {
+      const key = priceLines
+        .map(({ side, text }) => `${side}:${text}`)
+        .sort()
+        .join("|");
+      if (!drawn.length || fittedKeyRef.current === key) return;
+      fittedKeyRef.current = key;
+      try {
+        const scale = chart.getPanes()[0]?.getMainSourcePriceScale();
+        const range = scale?.getVisiblePriceRange();
+        if (!scale || !range) return;
+        const prices = priceLines.map(({ price }) => price);
+        const low = Math.min(range.from, ...prices);
+        const high = Math.max(range.to, ...prices);
+        if (low >= range.from && high <= range.to) return;
+        const pad = (high - low) * 0.05;
+        scale.setVisiblePriceRange({ from: low - pad, to: high + pad });
+      } catch {
+        // Leave the scale as it is if the chart can't report one.
+      }
     };
 
     onDataLoadedRef.current = draw;
