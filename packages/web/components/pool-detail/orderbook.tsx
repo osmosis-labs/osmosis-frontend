@@ -121,7 +121,11 @@ export const OrderbookPool: FunctionComponent<{ poolId: string }> = ({
           className="h-[340px] overflow-hidden rounded-3xl border border-osmoverse-700"
           style={{ marginBottom: "-60px" }}
         >
-          <AssetUsdChart coinDenom={baseCoinDenom || undefined} />
+          <AssetUsdChart
+            coinDenom={baseCoinDenom || undefined}
+            quote={quoteDenom || undefined}
+            poolId={poolId}
+          />
         </div>
 
         {/* ── APR breakdown ── */}

@@ -8,11 +8,21 @@ import type {
 } from "~/public/tradingview";
 import { theme } from "~/tailwind.config";
 
+/** A horizontal marker at a price on the chart, e.g. one of the user's open orders. */
+export interface ChartPriceLine {
+  /** In the chart's price units. */
+  price: number;
+  text: string;
+  side: "bid" | "ask";
+}
+
 type AdvancedChartProps = Omit<
   Partial<ChartingLibraryWidgetOptions>,
   "symbol"
 > & {
   coinDenom: string;
+  /** Drawn on the chart once it has data. Memoize: a new array redraws them. */
+  priceLines?: ChartPriceLine[];
 };
 
 export const AdvancedChart = (props: AdvancedChartProps) => {
@@ -59,6 +69,10 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
   // The live widget and the symbol it shows.
   const widgetRef = useRef<IChartingLibraryWidget | null>(null);
   const symbolRef = useRef<string | null>(null);
+  // The symbol whose bars have loaded. A symbol switch clears the chart's
+  // drawings, so lines are only drawn once the new symbol's data is in.
+  const loadedSymbolRef = useRef<string | null>(null);
+  const onDataLoadedRef = useRef<(() => void) | null>(null);
 
   // Reads the latest props without re-creating the widget when they change.
   const createWidget = useEffectEvent((container: HTMLDivElement) => {
@@ -98,7 +112,16 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
     const widget = new TradingView.widget(widgetOptions);
     widgetRef.current = widget;
     symbolRef.current = props.coinDenom;
-    widget.onChartReady(() => setIsReady(true));
+    widget.onChartReady(() => {
+      widget
+        .activeChart()
+        .onDataLoaded()
+        .subscribe(null, () => {
+          loadedSymbolRef.current = symbolRef.current;
+          onDataLoadedRef.current?.();
+        });
+      setIsReady(true);
+    });
     return widget;
   });
 
@@ -106,9 +129,58 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
   // instead blanks the chart behind the loading overlay until it is ready.
   useEffect(() => {
     if (!isReady || symbolRef.current === props.coinDenom) return;
+    loadedSymbolRef.current = null;
     widgetRef.current?.activeChart().setSymbol(props.coinDenom);
     symbolRef.current = props.coinDenom;
   }, [isReady, props.coinDenom]);
+
+  // Draws the price lines on the live chart and removes them when they change,
+  // the symbol changes, or the chart unmounts.
+  const { priceLines, coinDenom } = props;
+  useEffect(() => {
+    if (!isReady || !priceLines?.length) return;
+    const chart = widgetRef.current?.activeChart();
+    if (!chart) return;
+
+    let drawn: { remove: () => void }[] = [];
+    const clear = () => {
+      for (const line of drawn) {
+        try {
+          line.remove();
+        } catch {
+          // already gone with the widget
+        }
+      }
+      drawn = [];
+    };
+    const draw = () => {
+      clear();
+      drawn = priceLines.map(({ price, text, side }) => {
+        const color =
+          side === "bid" ? theme.colors.bullish[400] : theme.colors.rust[400];
+        return chart
+          .createOrderLine({ disableUndo: true })
+          .setPrice(price)
+          .setText(text)
+          .setQuantity("")
+          .setEditable(false)
+          .setCancellable(false)
+          .setLineColor(color)
+          .setBodyBorderColor(color)
+          .setBodyTextColor(color)
+          .setBodyBackgroundColor(theme.colors.osmoverse[900])
+          .setQuantityBackgroundColor(theme.colors.osmoverse[900])
+          .setQuantityBorderColor(color);
+      });
+    };
+
+    onDataLoadedRef.current = draw;
+    if (loadedSymbolRef.current === coinDenom) draw();
+    return () => {
+      onDataLoadedRef.current = null;
+      clear();
+    };
+  }, [isReady, priceLines, coinDenom]);
 
   const isFeatureFlagsInitialized = featureFlags._isInitialized;
   useEffect(() => {
@@ -138,6 +210,8 @@ export const AdvancedChart = (props: AdvancedChartProps) => {
       widget?.remove();
       widgetRef.current = null;
       symbolRef.current = null;
+      loadedSymbolRef.current = null;
+      onDataLoadedRef.current = null;
       setIsReady(false);
     };
   }, [container, isFeatureFlagsInitialized]);
