@@ -1,7 +1,6 @@
 import { superjson } from "@osmosis-labs/server";
 import { AssetList, Chain } from "@osmosis-labs/types";
 import { redactConfiguredEvmRpcUrls, timeout } from "@osmosis-labs/utils";
-import { httpBatchLink, httpLink, Operation, splitLink } from "@trpc/client";
 import { initTRPC } from "@trpc/server";
 import { ZodError } from "zod";
 
@@ -91,31 +90,3 @@ export const publicProcedure = t.procedure
   });
 
 export const createCallerFactory = t.createCallerFactory;
-
-/**
- * Provides ability to skip batching for a specific query.
- * This is useful for preventing expensive queries from blocking less expensive queries.
- * `shouldSkipBatch` also sends matching operations unbatched, e.g. so each
- * CDN-cacheable query gets its own stable URL.
- */
-export const makeSkipBatchLink = (
-  url: string,
-  shouldSkipBatch?: (op: Operation) => boolean
-) =>
-  splitLink({
-    condition(op) {
-      // check for context property `skipBatch`
-      return op.context.skipBatch === true || Boolean(shouldSkipBatch?.(op));
-    },
-    // when condition is true, use normal request
-    true: httpLink({
-      url,
-      transformer: superjson,
-    }),
-    // when condition is false, use batching
-    false: httpBatchLink({
-      url,
-      transformer: superjson,
-      maxURLLength: 10_000,
-    }),
-  });
