@@ -7,6 +7,7 @@ import { getAssetFromAssetList, type SortDirection } from "@osmosis-labs/utils";
 import { useCallback, useMemo } from "react";
 
 import { ClientAssetLists as AssetLists } from "~/config/generated/client-asset-lists";
+import { useClosedOrdersStore } from "~/hooks/limit-orders/use-closed-orders";
 import { useFeatureFlags } from "~/hooks/use-feature-flags";
 import { useSwapAsset } from "~/hooks/use-swap";
 import { useWallet } from "~/hooks/use-wallet";
@@ -558,6 +559,7 @@ export const useOrderbookClaimableOrders = ({
 }) => {
   const { orderbooks } = useOrderbooks();
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
+  const markClosed = useClosedOrdersStore((s) => s.markClosed);
   const addresses = orderbooks
     .map(({ contractAddress }) => contractAddress)
     .filter((address) => !orderbookAddress || address === orderbookAddress);
@@ -627,9 +629,17 @@ export const useOrderbookClaimableOrders = ({
         "executeWasm",
         msgs
       ).then((prepared) => signAndBroadcast(...prepared));
+      markClosed(scopedOrders, "fullyClaimed");
       // await refetch();
     }
-  }, [account, scopedOrders, addresses, transactionContext, signAndBroadcast]);
+  }, [
+    account,
+    scopedOrders,
+    addresses,
+    transactionContext,
+    signAndBroadcast,
+    markClosed,
+  ]);
 
   return {
     orders: scopedOrders,

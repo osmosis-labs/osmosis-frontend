@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Spinner } from "~/components/loaders";
 import { t } from "~/hooks";
+import { useClosedOrdersStore } from "~/hooks/limit-orders/use-closed-orders";
 import { useWallet } from "~/hooks/use-wallet";
 
 export function ActionsCell({
@@ -37,6 +38,7 @@ const ClaimAndCloseButton = ({
   refetch: () => Promise<any>;
 }) => {
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
+  const markClosed = useClosedOrdersStore((s) => s.markClosed);
   const [claiming, setClaiming] = useState(false);
 
   /**
@@ -86,6 +88,7 @@ const ClaimAndCloseButton = ({
         msgs,
         undefined
       ).then((prepared) => signAndBroadcast(...prepared));
+      markClosed([order], "cancelled");
       await refetch();
     } catch (error) {
       console.error(error);
@@ -96,7 +99,14 @@ const ClaimAndCloseButton = ({
        */
       setClaiming(false);
     }
-  }, [account, order, refetch, signAndBroadcast, transactionContext]);
+  }, [
+    account,
+    order,
+    refetch,
+    signAndBroadcast,
+    transactionContext,
+    markClosed,
+  ]);
 
   return (
     <button
@@ -126,6 +136,7 @@ const ClaimButton = ({
   refetch: () => Promise<any>;
 }) => {
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
+  const markClosed = useClosedOrdersStore((s) => s.markClosed);
   const [claiming, setClaiming] = useState(false);
 
   useEffect(() => {
@@ -153,12 +164,20 @@ const ClaimButton = ({
         ],
         undefined
       ).then((prepared) => signAndBroadcast(...prepared));
+      markClosed([order], "fullyClaimed");
       await refetch();
     } catch (error) {
       console.error(error);
       setClaiming(false);
     }
-  }, [account, order, refetch, signAndBroadcast, transactionContext]);
+  }, [
+    account,
+    order,
+    refetch,
+    signAndBroadcast,
+    transactionContext,
+    markClosed,
+  ]);
 
   return (
     <button
@@ -186,6 +205,7 @@ const CancelButton = ({
   refetch: () => Promise<any>;
 }) => {
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
+  const markClosed = useClosedOrdersStore((s) => s.markClosed);
   const [cancelling, setCancelling] = useState(false);
 
   /**
@@ -222,6 +242,7 @@ const CancelButton = ({
         [cancelMsg],
         undefined
       ).then((prepared) => signAndBroadcast(...prepared));
+      markClosed([order], "cancelled");
       await refetch();
     } catch (error) {
       console.error(error);
@@ -232,7 +253,14 @@ const CancelButton = ({
        */
       setCancelling(false);
     }
-  }, [account, order, refetch, signAndBroadcast, transactionContext]);
+  }, [
+    account,
+    order,
+    refetch,
+    signAndBroadcast,
+    transactionContext,
+    markClosed,
+  ]);
 
   return (
     <button
