@@ -56,8 +56,9 @@ open tabs pick it up within a minute (`hooks/use-feature-flags.ts` polls `/api/f
 - Keys and the browser's fallback values are in `config/feature-flags.ts`. API handlers
   read `evm-rpc-proxy` and `solana-skip-routes` through `isServerFlagEnabled`;
   `evm-rpc-proxy` is never sent to the browser.
-- If the binding is missing or any flag fails to evaluate, `/api/flags` answers 503 and
-  the browser keeps its last flags (or the fallbacks). API handlers read it as off.
+- A flag that fails to evaluate reads as off. If the binding is missing or every flag
+  fails, `/api/flags` answers 503 and the browser keeps its last flags (or the
+  fallbacks). API handlers read a failed flag as off.
 - Each flag is a boolean with variations `on` (true) and `off` (false), default `off`,
   and one catch-all rule serving `on`. Enabling the flag turns it on; disabling it
   serves `off`. A missing flag also reads as off.

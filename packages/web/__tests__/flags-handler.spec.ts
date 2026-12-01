@@ -39,9 +39,29 @@ it("reports flags the app lacks as off and missing", async () => {
   expect(body.missing).not.toContain("staking");
 });
 
+it("serves a flag that fails to evaluate as off, not missing", async () => {
+  setFlagshipBinding(
+    fakeFlagship({ staking: "GENERAL", "limit-orders": true })
+  );
+
+  const response = await flagsHandler(get());
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body.flags.staking).toBe(false);
+  expect(body.flags.limitOrders).toBe(true);
+  expect(body.missing).not.toContain("staking");
+});
+
 it.each([
-  ["a flag fails to evaluate", fakeFlagship({ staking: "GENERAL" })],
-  ["the binding throws", fakeFlagship({ staking: "throw" })],
+  [
+    "every evaluation throws",
+    {
+      getBooleanDetails: async () => {
+        throw new Error("binding unavailable");
+      },
+    },
+  ],
   ["the Worker has no binding", undefined],
 ])("answers 503 instead of all-off flags when %s", async (_case, binding) => {
   setFlagshipBinding(binding);

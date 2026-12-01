@@ -304,6 +304,19 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
       tokenAmountEntered,
     ]);
 
+    // Without in-given-out a market order can only be entered on the input side, and the
+    // field switch is disabled. Move off the output side if the flag turns off while it
+    // is focused, or typing would only ever set the output amount and never quote.
+    const marketOutputFocused =
+      type === "market" &&
+      ((tab === "sell" && focused === "fiat") ||
+        (tab === "buy" && focused === "token"));
+    useEffect(() => {
+      if (featureFlags.inGivenOut === false && marketOutputFocused) {
+        setFocused(tab === "buy" ? "fiat" : "token");
+      }
+    }, [featureFlags.inGivenOut, marketOutputFocused, tab]);
+
     const selectedBaseDenom = swapState.baseAsset?.coinMinimalDenom;
     const selectedQuoteDenom = swapState.quoteAsset?.coinMinimalDenom;
     useEffect(() => {

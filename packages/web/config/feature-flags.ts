@@ -56,8 +56,9 @@ export type ClientFlags = Record<AvailableFlags, boolean>;
 
 /**
  * What the browser falls back to when `/api/flags` cannot be read and nothing is cached.
- * These mirror production. Flagship itself never uses them: a flag it cannot evaluate
- * is off.
+ * These mirror production, except `solanaSkipRoutes`: its server side fails closed
+ * when Flagship is down, so offering Solana routes would show every SPL balance as 0.
+ * Flagship itself never uses them: a flag it cannot evaluate is off.
  */
 export const FALLBACK_CLIENT_FLAGS: ClientFlags = {
   staking: true,
@@ -84,7 +85,7 @@ export const FALLBACK_CLIENT_FLAGS: ClientFlags = {
   onrampmoney: true,
   multiTxBridgeRoutes: true,
   positionMigration: true,
-  solanaSkipRoutes: true,
+  solanaSkipRoutes: false,
   fastBridgeTransfers: true,
   fastBridgeTransfersNonEvmSources: true,
   inactiveValidatorAlerts: false,

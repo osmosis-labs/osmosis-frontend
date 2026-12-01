@@ -67,9 +67,9 @@ export type ClientFlagsResponse = {
 };
 
 /**
- * Every flag the browser reads, for `/api/flags`. `undefined` when there is no binding
- * or any flag failed to evaluate: the browser then keeps its last flags (or the
- * fallbacks) instead of caching an all-off answer.
+ * Every flag the browser reads, for `/api/flags`. A flag that fails to evaluate reads as
+ * off. `undefined` when there is no binding or every flag failed (Flagship is down): the
+ * browser then keeps its last flags (or the fallbacks) instead of caching all-off.
  */
 export async function readClientFlags(): Promise<
   ClientFlagsResponse | undefined
@@ -79,7 +79,7 @@ export async function readClientFlags(): Promise<
     string,
   ][];
   const results = await Promise.all(entries.map(([, key]) => evaluate(key)));
-  if (results.some((result) => result.failed)) return undefined;
+  if (results.every((result) => result.failed)) return undefined;
   const flags = {} as ClientFlags;
   const missing: AvailableFlags[] = [];
   entries.forEach(([flag], i) => {
