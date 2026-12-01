@@ -36,6 +36,7 @@
     "machine-translate": "bash ./scripts/machine-translate.sh",
     "lint:workspace": "sherif --ignore-package ./packages/e2e",
     "lint:workspace:fix": "yarn lint:workspace -f",
+    "knip": "knip",
     "postinstall": "yarn lint:workspace && yarn hooks:install",
     "hooks:install": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
   },
@@ -58,6 +59,7 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jest-watch-typeahead": "^3.0.1",
+    "knip": "^6.42.1",
     "lint-staged": "^17.6.0",
     "msw": "^2.15.0",
     "oxfmt": "^0.79.0",
