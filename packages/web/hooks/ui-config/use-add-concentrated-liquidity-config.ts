@@ -378,6 +378,16 @@ export function useAddConcentratedLiquidityState({
 
   const { tickRange, baseDepositOnly, quoteDepositOnly, moderatePriceRange } =
     rangeView;
+  // The range the position is signed with (a tick 0 bound moved out by one
+  // spacing). Amounts are sized for it, so the ratio matches what the chain
+  // uses and the 95% minimums hold.
+  const signedRange = useMemo(
+    () =>
+      poolParams
+        ? signedTickRange(tickRange, poolParams.tickSpacing)
+        : tickRange,
+    [poolParams, tickRange]
+  );
 
   const depositPercentages = useMemo(
     () =>
@@ -387,7 +397,7 @@ export function useAddConcentratedLiquidityState({
         quoteCurrency,
         baseDepositPrice: prices?.base ?? null,
         quoteDepositPrice: prices?.quote ?? null,
-        tickRange,
+        tickRange: signedRange,
         baseDepositOnly,
         quoteDepositOnly,
       }),
@@ -396,7 +406,7 @@ export function useAddConcentratedLiquidityState({
       baseCurrency,
       quoteCurrency,
       prices,
-      tickRange,
+      signedRange,
       baseDepositOnly,
       quoteDepositOnly,
     ]
@@ -447,7 +457,7 @@ export function useAddConcentratedLiquidityState({
             quote: quoteDepositAmountIn,
             pool: poolParams,
             isInactivePool,
-            tickRange,
+            tickRange: signedRange,
             baseDepositOnly,
             quoteDepositOnly,
             baseDepositPrice: prices?.base ?? null,
@@ -460,7 +470,7 @@ export function useAddConcentratedLiquidityState({
       quoteDepositAmountIn,
       poolParams,
       isInactivePool,
-      tickRange,
+      signedRange,
       baseDepositOnly,
       quoteDepositOnly,
       prices,
@@ -486,9 +496,7 @@ export function useAddConcentratedLiquidityState({
             counterpartyCurrency:
               singleAssetSide === "base" ? quoteCurrency : baseCurrency,
             pool: poolParams,
-            tickRange: poolParams
-              ? signedTickRange(tickRange, poolParams.tickSpacing)
-              : tickRange,
+            tickRange: signedRange,
           })
         : undefined,
     [
@@ -498,7 +506,7 @@ export function useAddConcentratedLiquidityState({
       baseCurrency,
       quoteCurrency,
       poolParams,
-      tickRange,
+      signedRange,
     ]
   );
   const singleAssetInputState =
@@ -884,10 +892,10 @@ export interface ZapInConfig {
  *  acyclic route the destination pair pool can only appear as a direct
  *  single-hop route (any other placement revisits a denom), so the amount is
  *  exact from the split. */
-function destinationRoutedInput(
+export function destinationRoutedInput(
   quote: ClZapQuote | undefined,
   poolId: string
-): { amount: Int; spread: Dec } {
+): { amount: Int; netAmount: Int } {
   const routes = (quote?.split ?? []).filter(
     (route) => route.pools.length === 1 && route.pools[0].id === poolId
   );
@@ -896,10 +904,21 @@ function destinationRoutedInput(
       (sum, route) => sum.add(route.initialAmount),
       new Int(0)
     ),
-    // The chain charges the spread factor on token-in before the price math.
-    // The un-deducted taker fee overstates the movement slightly, which the
-    // pre/post-swap minima envelope absorbs.
-    spread: routes[0]?.pools[0].spreadFactor?.toDec() ?? new Dec(0),
+    netAmount: routes.reduce((sum, route) => {
+      const pool = route.pools[0];
+      // The chain takes the taker fee, then the spread factor, from token-in
+      // before the price math. A pool whose taker fee SQS did not report is
+      // left without one (the move is then slightly overstated, which the
+      // pre/post-swap minima envelope absorbs); that is not a 0% fee claim.
+      const takerFee = pool.takerFee?.toDec() ?? new Dec(0);
+      const spread = pool.spreadFactor?.toDec() ?? new Dec(0);
+      return sum.add(
+        new Dec(route.initialAmount)
+          .mul(new Dec(1).sub(takerFee))
+          .mul(new Dec(1).sub(spread))
+          .truncate()
+      );
+    }, new Int(0)),
   };
 }
 
@@ -988,9 +1007,7 @@ function useZapIn({
     marginalImpact = calcMarginalPriceImpact({
       currentSqrtPrice: spotSqrtPrice,
       postSwapSqrtPrice: estimateSqrtPriceAfterSwapIn({
-        tokenInAmount: new Dec(destination.amount)
-          .mul(new Dec(1).sub(destination.spread))
-          .truncate(),
+        tokenInAmount: destination.netAmount,
         inputSide: singleAssetSide,
         currentSqrtPrice: spotSqrtPrice,
         liquidityDepths,
@@ -1164,9 +1181,7 @@ function useZapIn({
                 });
             if (!depths || depths.length === 0) throw depthsError;
             postSwapSqrtPrice = estimateSqrtPriceAfterSwapIn({
-              tokenInAmount: new Dec(submitDestination.amount)
-                .mul(new Dec(1).sub(submitDestination.spread))
-                .truncate(),
+              tokenInAmount: submitDestination.netAmount,
               inputSide: singleAssetSide,
               currentSqrtPrice: clPool.currentSqrtPrice,
               liquidityDepths: depths,
