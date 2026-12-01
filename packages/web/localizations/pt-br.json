@@ -34,7 +34,20 @@
     "low": "baixo",
     "buttonCreateAndStake": "Criar posição e participação",
     "estimated": "Estimado",
-    "estimatedInfo": "Esta é uma estimativa baseada nos preços atuais selecionados. A TAEG real pode variar. Se a posição sair do intervalo, a TAEG será de 0%."
+    "estimatedInfo": "Esta é uma estimativa baseada nos preços atuais selecionados. A TAEG real pode variar. Se a posição sair do intervalo, a TAEG será de 0%.",
+    "singleAsset": {
+      "splitBreakdown": "Dos seus {inputAmount} {inputDenom}, {swapAmount} {inputDenom} ({swapPercent}) serão trocados para {outDenom} para corresponder à proporção da posição.",
+      "noSwapNeeded": "Seu intervalo selecionado precisa apenas de {inputDenom}, portanto nenhuma troca é necessária.",
+      "valueIn": "Valor de entrada",
+      "valueOut": "Valor de saída",
+      "totalCost": "Custo total",
+      "totalCostWarning": "O custo total deste depósito é {totalCost}, incluindo o impacto no preço e as taxas de troca, o que reduz o valor que chega à sua posição.",
+      "quoteLoading": "Encontrando a melhor troca…",
+      "estimatedTotalReceive": "Total estimado a receber",
+      "poolDataUnavailable": "Os dados do pool necessários para a proporção selecionada estão indisponíveis. Mova o controle deslizante de volta à posição inicial para um saque padrão.",
+      "mixedOwnPoolRoute": "Esta cotação passa parcialmente pelo próprio pool da posição, então um mínimo seguro não pode ser calculado. Aguardando nova cotação; outro valor ou proporção também pode mudar a rota.",
+      "impactDataUnavailable": "Não foi possível carregar os dados de liquidez do pool necessários para verificar o impacto no preço deste swap. Tente novamente em instantes."
+    }
   },
   "addConcentratedLiquidityIntro": {
     "learnMoreTitle": "O que é Liquidez Supercarregada?",
@@ -102,7 +115,9 @@
     "goToPool": "Vá para a piscina #{poolId}",
     "errorFetchingPositions": "Falha ao buscar detalhes da posição. Tente atualizar a página. Se o problema persistir, entre em contato com o suporte.",
     "noPositions": "Nenhuma posição encontrada",
-    "noPositionsDescription": "Forneça liquidez concentrada a um pool para começar a ganhar recompensas de spread."
+    "noPositionsDescription": "Forneça liquidez concentrada a um pool para começar a ganhar recompensas de spread.",
+    "receiveAs": "Receber como",
+    "swapBreakdown": "{swapAmount} {inDenom} ({swapPercent}) serão trocados para {outDenom}."
   },
   "copied": "Copiado!",
   "app": {
@@ -541,7 +556,34 @@
     "yourStats": "O saldo da sua piscina",
     "onlyInRangePositions": "Apenas para posições no intervalo",
     "custom": "Personalizado",
-    "nextRewardIn": "Próxima recompensa em"
+    "nextRewardIn": "Próxima recompensa em",
+    "orderbookPool": {
+      "type": "Livro de ordens",
+      "spread": "Spread",
+      "makerFee": "Taxa do criador",
+      "yourOrders": "Seus pedidos",
+      "noOrders": "Nenhuma ordem para este par",
+      "noOrdersDesc": "Faça seu primeiro pedido limitado.",
+      "filterAll": "Todos",
+      "filterBuy": "Comprar",
+      "filterSell": "Vender",
+      "depthPrice": "Preço",
+      "depthRaw": "Bruto",
+      "depthNoAsks": "Sem vendas",
+      "depthNoBids": "Sem compras",
+      "depthNoOrders": "Sem ordens abertas",
+      "depthNoOrdersDesc": "Este livro de ordens está vazio",
+      "depthUnavailable": "Dados de profundidade indisponíveis",
+      "depthUnavailableDesc": "Não foi possível carregar a profundidade do livro de ordens. Tentando novamente...",
+      "depthClLegend": "Incl. pools CL",
+      "depthClLegendTooltip": "As barras hachuradas incluem liquidez de pools de liquidez concentrada para este par. É liquidez da curva AMM, não ordens em aberto; as quantidades exibidas são apenas ordens.",
+      "depthEdgesTooltip": "Mostrar a liquidez além das linhas exibidas em uma linha < e uma >",
+      "depthClUnavailable": "Profundidade CL indisponível",
+      "depthRowWithCl": "Ordens: {orders} · Pools CL: {cl}",
+      "retiredQuoteDesc": "{quote} não é mais oferecido como cotação para novas ordens limite. Você ainda pode resgatar e cancelar suas ordens neste livro.",
+      "retiredQuoteGoTo": "Negociar no livro de ordens {pair}",
+      "retiredQuoteCreate": "Criar um livro de ordens {pair}"
+    }
   },
   "pools": {
     "allPools": {
@@ -1009,6 +1051,10 @@
     "lossAcknowledgement": "Sim, entendo que isso pode causar uma grande perda de fundos e desejo continuar.",
     "quoteUpdatedTitle": "Cotação atualizada",
     "quoteUpdatedCaption": "A cotação mudou desde a sua confirmação. Revise os detalhes atualizados e confirme novamente.",
+    "noQuotesAvailableTitle": "Nenhuma cotação disponível",
+    "noQuotesAvailableDescription": "Não foi possível obter uma cotação para este valor. Tente outro valor ou verifique novamente mais tarde.",
+    "quoteProviderUnavailableTitle": "Esta opção está indisponível",
+    "quoteProviderUnavailableDescription": "A opção de transferência que você selecionou está indisponível para este valor. Tente outro valor, escolha outra opção nos detalhes da transferência ou verifique novamente mais tarde.",
     "slippageTooHighTitle": "O deslizamento está alto",
     "slippageTooHighDescription": "O deslizamento desta transferência está alto. Tente um valor menor ou aceite o risco de perda para continuar.",
     "priceImpactTooHighTitle": "O impacto no preço está alto",
@@ -1332,7 +1378,6 @@
     "pay": "Pagar",
     "open": "Aberto",
     "filled": "Executado",
-    "claimable": "Disponível para resgate",
     "claimAndClose": "Resgatar e fechar",
     "close": "Fechar",
     "claim": "Resgatar",
@@ -1344,6 +1389,7 @@
     "minutesAgo": "há {minutes} min",
     "buyWith": "Compre com {coinA} ou {coinB}",
     "orderHistory": "Histórico de ordens",
+    "openOrderbook": "Abrir livro de ofertas {pair}",
     "tradeAnotherAssetOr": "Negocie outro ativo por {coinA} ou {coinB}",
     "tradeAnotherAsset": "Negocie outro ativo por {coinDenom}",
     "sellAnAsset": "Vender um ativo",
@@ -1523,5 +1569,10 @@
       "stepTitle": "Converter {symbol} para {symbol}.wh",
       "description": "Você tem {balance} {symbol} como ativo alloyed. A Wormhole faz a ponte da variante {symbol}.wh, então converta primeiro e depois faça a ponte abaixo."
     }
+  },
+  "tradeView": {
+    "expand": "Expandir visualização de negociação",
+    "collapse": "Recolher visualização de negociação",
+    "orderBook": "Livro de ofertas"
   }
 }

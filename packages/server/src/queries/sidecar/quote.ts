@@ -14,21 +14,21 @@ export type Token = {
   amount: Int;
 };
 
-export type QuotePool = {
+type QuotePool = {
   id: string;
   swapFee?: Dec;
   type?: SidecarQuotePoolType;
   codeId?: string;
 };
 
-export type RouteWithInAmount = {
+type RouteWithInAmount = {
   pools: QuotePool[];
   tokenOutDenoms: string[];
   tokenInDenom: string;
   initialAmount: Int;
 };
 
-export type RouteWithOutAmount = {
+type RouteWithOutAmount = {
   pools: QuotePool[];
   tokenInDenoms: string[];
   tokenOutDenom: string;

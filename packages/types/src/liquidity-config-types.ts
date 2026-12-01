@@ -1,4 +1,4 @@
-import type { AppCurrency, CoinPretty, Dec, Int } from "@osmosis-labs/unit";
+import type { CoinPretty, Dec, Int } from "@osmosis-labs/unit";
 
 /** Plain share pool data the config needs. Fed in by the view layer (e.g. from tRPC). */
 export type AddLiquidityPoolData = {
@@ -19,15 +19,3 @@ export type AddLiquidityPoolData = {
     scalingFactor: string[];
   };
 };
-
-export interface CreatePoolConfigOpts {
-  minAssetsCount: number;
-  maxAssetsCount: number;
-}
-
-/** A raw (base unit) balance of a currency, as provided to the config by the UI. */
-export interface CreatePoolBalance {
-  currency: AppCurrency;
-  /** Amount in base units. */
-  amount: string;
-}

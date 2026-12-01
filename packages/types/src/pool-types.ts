@@ -113,14 +113,6 @@ export type PoolResponse = {
   pool: PoolRawResponse;
 };
 
-export type Pools = {
-  pools: PoolRaw[];
-  totalNumberOfPools: string;
-  pageInfo?: {
-    hasNextPage: boolean;
-  };
-};
-
 export type PoolType =
   | "concentrated"
   | "weighted"
@@ -128,16 +120,3 @@ export type PoolType =
   | "transmuter"
   | "alloyed"
   | "cosmwasm";
-
-/** Chain/sidecar pool payload. Extra fields are present
- *  on some sources (CL balances, CosmWasm token balances) but not the node type. */
-export type PoolRaw =
-  | WeightedPoolRawResponse
-  | StablePoolRawResponse
-  | (ConcentratedPoolRawResponse & {
-      token0Amount?: string;
-      token1Amount?: string;
-    })
-  | (CosmwasmPoolRawResponse & {
-      tokens?: { denom: string; amount: string }[];
-    });
