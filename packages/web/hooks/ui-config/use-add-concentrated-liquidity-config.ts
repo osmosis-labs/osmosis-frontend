@@ -55,6 +55,7 @@ import {
   isInactiveConcentratedPool,
   planCounterpartyUpdate,
   RangeView,
+  signedTickRange,
   SingleAssetInputState,
   SingleAssetSwap,
 } from "./add-concentrated-liquidity-state";
@@ -485,7 +486,9 @@ export function useAddConcentratedLiquidityState({
             counterpartyCurrency:
               singleAssetSide === "base" ? quoteCurrency : baseCurrency,
             pool: poolParams,
-            tickRange,
+            tickRange: poolParams
+              ? signedTickRange(tickRange, poolParams.tickSpacing)
+              : tickRange,
           })
         : undefined,
     [
@@ -1050,7 +1053,10 @@ function useZapIn({
         try {
           if (!requiredSwap) throw new Error("No single-asset amount entered");
           if (!clPool) throw new Error(`Pool #${poolId} not found`);
-          const [lowerTick, upperTick] = tickRange;
+          const [lowerTick, upperTick] = signedTickRange(
+            tickRange,
+            clPool.tickSpacing
+          );
 
           const onFulfill = (tx: { code?: number; rawLog?: string }) => {
             if (tx.code) reject(tx.rawLog);
