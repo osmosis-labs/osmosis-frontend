@@ -71,13 +71,13 @@ export function useChartOrderLines({
   });
   const isCharted = Boolean(base) && orderbook?.baseDenom === base;
 
-  // The same parameters as the pool page's "Your orders" list, so both read
-  // one cached query rather than making a second request. Open and partly
-  // filled orders are picked out below.
+  // The wallet's active orders only, so filled and closed orders can't take
+  // the page's slots. The order book's level markers read the same query.
   const { orders } = useOrderbookOrders({
     userAddress: isCharted ? (address ?? "") : "",
     pageSize: 100,
     refetchInterval: featureFlags.sqsActiveOrders ? 10000 : 30000,
+    filter: "active",
     sort: { keyPath: "placedAt", direction: "desc" },
   });
 
