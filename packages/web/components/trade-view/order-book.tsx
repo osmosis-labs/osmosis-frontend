@@ -84,8 +84,8 @@ export const OrderBook: FunctionComponent<{
     }
   );
 
-  // The wallet's active orders, from the same query (and cache entry, at the
-  // list's default sort and page size) the "Your orders" list reads. With no
+  // The wallet's active orders only, so filled and closed orders can't take
+  // the page's slots. The chart's order lines read the same query. With no
   // wallet connected it is disabled, so nothing is requested.
   const { address } = useWallet();
   const featureFlags = useFeatureFlags();
@@ -93,6 +93,7 @@ export const OrderBook: FunctionComponent<{
     userAddress: address ?? "",
     pageSize: 100,
     refetchInterval: featureFlags.sqsActiveOrders ? 10000 : 30000,
+    filter: "active",
     sort: { keyPath: "placedAt", direction: "desc" },
   });
   const yourOrders = useMemo(() => {

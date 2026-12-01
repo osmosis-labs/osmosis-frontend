@@ -18,7 +18,7 @@ export type DepthPoint = {
   source: DepthDataSource;
 };
 
-export function formatPrice(price: number): string {
+function formatPrice(price: number): string {
   if (price >= 10_000)
     return price.toLocaleString(undefined, { maximumFractionDigits: 0 });
   if (price >= 1_000)

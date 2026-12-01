@@ -14,7 +14,6 @@ import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { Icon } from "~/components/assets";
-import { formatPrice } from "~/components/chart/aggregated-depth";
 import { ActionsCell } from "~/components/complex/orders-history/cells/actions";
 import { OrderProgressBar } from "~/components/complex/orders-history/cells/filled-progress";
 import { OrderModal } from "~/components/complex/orders-history/order-modal";
@@ -43,7 +42,11 @@ import {
 } from "~/hooks/limit-orders/use-orderbook";
 import { useWallet } from "~/hooks/use-wallet";
 import { formatDate, formatDateTime } from "~/utils/date";
-import { formatFiatPrice, formatPretty } from "~/utils/formatter";
+import {
+  formatFiatPrice,
+  formatPretty,
+  getPriceExtendedFormatOptions,
+} from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
 
 function groupOrdersByStatus(orders: MappedLimitOrder[]) {
@@ -827,8 +830,12 @@ const TableOrderRow = memo(
     const formattedTime = placedAt?.format("h:mm A");
     const formattedDate = placedAt && formatDate(placedAt);
 
-    // The limit price in the book's own quote asset, like the order book's levels.
-    const limitPrice = formatPrice(Number(price.toString()));
+    // The limit price in the book's own quote asset, at the precision its
+    // magnitude needs (cents kept on large prices).
+    const limitPrice = formatPretty(
+      price,
+      getPriceExtendedFormatOptions(price)
+    );
     const lastActivityUnix = getOrderLastActivityAt(order);
     const lastActivityAt = lastActivityUnix && dayjs.unix(lastActivityUnix);
 
