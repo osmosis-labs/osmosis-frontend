@@ -378,6 +378,16 @@ export function useAddConcentratedLiquidityState({
 
   const { tickRange, baseDepositOnly, quoteDepositOnly, moderatePriceRange } =
     rangeView;
+  // The range the position is signed with (a tick 0 bound moved out by one
+  // spacing). Amounts are sized for it, so the ratio matches what the chain
+  // uses and the 95% minimums hold.
+  const signedRange = useMemo(
+    () =>
+      poolParams
+        ? signedTickRange(tickRange, poolParams.tickSpacing)
+        : tickRange,
+    [poolParams, tickRange]
+  );
 
   const depositPercentages = useMemo(
     () =>
@@ -387,7 +397,7 @@ export function useAddConcentratedLiquidityState({
         quoteCurrency,
         baseDepositPrice: prices?.base ?? null,
         quoteDepositPrice: prices?.quote ?? null,
-        tickRange,
+        tickRange: signedRange,
         baseDepositOnly,
         quoteDepositOnly,
       }),
@@ -396,7 +406,7 @@ export function useAddConcentratedLiquidityState({
       baseCurrency,
       quoteCurrency,
       prices,
-      tickRange,
+      signedRange,
       baseDepositOnly,
       quoteDepositOnly,
     ]
@@ -447,7 +457,7 @@ export function useAddConcentratedLiquidityState({
             quote: quoteDepositAmountIn,
             pool: poolParams,
             isInactivePool,
-            tickRange,
+            tickRange: signedRange,
             baseDepositOnly,
             quoteDepositOnly,
             baseDepositPrice: prices?.base ?? null,
@@ -460,7 +470,7 @@ export function useAddConcentratedLiquidityState({
       quoteDepositAmountIn,
       poolParams,
       isInactivePool,
-      tickRange,
+      signedRange,
       baseDepositOnly,
       quoteDepositOnly,
       prices,
@@ -486,9 +496,7 @@ export function useAddConcentratedLiquidityState({
             counterpartyCurrency:
               singleAssetSide === "base" ? quoteCurrency : baseCurrency,
             pool: poolParams,
-            tickRange: poolParams
-              ? signedTickRange(tickRange, poolParams.tickSpacing)
-              : tickRange,
+            tickRange: signedRange,
           })
         : undefined,
     [
@@ -498,7 +506,7 @@ export function useAddConcentratedLiquidityState({
       baseCurrency,
       quoteCurrency,
       poolParams,
-      tickRange,
+      signedRange,
     ]
   );
   const singleAssetInputState =
