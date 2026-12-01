@@ -54,7 +54,7 @@ export const CreateOrderbookModal: FunctionComponent<
       className="max-w-[400px]"
       {...modalProps}
     >
-      <div className="flex flex-col gap-6 pt-6">
+      <div className="flex flex-col gap-4 pt-4">
         <div className="flex flex-col items-center gap-4 text-center">
           {/* Paired asset logo: base asset with quote asset overlaid bottom-right */}
           <div className="relative h-16 w-16">
