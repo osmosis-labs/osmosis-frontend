@@ -39,13 +39,17 @@ it("reports flags the app lacks as off and missing", async () => {
   expect(body.missing).not.toContain("staking");
 });
 
-it("serves an evaluation error as off, not missing", async () => {
-  setFlagshipBinding(fakeFlagship({ staking: "GENERAL" }));
+it.each([
+  ["a flag fails to evaluate", fakeFlagship({ staking: "GENERAL" })],
+  ["the binding throws", fakeFlagship({ staking: "throw" })],
+  ["the Worker has no binding", undefined],
+])("answers 503 instead of all-off flags when %s", async (_case, binding) => {
+  setFlagshipBinding(binding);
 
-  const body = await (await flagsHandler(get())).json();
+  const response = await flagsHandler(get());
 
-  expect(body.flags.staking).toBe(false);
-  expect(body.missing).not.toContain("staking");
+  expect(response.status).toBe(503);
+  expect(response.headers.get("cache-control")).toBe("no-store");
 });
 
 it("never exposes server-only flags", async () => {

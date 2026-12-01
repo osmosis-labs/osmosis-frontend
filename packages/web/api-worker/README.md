@@ -53,12 +53,14 @@ Evaluation happens inside the Worker from configuration Flagship propagates, so 
 makes no network call. A change reaches every location within about 30 seconds, and
 open tabs pick it up within a minute (`hooks/use-feature-flags.ts` polls `/api/flags`).
 
-- Keys and the browser's fallback values are in `config/feature-flags.ts`. Server-only
-  flags (`evm-rpc-proxy`, `solana-skip-routes`) are read in API handlers through
-  `isServerFlagEnabled` and are never sent to the browser.
+- Keys and the browser's fallback values are in `config/feature-flags.ts`. API handlers
+  read `evm-rpc-proxy` and `solana-skip-routes` through `isServerFlagEnabled`;
+  `evm-rpc-proxy` is never sent to the browser.
+- If the binding is missing or any flag fails to evaluate, `/api/flags` answers 503 and
+  the browser keeps its last flags (or the fallbacks). API handlers read it as off.
 - Each flag is a boolean with variations `on` (true) and `off` (false), default `off`,
   and one catch-all rule serving `on`. Enabling the flag turns it on; disabling it
-  serves `off`. A missing flag or an evaluation error also reads as off.
+  serves `off`. A missing flag also reads as off.
 - Adding a flag: add it to `AvailableFlags` and `CLIENT_FLAG_KEYS` (or
   `SERVER_FLAG_KEYS`), then create it in every app:
 

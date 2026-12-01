@@ -133,7 +133,9 @@ export function useFeatureFlags(): FeatureFlags {
     retry: shouldRetry,
   });
 
-  const failed = query.isError && !query.data;
+  // `errorUpdateCount`, not `isError`: a refetch with no data resets the query to
+  // pending, which would drop the fallback for `undefined` flags on every retry.
+  const failed = !query.data && query.errorUpdateCount > 0;
   const initialized = Boolean(query.data) || failed;
   const flags =
     query.data ?? (failed ? (cached ?? FALLBACK_CLIENT_FLAGS) : cached);

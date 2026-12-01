@@ -333,15 +333,13 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
       slippageConfig.setDefaultSlippage(defaultSlippage);
     }, [quoteType, slippageConfig]);
 
-    // Only once the flags have loaded; see the swap tool's matching effect.
-    const inGivenOutOff = flagsReady && !featureFlags.inGivenOut;
     useEffect(() => {
-      if (inGivenOutOff && quoteType === "in-given-out") {
+      if (!featureFlags.inGivenOut && quoteType === "in-given-out") {
         setQuoteType("out-given-in");
 
         setFocused(tab === "buy" ? "fiat" : "token");
       }
-    }, [inGivenOutOff, quoteType, tab]);
+    }, [featureFlags.inGivenOut, quoteType, tab]);
 
     useDynamicSlippageConfig({
       slippageConfig,

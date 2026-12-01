@@ -11,5 +11,12 @@ export async function flagsHandler(req: Request) {
     return Response.json({ error: "Method not allowed" }, { status: 405 });
   }
   const flags = await readClientFlags();
-  return Response.json(flags, { headers: { "Cache-Control": "no-store" } });
+  const headers = { "Cache-Control": "no-store" };
+  if (!flags) {
+    return Response.json(
+      { error: "Flags unavailable" },
+      { status: 503, headers }
+    );
+  }
+  return Response.json(flags, { headers });
 }

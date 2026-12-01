@@ -41,8 +41,9 @@ export const CLIENT_FLAG_KEYS = {
 } as const satisfies Record<AvailableFlags, string>;
 
 /**
- * Flags read only by API handlers. Never sent to the browser. Both fail closed:
- * they hide keyed RPC proxies until they are on.
+ * Flags read by API handlers. Both fail closed: they hide keyed RPC proxies until
+ * they are on. `evm-rpc-proxy` is never sent to the browser; `solana-skip-routes` is
+ * also a client flag.
  */
 export const SERVER_FLAG_KEYS = {
   evmRpcProxy: "evm-rpc-proxy",

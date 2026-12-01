@@ -37,21 +37,21 @@ export function setFlagshipBinding(next: FlagshipBinding | undefined) {
  */
 async function evaluate(
   flagKey: string
-): Promise<{ value: boolean; missing: boolean }> {
-  if (!binding) return { value: false, missing: true };
+): Promise<{ value: boolean; missing: boolean; failed: boolean }> {
+  if (!binding) return { value: false, missing: true, failed: true };
   try {
     const details = await binding.getBooleanDetails(flagKey, false);
     if (details.errorCode === "FLAG_NOT_FOUND") {
-      return { value: false, missing: true };
+      return { value: false, missing: true, failed: false };
     }
     if (details.errorCode) {
       console.warn("Flagship evaluation failed", flagKey, details.errorCode);
-      return { value: false, missing: false };
+      return { value: false, missing: false, failed: true };
     }
-    return { value: details.value === true, missing: false };
+    return { value: details.value === true, missing: false, failed: false };
   } catch (error) {
     console.warn("Flagship evaluation threw", flagKey, error);
-    return { value: false, missing: false };
+    return { value: false, missing: false, failed: true };
   }
 }
 
@@ -66,13 +66,20 @@ export type ClientFlagsResponse = {
   missing: AvailableFlags[];
 };
 
-/** Every flag the browser reads, for `/api/flags`. */
-export async function readClientFlags(): Promise<ClientFlagsResponse> {
+/**
+ * Every flag the browser reads, for `/api/flags`. `undefined` when there is no binding
+ * or any flag failed to evaluate: the browser then keeps its last flags (or the
+ * fallbacks) instead of caching an all-off answer.
+ */
+export async function readClientFlags(): Promise<
+  ClientFlagsResponse | undefined
+> {
   const entries = Object.entries(CLIENT_FLAG_KEYS) as [
     AvailableFlags,
     string,
   ][];
   const results = await Promise.all(entries.map(([, key]) => evaluate(key)));
+  if (results.some((result) => result.failed)) return undefined;
   const flags = {} as ClientFlags;
   const missing: AvailableFlags[] = [];
   entries.forEach(([flag], i) => {
