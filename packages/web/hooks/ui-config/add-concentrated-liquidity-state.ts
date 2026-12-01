@@ -222,13 +222,6 @@ export function calcTickRange(range: [Dec, Dec], tickDivisor: Int): [Int, Int] {
       upperTickRounded = upperTickRounded.add(tickDivisor);
     }
 
-    // The tx builders move a bound of tick 0 out by one tick spacing (a 0
-    // tick doesn't serialize). Apply the same move here so amounts, the
-    // single-asset swap split and the minima are sized for the range that
-    // is actually signed.
-    if (lowerTickRounded.isZero()) lowerTickRounded = tickDivisor.neg();
-    if (upperTickRounded.isZero()) upperTickRounded = tickDivisor;
-
     return [
       lowerTickRounded.lt(minTick) ? minTick : lowerTickRounded,
       upperTickRounded.gt(maxTick) ? maxTick : upperTickRounded,
