@@ -33,7 +33,7 @@
     }
   }
   .tokendetailshadow::after {
-    @apply absolute -left-4 -right-4 bottom-0 top-0 bg-gradient-token-details-shadow content-[""];
+    @apply absolute -left-4 -right-4 bottom-0 top-0 bg-gradient-token-details-shadow content-[""] xs:-left-2 xs:-right-2;
   }
 }
 
