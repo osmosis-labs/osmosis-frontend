@@ -51,7 +51,8 @@ Flags live in [Cloudflare Flagship](https://developers.cloudflare.com/flagship/)
 app per environment, bound to this Worker as `FLAGS` (`flagship` in `wrangler.jsonc`).
 Evaluation happens inside the Worker from configuration Flagship propagates, so a read
 makes no network call. A change reaches every location within about 30 seconds, and
-open tabs pick it up within a minute (`hooks/use-feature-flags.ts` polls `/api/flags`).
+open tabs read `/api/flags` every 60 seconds (`hooks/use-feature-flags.ts`), so an open
+tab can keep the old value for up to about 90 seconds.
 
 - Keys and the browser's fallback values are in `config/feature-flags.ts`. API handlers
   read `evm-rpc-proxy` and `solana-skip-routes` through `isServerFlagEnabled`;
@@ -62,8 +63,9 @@ open tabs pick it up within a minute (`hooks/use-feature-flags.ts` polls `/api/f
 - Each flag is a boolean with variations `on` (true) and `off` (false), default `off`,
   and one catch-all rule serving `on`. Enabling the flag turns it on; disabling it
   serves `off`. A missing flag also reads as off.
-- Adding a flag: add it to `AvailableFlags` and `CLIENT_FLAG_KEYS` (or
-  `SERVER_FLAG_KEYS`), then create it in every app:
+- Adding a flag: a browser flag goes in `AvailableFlags` and `CLIENT_FLAG_KEYS`; a
+  server-only flag goes in `SERVER_FLAG_KEYS` alone (adding it to `AvailableFlags`
+  fails the typecheck). Then create it in every app:
 
   ```bash
   yarn wrangler flagship flags create <APP_ID> <key> --rule "serve=on" --disabled
