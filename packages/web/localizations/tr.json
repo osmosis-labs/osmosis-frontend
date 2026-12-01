@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "Gösterilen satırların ötesindeki likiditeyi birer < ve > satırında göster",
       "depthClUnavailable": "CL derinliği kullanılamıyor",
       "depthRowWithCl": "Emirler: {orders} · CL havuzları: {cl}",
+      "depthYourOrder": "Emriniz: {amount}",
       "retiredQuoteDesc": "{quote} artık yeni limit emirleri için kotasyon birimi olarak sunulmuyor. Bu defterdeki emirlerinizi yine de talep edebilir ve iptal edebilirsiniz.",
       "retiredQuoteGoTo": "{pair} emir defterinde işlem yap",
       "retiredQuoteCreate": "{pair} emir defteri oluştur"
@@ -1392,6 +1393,7 @@
     "swapAnAsset": "Bir varlığı takas et",
     "of": "değerinde",
     "openOrderbook": "{pair} emir defterini aç",
+    "atPrice": "{price} {symbol} fiyatından",
     "insufficientFunds": "Yetersiz bakiye",
     "startTrading": "İşlem yapmaya başla",
     "tradeFees": "İşlem ücretleri (emir gerçekleştiğinde)",

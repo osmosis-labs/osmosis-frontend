@@ -76,6 +76,7 @@ export const TradeViewBook: FunctionComponent<
     >
       <OrderBook
         poolId={orderbook.poolId}
+        contractAddress={orderbook.contractAddress}
         baseSymbol={baseSymbol}
         quoteSymbol={quoteSymbol}
         onPriceSelect={

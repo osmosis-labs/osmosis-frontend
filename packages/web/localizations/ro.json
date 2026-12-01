@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "Afișează lichiditatea dincolo de rândurile afișate într-un rând < și unul >",
       "depthClUnavailable": "Adâncime CL indisponibilă",
       "depthRowWithCl": "Ordine: {orders} · Pool-uri CL: {cl}",
+      "depthYourOrder": "Ordinul tău: {amount}",
       "retiredQuoteDesc": "{quote} nu mai este oferit ca monedă de cotare pentru ordinele limită noi. Poți în continuare să revendici și să anulezi ordinele din acest registru.",
       "retiredQuoteGoTo": "Tranzacționează în registrul de ordine {pair}",
       "retiredQuoteCreate": "Creează un registru de ordine {pair}"
@@ -1387,6 +1388,7 @@
     "buyWith": "Cumpărați cu {coinA} sau {coinB}",
     "orderHistory": "Istoric ordine",
     "openOrderbook": "Deschide registrul de ordine {pair}",
+    "atPrice": "la {price} {symbol}",
     "tradeAnotherAssetOr": "Schimbă alt activ pentru {coinA} sau {coinB}",
     "tradeAnotherAsset": "Schimbă alt activ pentru {coinDenom}",
     "sellAnAsset": "Vinde un activ",

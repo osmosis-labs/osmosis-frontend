@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "બતાવેલી પંક્તિઓ પછીની લિક્વિડિટી એક < અને એક > પંક્તિમાં બતાવો",
       "depthClUnavailable": "CL ઊંડાઈ ઉપલબ્ધ નથી",
       "depthRowWithCl": "ઓર્ડર: {orders} · CL પૂલ: {cl}",
+      "depthYourOrder": "તમારો ઓર્ડર: {amount}",
       "retiredQuoteDesc": "{quote} હવે નવા લિમિટ ઓર્ડર માટે ક્વોટ તરીકે ઉપલબ્ધ નથી. તમે આ બુક પરના તમારા ઓર્ડર હજી પણ ક્લેમ અને રદ કરી શકો છો.",
       "retiredQuoteGoTo": "{pair} ઓર્ડરબુક પર ટ્રેડ કરો",
       "retiredQuoteCreate": "{pair} ઓર્ડરબુક બનાવો"
@@ -1387,6 +1388,7 @@
     "buyWith": "{coinA} અથવા {coinB} વડે ખરીદો",
     "orderHistory": "ઓર્ડર ઇતિહાસ",
     "openOrderbook": "{pair} ઓર્ડરબુક ખોલો",
+    "atPrice": "{price} {symbol} પર",
     "tradeAnotherAssetOr": "{coinA} અથવા {coinB} માટે બીજી સંપત્તિનો વેપાર કરો",
     "tradeAnotherAsset": "{coinDenom} માટે બીજી સંપત્તિનો વેપાર કરો",
     "sellAnAsset": "સંપત્તિ વેચો",

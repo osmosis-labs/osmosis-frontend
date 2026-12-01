@@ -14,6 +14,7 @@ import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { Icon } from "~/components/assets";
+import { formatPrice } from "~/components/chart/aggregated-depth";
 import { ActionsCell } from "~/components/complex/orders-history/cells/actions";
 import { OrderProgressBar } from "~/components/complex/orders-history/cells/filled-progress";
 import { OrderModal } from "~/components/complex/orders-history/order-modal";
@@ -42,11 +43,7 @@ import {
 } from "~/hooks/limit-orders/use-orderbook";
 import { useWallet } from "~/hooks/use-wallet";
 import { formatDate, formatDateTime } from "~/utils/date";
-import {
-  formatFiatPrice,
-  formatPretty,
-  getPriceExtendedFormatOptions,
-} from "~/utils/formatter";
+import { formatFiatPrice, formatPretty } from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
 
 function groupOrdersByStatus(orders: MappedLimitOrder[]) {
@@ -830,6 +827,8 @@ const TableOrderRow = memo(
     const formattedTime = placedAt?.format("h:mm A");
     const formattedDate = placedAt && formatDate(placedAt);
 
+    // The limit price in the book's own quote asset, like the order book's levels.
+    const limitPrice = formatPrice(Number(price.toString()));
     const lastActivityUnix = getOrderLastActivityAt(order);
     const lastActivityAt = lastActivityUnix && dayjs.unix(lastActivityUnix);
 
@@ -1031,6 +1030,17 @@ const TableOrderRow = memo(
                 </div>
                 <span>{lineAsset?.symbol}</span>
               </div>
+              {/* The price column is hidden in the compact layouts, so the limit price moves here. */}
+              <p
+                className={classNames("body2 md:caption text-osmoverse-300", {
+                  "hidden xl:block": !forceCompact,
+                })}
+              >
+                {t("limitOrders.atPrice", {
+                  price: limitPrice,
+                  symbol: quoteAsset?.symbol ?? "",
+                })}
+              </p>
             </div>
           </div>
         </td>
@@ -1042,9 +1052,7 @@ const TableOrderRow = memo(
           <div className="flex flex-col gap-1">
             <p className="body2 text-osmoverse-300">1 {baseAsset?.symbol} =</p>
             <p>
-              {formatPretty(new PricePretty(DEFAULT_VS_CURRENCY, price), {
-                ...getPriceExtendedFormatOptions(price),
-              })}
+              {limitPrice} {quoteAsset?.symbol}
             </p>
           </div>
         </td>

@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "Pokaż płynność poza widocznymi wierszami jako jeden wiersz < i jeden >",
       "depthClUnavailable": "Głębokość CL niedostępna",
       "depthRowWithCl": "Zlecenia: {orders} · Pule CL: {cl}",
+      "depthYourOrder": "Twoje zlecenie: {amount}",
       "retiredQuoteDesc": "{quote} nie jest już oferowany jako waluta kwotowania dla nowych zleceń z limitem. Nadal możesz odebrać i anulować swoje zlecenia w tym arkuszu.",
       "retiredQuoteGoTo": "Handluj w arkuszu zleceń {pair}",
       "retiredQuoteCreate": "Utwórz arkusz zleceń {pair}"
@@ -1387,6 +1388,7 @@
     "buyWith": "Kupuj za pomocą {coinA} lub {coinB}",
     "orderHistory": "Historia zleceń",
     "openOrderbook": "Otwórz arkusz zleceń {pair}",
+    "atPrice": "po {price} {symbol}",
     "tradeAnotherAssetOr": "Zamień inny zasób na {coinA} lub {coinB}",
     "tradeAnotherAsset": "Zamień inny zasób na {coinDenom}",
     "sellAnAsset": "Sprzedaj aktywa",

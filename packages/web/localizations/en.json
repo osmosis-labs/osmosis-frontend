@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "Show the liquidity past the rows shown as one < and > row",
       "depthClUnavailable": "CL depth unavailable",
       "depthRowWithCl": "Orders: {orders} · CL pools: {cl}",
+      "depthYourOrder": "Your order: {amount}",
       "retiredQuoteDesc": "{quote} isn't offered as a quote for new limit orders. You can still claim and cancel your orders on this book.",
       "retiredQuoteGoTo": "Trade on the {pair} orderbook",
       "retiredQuoteCreate": "Create a {pair} orderbook"
@@ -1387,6 +1388,7 @@
     "buyWith": "Buy with {coinA} or {coinB}",
     "orderHistory": "Order history",
     "openOrderbook": "Open {pair} orderbook",
+    "atPrice": "at {price} {symbol}",
     "tradeAnotherAssetOr": "Trade another asset for {coinA} or {coinB}",
     "tradeAnotherAsset": "Trade another asset for {coinDenom}",
     "sellAnAsset": "Sell an asset",

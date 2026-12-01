@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "Liquidität jenseits der angezeigten Zeilen als je eine < und > Zeile anzeigen",
       "depthClUnavailable": "CL-Tiefe nicht verfügbar",
       "depthRowWithCl": "Orders: {orders} · CL-Pools: {cl}",
+      "depthYourOrder": "Deine Order: {amount}",
       "retiredQuoteDesc": "{quote} wird für neue Limit-Orders nicht mehr als Quote angeboten. Deine Orders in diesem Orderbuch kannst du weiterhin einlösen und stornieren.",
       "retiredQuoteGoTo": "Im {pair}-Orderbuch handeln",
       "retiredQuoteCreate": "{pair}-Orderbuch erstellen"
@@ -1387,6 +1388,7 @@
     "buyWith": "Kaufen mit {coinA} oder {coinB}",
     "orderHistory": "Orderverlauf",
     "openOrderbook": "{pair}-Orderbuch öffnen",
+    "atPrice": "zu {price} {symbol}",
     "tradeAnotherAssetOr": "Tauschen Sie einen anderen Vermögenswert gegen {coinA} oder {coinB}",
     "tradeAnotherAsset": "Tauschen Sie einen anderen Vermögenswert gegen {coinDenom}",
     "sellAnAsset": "Einen Vermögenswert verkaufen",

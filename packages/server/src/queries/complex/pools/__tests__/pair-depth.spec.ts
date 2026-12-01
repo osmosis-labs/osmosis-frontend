@@ -3,6 +3,7 @@ import {
   aggregateLevels,
   bestPricesFromLevels,
   buildOrderbookLevels,
+  markYourLevels,
 } from "../pair-depth";
 
 function tick(
@@ -165,5 +166,39 @@ describe("aggregateLevels", () => {
       expect.closeTo(0.3),
     ]);
     expect(asks[0].price).toBeCloseTo(1.1);
+  });
+});
+
+describe("markYourLevels", () => {
+  const asks = [
+    { price: 1.01, quantity: 1, cumulative: 3, tickId: 101 },
+    { price: 1.05, quantity: 2, cumulative: 2, tickId: 105 },
+    { price: 1.05, quantity: 4, cumulative: 0, beyond: true },
+  ];
+
+  it("marks raw levels by tick, grouped levels by bucket, and the summary row past the last level", () => {
+    // Raw: by tick id, never by float price.
+    expect(
+      markYourLevels(asks, [{ tickId: 105, price: 1.05, quantity: 7 }], "ask")
+    ).toEqual([0, 7, 0]);
+
+    // Grouped (no tick ids): an ask of 1.01 rounds up into the 1.1 bucket.
+    const grouped = [
+      { price: 1.1, quantity: 1, cumulative: 1 },
+      { price: 1.2, quantity: 1, cumulative: 0 },
+    ];
+    expect(
+      markYourLevels(
+        grouped,
+        [{ tickId: 101, price: 1.01, quantity: 3 }],
+        "ask",
+        0.1
+      )
+    ).toEqual([3, 0]);
+
+    // Past the last shown level: sits in the summary row.
+    expect(
+      markYourLevels(asks, [{ tickId: 999, price: 1.4, quantity: 5 }], "ask")
+    ).toEqual([0, 0, 5]);
   });
 });

@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "将显示行之外的流动性合并为一行 < 和一行 >",
       "depthClUnavailable": "CL 深度不可用",
       "depthRowWithCl": "挂单：{orders} · CL 池：{cl}",
+      "depthYourOrder": "你的订单：{amount}",
       "retiredQuoteDesc": "{quote} 不再作为新限价单的计价币种。你仍可在此订单簿上领取和取消订单。",
       "retiredQuoteGoTo": "在 {pair} 订单簿交易",
       "retiredQuoteCreate": "创建 {pair} 订单簿"
@@ -1389,6 +1390,7 @@
     "tradeAnotherAssetOr": "用其他资产换取{coinA}或{coinB}",
     "tradeAnotherAsset": "用其他资产换取{coinDenom}",
     "openOrderbook": "打开{pair}订单簿",
+    "atPrice": "价格 {price} {symbol}",
     "sellAnAsset": "出售资产",
     "swapAnAsset": "兑换资产",
     "of": "的",

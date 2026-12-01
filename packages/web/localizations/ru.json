@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "Показывать ликвидность за пределами видимых строк одной строкой < и одной >",
       "depthClUnavailable": "Глубина CL недоступна",
       "depthRowWithCl": "Ордера: {orders} · Пулы CL: {cl}",
+      "depthYourOrder": "Ваш ордер: {amount}",
       "retiredQuoteDesc": "{quote} больше не предлагается в качестве котируемой валюты для новых лимитных ордеров. Вы по-прежнему можете получить и отменить свои ордера в этой книге.",
       "retiredQuoteGoTo": "Торговать в книге ордеров {pair}",
       "retiredQuoteCreate": "Создать книгу ордеров {pair}"
@@ -1387,6 +1388,7 @@
     "buyWith": "Купите с помощью {coinA} или {coinB}",
     "orderHistory": "История ордеров",
     "openOrderbook": "Открыть книгу ордеров {pair}",
+    "atPrice": "по {price} {symbol}",
     "tradeAnotherAssetOr": "Обменяйте другой актив на {coinA} или {coinB}",
     "tradeAnotherAsset": "Обменяйте другой актив на {coinDenom}",
     "sellAnAsset": "Продать актив",
