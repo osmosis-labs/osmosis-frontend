@@ -263,7 +263,10 @@ export const OrderHistory = ({
   });
 
   // Carry just-closed orders until the indexer lists them, so they don't vanish and reappear.
-  const orders = useOrdersWithClosed(fetchedOrders);
+  const orders = useOrdersWithClosed(fetchedOrders, address ?? "", {
+    keyPath: sortKey,
+    direction: sortDirection,
+  });
 
   // A claim or cancel from the self-hosted modal lands a block later, so refresh
   // on a 1s/2s/4s schedule rather than once, which usually reads stale.

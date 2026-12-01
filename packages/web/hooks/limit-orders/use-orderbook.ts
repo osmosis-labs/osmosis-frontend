@@ -629,7 +629,12 @@ export const useOrderbookClaimableOrders = ({
         "executeWasm",
         msgs
       ).then((prepared) => signAndBroadcast(...prepared));
-      markClosed(scopedOrders, "fullyClaimed");
+      // A partly filled order stays open after its filled part is claimed;
+      // only fully filled ones close.
+      markClosed(
+        scopedOrders.filter((o) => o.status === "filled"),
+        "fullyClaimed"
+      );
       // await refetch();
     }
   }, [

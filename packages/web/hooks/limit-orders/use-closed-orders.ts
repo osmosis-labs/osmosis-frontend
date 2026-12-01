@@ -52,22 +52,52 @@ export const useClosedOrdersStore = create<{
     }),
 }));
 
+export type ClosedOrdersSort = {
+  keyPath: "placedAt" | "lastActivity";
+  direction: "asc" | "desc";
+};
+
+/** Inserts `row` where the list's sort would place it. */
+function insertSorted(
+  list: MappedLimitOrder[],
+  row: MappedLimitOrder,
+  sort: ClosedOrdersSort | undefined
+) {
+  const desc = sort?.direction !== "asc";
+  // A just-closed order has the newest activity of all.
+  if (!sort || sort.keyPath === "lastActivity") {
+    if (desc) list.unshift(row);
+    else list.push(row);
+    return;
+  }
+  const i = list.findIndex((o) =>
+    desc ? o.placed_at < row.placed_at : o.placed_at > row.placed_at
+  );
+  if (i < 0) list.push(row);
+  else list.splice(i, 0, row);
+}
+
 /**
  * Keeps orders the user just cancelled or claimed in the list. The open orders
  * drop them at once but the indexer lists them as closed a few blocks later, so
  * without this they vanish and reappear. Pure; exported for the test.
  *
- * - Missing from `orders`: re-added as closed, ahead of the rest.
+ * - Only `owner`'s marks apply, so switching wallets never shows another
+ *   wallet's rows.
+ * - Missing from `orders`: re-added as closed where `sort` places it.
  * - Listed as closed: the real record wins, and its key is returned in `settled`.
  */
 export function mergeClosedOrders(
   orders: MappedLimitOrder[],
-  marks: Record<string, ClosedMark>
+  marks: Record<string, ClosedMark>,
+  owner: string,
+  sort?: ClosedOrdersSort
 ): { orders: MappedLimitOrder[]; settled: string[] } {
   const listed = new Map(orders.map((o) => [orderKey(o), o]));
   const settled: string[] = [];
   const missing: MappedLimitOrder[] = [];
   for (const [key, { order, status, at }] of Object.entries(marks)) {
+    if (!owner || order.owner !== owner) continue;
     const real = listed.get(key);
     if (real && isClosed(real)) {
       settled.push(key);
@@ -82,16 +112,30 @@ export function mergeClosedOrders(
       });
     }
   }
-  return { orders: missing.length ? [...missing, ...orders] : orders, settled };
+  if (!missing.length) return { orders, settled };
+  const merged = [...orders];
+  missing.forEach((row) => insertSorted(merged, row, sort));
+  return { orders: merged, settled };
 }
 
-/** `orders` with the user's just-closed orders carried until the indexer lists them. */
-export function useOrdersWithClosed(orders: MappedLimitOrder[]) {
+/** `orders` with `owner`'s just-closed orders carried until the indexer lists them. */
+export function useOrdersWithClosed(
+  orders: MappedLimitOrder[],
+  owner: string,
+  sort?: ClosedOrdersSort
+) {
   const marks = useClosedOrdersStore((s) => s.marks);
   const prune = useClosedOrdersStore((s) => s.prune);
+  const { keyPath, direction } = sort ?? {};
   const { orders: merged, settled } = useMemo(
-    () => mergeClosedOrders(orders, marks),
-    [orders, marks]
+    () =>
+      mergeClosedOrders(
+        orders,
+        marks,
+        owner,
+        keyPath && direction ? { keyPath, direction } : undefined
+      ),
+    [orders, marks, owner, keyPath, direction]
   );
   useEffect(() => {
     const now = Date.now();
