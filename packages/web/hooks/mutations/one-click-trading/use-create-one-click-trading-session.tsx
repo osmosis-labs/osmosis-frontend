@@ -8,6 +8,7 @@ import {
 import {
   AuthenticatorType,
   AvailableOneClickTradingMessages,
+  CosmwasmAuthenticatorV1,
   OneClickTradingResetPeriods,
   OneClickTradingTimeLimit,
   OneClickTradingTransactionParams,
@@ -61,6 +62,76 @@ function isAuthenticatorOneClickTradingSession({
         sub.subAuthenticators.every((sub) => sub.type === "MessageFilter")
     )
   );
+}
+
+/**
+ * Session end, in unix seconds, read from the spend-limit `time_limit` of a
+ * 1-Click Trading authenticator. Undefined when the authenticator isn't a 1CT
+ * session or its end can't be read.
+ */
+function getOneClickTradingSessionEndUnix(
+  authenticator: ParsedAuthenticator
+): number | undefined {
+  if (
+    authenticator.type !== "AllOf" ||
+    !isAuthenticatorOneClickTradingSession({ authenticator })
+  ) {
+    return undefined;
+  }
+
+  const spendLimit = authenticator.subAuthenticators.find(
+    (sub): sub is Omit<CosmwasmAuthenticatorV1, "id"> =>
+      sub.type === "CosmwasmAuthenticatorV1" &&
+      sub.contract === SPEND_LIMIT_CONTRACT_ADDRESS
+  );
+  const end: unknown = spendLimit?.params?.time_limit?.end;
+  if (typeof end !== "string" || !/^\d+$/.test(end)) return undefined;
+
+  return unixNanoSecondsToSeconds(end);
+}
+
+/**
+ * Splits the account's 1-Click Trading authenticators that don't belong to the
+ * session stored in this browser into live and expired ones. Authenticators
+ * whose session end can't be read are left out, so they're never removed.
+ */
+export function getOrphanedOneClickTradingSessions({
+  authenticators,
+  currentPublicKey,
+  nowUnixSeconds,
+}: {
+  authenticators: ParsedAuthenticator[];
+  /** Public key of the session stored in this browser, if any. */
+  currentPublicKey?: string;
+  nowUnixSeconds: number;
+}) {
+  const live: { id: string; endUnix: number }[] = [];
+  const expired: { id: string; endUnix: number }[] = [];
+
+  for (const authenticator of authenticators) {
+    if (authenticator.type !== "AllOf") continue;
+
+    const endUnix = getOneClickTradingSessionEndUnix(authenticator);
+    if (endUnix === undefined) continue;
+
+    const publicKey = authenticator.subAuthenticators.find(
+      (sub) => sub.type === "SignatureVerification"
+    );
+    if (
+      currentPublicKey &&
+      publicKey?.type === "SignatureVerification" &&
+      publicKey.publicKey === currentPublicKey
+    ) {
+      continue;
+    }
+
+    (endUnix > nowUnixSeconds ? live : expired).push({
+      id: authenticator.id,
+      endUnix,
+    });
+  }
+
+  return { live, expired };
 }
 
 function getOneClickTradingSessionAuthenticator({
@@ -349,30 +420,45 @@ export async function makeCreate1CTSessionMessage({
     sessionPeriod,
   });
 
-  const authenticatorToRemoveId =
-    authenticators.length === 15
-      ? authenticators
-          .filter((authenticator) =>
-            isAuthenticatorOneClickTradingSession({ authenticator })
-          )
-          .reduce(
-            (min, authenticator) => {
-              if (isNil(min)) return authenticator.id;
-              return new Dec(authenticator.id).lt(new Dec(min))
-                ? authenticator.id
-                : min;
-            },
-            null as string | null
-          )
-      : undefined;
+  /**
+   * Expired 1CT sessions (from this or any other browser) can't sign anything,
+   * so remove them in the same tx to free their authenticator slots. Live
+   * sessions from other browsers are left alone; the profile settings offer to
+   * end those explicitly.
+   */
+  const { expired: expiredSessions } = getOrphanedOneClickTradingSessions({
+    authenticators,
+    nowUnixSeconds: dayjs().unix(),
+  });
+  const authenticatorIdsToRemove = new Set<string>([
+    ...expiredSessions.map(({ id }) => id),
+    ...(additionalAuthenticatorsToRemove ?? []).map((id) => id.toString()),
+  ]);
 
-  const authenticatorsToRemove = authenticatorToRemoveId
-    ? [BigInt(authenticatorToRemoveId)]
-    : [];
-
-  if (additionalAuthenticatorsToRemove) {
-    authenticatorsToRemove.push(...additionalAuthenticatorsToRemove);
+  // The account holds at most 15 authenticators. If it would still be full,
+  // remove the oldest remaining 1CT session to make room for the new one.
+  if (authenticators.length - authenticatorIdsToRemove.size >= 15) {
+    const oldestSessionId = authenticators
+      .filter(
+        (authenticator) =>
+          isAuthenticatorOneClickTradingSession({ authenticator }) &&
+          !authenticatorIdsToRemove.has(authenticator.id)
+      )
+      .reduce(
+        (min, authenticator) => {
+          if (isNil(min)) return authenticator.id;
+          return new Dec(authenticator.id).lt(new Dec(min))
+            ? authenticator.id
+            : min;
+        },
+        null as string | null
+      );
+    if (oldestSessionId) authenticatorIdsToRemove.add(oldestSessionId);
   }
+
+  const authenticatorsToRemove = Array.from(authenticatorIdsToRemove, (id) =>
+    BigInt(id)
+  );
 
   const addAuthenticatorMsg = makeAddAuthenticatorMsg({
     authenticatorType: oneClickTradingAuthenticator.authenticatorType,

@@ -465,6 +465,10 @@
       "startButton": "开始一键交易",
       "editSessionButton": "保存更改",
       "endingSession": "结束会议",
+      "otherSession": {
+        "description": "在其他浏览器或设备上启动的一键交易会话仍将有效 {time}。此浏览器无法使用该会话。",
+        "endButton": "结束该会话"
+      },
       "feeToDisable": "禁用一键交易的费用：",
       "spendLimitScreen": {
         "spendLimitDescription": "对可信资产（按市值排名前 50 位）进行无限制交易。",

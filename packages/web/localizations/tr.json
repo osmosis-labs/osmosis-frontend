@@ -465,6 +465,10 @@
       "startButton": "Tek Tıklamayla Ticareti Başlatın",
       "editSessionButton": "Değişiklikleri Kaydet",
       "endingSession": "Oturumu sonlandır",
+      "otherSession": {
+        "description": "Başka bir tarayıcıda veya cihazda başlatılan Tek Tıkla İşlem oturumu {time} daha etkin. Bu tarayıcı onu kullanamaz.",
+        "endButton": "O oturumu sonlandır"
+      },
       "feeToDisable": "Tek Tıkla Ticareti devre dışı bırakma ücreti:",
       "spendLimitScreen": {
         "spendLimitDescription": "Güvenilir varlıklar üzerinde sınırsız ticaret yapın (piyasa değerine göre ilk 50).",

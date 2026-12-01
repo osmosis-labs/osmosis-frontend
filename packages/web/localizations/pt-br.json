@@ -465,6 +465,10 @@
       "startButton": "Comece a negociação com 1 clique",
       "editSessionButton": "Salvar alterações",
       "endingSession": "Encerrando sessão",
+      "otherSession": {
+        "description": "Uma sessão de Negociação com 1 clique iniciada em outro navegador ou dispositivo ainda está ativa por {time}. Este navegador não pode usá-la.",
+        "endButton": "Encerrar essa sessão"
+      },
       "feeToDisable": "Taxa para desativar a negociação em 1 clique:",
       "spendLimitScreen": {
         "spendLimitDescription": "Negocie sem limites em ativos confiáveis (top 50 por valor de mercado).",

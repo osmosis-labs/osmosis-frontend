@@ -465,6 +465,10 @@
       "startButton": "Comience a operar con 1 clic",
       "editSessionButton": "Guardar cambios",
       "endingSession": "Finalizando sesión",
+      "otherSession": {
+        "description": "Una sesión de Trading en 1 clic iniciada en otro navegador u otro dispositivo sigue activa durante {time}. Este navegador no puede usarla.",
+        "endButton": "Finalizar esa sesión"
+      },
       "feeToDisable": "Tarifa para desactivar el comercio con 1 clic:",
       "spendLimitScreen": {
         "spendLimitDescription": "Opere sin límites con activos confiables (50 principales por capitalización de mercado).",

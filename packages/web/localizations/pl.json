@@ -465,6 +465,10 @@
       "startButton": "Rozpocznij handel jednym kliknięciem",
       "editSessionButton": "Zapisz zmiany",
       "endingSession": "Zakończenie sesji",
+      "otherSession": {
+        "description": "Sesja handlu jednym kliknięciem rozpoczęta w innej przeglądarce lub na innym urządzeniu jest aktywna jeszcze przez {time}. Ta przeglądarka nie może z niej korzystać.",
+        "endButton": "Zakończ tę sesję"
+      },
       "feeToDisable": "Opłata za wyłączenie handlu jednym kliknięciem:",
       "spendLimitScreen": {
         "spendLimitDescription": "Handluj bez ograniczeń zaufanymi aktywami (50 najlepszych według kapitalizacji rynkowej).",

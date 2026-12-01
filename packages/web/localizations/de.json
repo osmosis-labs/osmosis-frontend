@@ -465,6 +465,10 @@
       "startButton": "Starten Sie den 1-Klick-Handel",
       "editSessionButton": "Änderungen speichern",
       "endingSession": "Sitzung beenden",
+      "otherSession": {
+        "description": "Eine 1-Klick-Trading-Sitzung, die in einem anderen Browser oder auf einem anderen Gerät gestartet wurde, ist noch {time} aktiv. Dieser Browser kann sie nicht nutzen.",
+        "endButton": "Diese Sitzung beenden"
+      },
       "feeToDisable": "Gebühr für die Deaktivierung des 1-Click-Handels:",
       "spendLimitScreen": {
         "spendLimitDescription": "Handeln Sie unbegrenzt mit vertrauenswürdigen Vermögenswerten (Top 50 nach Marktkapitalisierung).",

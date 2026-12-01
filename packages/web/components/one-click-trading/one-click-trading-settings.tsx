@@ -3,10 +3,12 @@ import { OneClickTradingTransactionParams } from "@osmosis-labs/types";
 import { Dec } from "@osmosis-labs/unit";
 import {
   InsufficientBalanceForFeeError,
+  isNil,
   noop,
   runIfFn,
 } from "@osmosis-labs/utils";
 import classNames from "classnames";
+import dayjs from "dayjs";
 import Image from "next/image";
 import React, {
   Dispatch,
@@ -38,6 +40,7 @@ import { formatSpendLimit } from "~/hooks/one-click-trading/use-one-click-tradin
 import { useEstimateTxFees } from "~/hooks/use-estimate-tx-fees";
 import { useWalletPrompt } from "~/hooks/use-wallet-prompt";
 import { ModalBase, ModalCloseButton } from "~/modals";
+import { displayHumanizedTime, humanizeTime } from "~/utils/date";
 import { api } from "~/utils/trpc";
 
 type Classes = "root";
@@ -62,6 +65,10 @@ type BaseOneClickTradingSettingsProps = {
   isEndingSession?: boolean;
   hideBackButton?: boolean;
   hasExistingSession?: boolean;
+  /** Latest end (unix seconds) of live 1CT sessions this browser can't use. */
+  orphanedSessionEndUnix?: number;
+  onEndOrphanedSessions?: () => void;
+  isEndingOrphanedSessions?: boolean;
 };
 
 type StandaloneProps = BaseOneClickTradingSettingsProps & {
@@ -138,6 +145,9 @@ export const OneClickTradingSettings = ({
   hideBackButton,
   hasExistingSession,
   onEndSession,
+  orphanedSessionEndUnix,
+  onEndOrphanedSessions,
+  isEndingOrphanedSessions,
   onClose,
   standalone = true,
   externalChanges = [],
@@ -373,6 +383,47 @@ export const OneClickTradingSettings = ({
                         <span className="subtitle2 text-osmoverse-400">
                           {t("errors.insufficientFeeTokens.body")}
                         </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {standalone && !isNil(orphanedSessionEndUnix) && (
+                  <div className="px-8">
+                    <div className="flex gap-3 rounded-2xl border border-osmoverse-700 p-4">
+                      <Icon
+                        id="alert-circle"
+                        width={20}
+                        height={20}
+                        className="mt-1 min-w-[20px] text-osmoverse-300"
+                      />
+                      <div className="flex flex-col items-start gap-2">
+                        <span className="subtitle2 text-osmoverse-300">
+                          {t(
+                            "oneClickTrading.settings.otherSession.description",
+                            {
+                              time: displayHumanizedTime({
+                                humanizedTime: humanizeTime(
+                                  dayjs.unix(orphanedSessionEndUnix)
+                                ),
+                                t,
+                              }),
+                            }
+                          )}
+                        </span>
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="h-auto px-0 text-wosmongton-200"
+                          disabled={isEndingOrphanedSessions || isSendingTx}
+                          onClick={onEndOrphanedSessions}
+                        >
+                          {isEndingOrphanedSessions ? (
+                            <Spinner className="text-wosmongton-200" />
+                          ) : (
+                            t("oneClickTrading.settings.otherSession.endButton")
+                          )}
+                        </Button>
                       </div>
                     </div>
                   </div>

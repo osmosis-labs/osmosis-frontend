@@ -465,6 +465,10 @@
       "startButton": "Start 1-Click Trading",
       "editSessionButton": "Save changes",
       "endingSession": "Ending session",
+      "otherSession": {
+        "description": "A 1-Click Trading session started in another browser or on another device is still active for {time}. This browser can't use it.",
+        "endButton": "End that session"
+      },
       "feeToDisable": "Fee to disable 1-Click Trading:",
       "spendLimitScreen": {
         "spendLimitDescription": "Trade without limits on trusted assets (top 50 by market cap).",

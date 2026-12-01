@@ -465,6 +465,10 @@
       "startButton": "開始一鍵交易",
       "editSessionButton": "儲存變更",
       "endingSession": "結束會議",
+      "otherSession": {
+        "description": "在其他瀏覽器或裝置上啟動的一鍵交易工作階段仍會有效 {time}。此瀏覽器無法使用該工作階段。",
+        "endButton": "結束該工作階段"
+      },
       "feeToDisable": "停用一鍵交易的費用：",
       "spendLimitScreen": {
         "spendLimitDescription": "對可信資產進行無限制交易（按市值排名前 50 名）。",

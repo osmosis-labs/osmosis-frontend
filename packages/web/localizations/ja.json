@@ -465,6 +465,10 @@
       "startButton": "1-Click取引を開始する",
       "editSessionButton": "変更内容を保存",
       "endingSession": "セッションの終了",
+      "otherSession": {
+        "description": "別のブラウザまたはデバイスで開始されたワンクリック取引セッションが、あと{time}有効です。このブラウザでは使用できません。",
+        "endButton": "そのセッションを終了"
+      },
       "feeToDisable": "1-Click 取引を無効にする料金:",
       "spendLimitScreen": {
         "spendLimitDescription": "信頼できる資産（時価総額上位 50 位）を制限なく取引します。",

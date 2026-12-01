@@ -1,9 +1,16 @@
+import dayjs from "dayjs";
+import { useMemo } from "react";
+
 import { displayErrorRemovingSessionToast } from "~/components/alert/one-click-trading-toasts";
 import { isRejectedTxErrorMessage } from "~/components/alert/prettify";
 import { OneClickTradingSettings } from "~/components/one-click-trading/one-click-trading-settings";
 import { useOneClickTradingParams, useOneClickTradingSession } from "~/hooks";
 import { useCreateOneClickTradingSession } from "~/hooks/mutations/one-click-trading";
-import { useRemoveOneClickTradingSession } from "~/hooks/mutations/one-click-trading/use-remove-one-click-trading-session";
+import { getOrphanedOneClickTradingSessions } from "~/hooks/mutations/one-click-trading/use-create-one-click-trading-session";
+import {
+  useRemoveOneClickTradingSession,
+  useRemoveOrphanedOneClickTradingSessions,
+} from "~/hooks/mutations/one-click-trading/use-remove-one-click-trading-session";
 import { useWallet } from "~/hooks/use-wallet";
 import { api } from "~/utils/trpc";
 
@@ -34,6 +41,43 @@ export const ProfileOneClickTradingSettings = ({
       retry: false,
     }
   );
+
+  /**
+   * With no usable session in this browser, look for live 1CT sessions on the
+   * account that this browser can't use (site data cleared, another device),
+   * so the user can end them.
+   */
+  const shouldFetchOrphanedSessions = !!address && !isOneClickTradingEnabled;
+  const { data: accountAuthenticators } =
+    api.local.oneClickTrading.getAuthenticators.useQuery(
+      { userOsmoAddress: address ?? "" },
+      {
+        enabled: shouldFetchOrphanedSessions,
+        staleTime: 15_000,
+        retry: false,
+      }
+    );
+  const orphanedSessions = useMemo(() => {
+    if (!shouldFetchOrphanedSessions || !accountAuthenticators) return [];
+    return getOrphanedOneClickTradingSessions({
+      authenticators: accountAuthenticators.authenticators,
+      currentPublicKey: oneClickTradingInfo?.publicKey,
+      nowUnixSeconds: dayjs().unix(),
+    }).live;
+  }, [
+    accountAuthenticators,
+    oneClickTradingInfo?.publicKey,
+    shouldFetchOrphanedSessions,
+  ]);
+  const removeOrphanedSessions = useRemoveOrphanedOneClickTradingSessions({
+    queryOptions: {
+      onError: (e) => {
+        if (!isRejectedTxErrorMessage({ message: (e as Error)?.message })) {
+          displayErrorRemovingSessionToast();
+        }
+      },
+    },
+  });
 
   const create1CTSession = useCreateOneClickTradingSession({
     queryOptions: {
@@ -124,6 +168,17 @@ export const ProfileOneClickTradingSettings = ({
         );
       }}
       isEndingSession={removeSession.isPending}
+      orphanedSessionEndUnix={
+        orphanedSessions.length > 0
+          ? Math.max(...orphanedSessions.map(({ endUnix }) => endUnix))
+          : undefined
+      }
+      onEndOrphanedSessions={() =>
+        removeOrphanedSessions.mutate({
+          authenticatorIds: orphanedSessions.map(({ id }) => id),
+        })
+      }
+      isEndingOrphanedSessions={removeOrphanedSessions.isPending}
     />
   );
 };
