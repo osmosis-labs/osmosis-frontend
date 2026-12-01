@@ -1357,11 +1357,11 @@
     },
     "aboveMarket": {
       "title": "Prix limite au-dessus du prix du marché",
-      "description": "Si vous continuez, votre ordre risque d'être exécuté à un prix défavorable."
+      "description": "Votre ordre d'achat restera dans le carnet à ce prix et ne sera pas exécuté contre les ordres de vente moins chers déjà présents dans le carnet. Il pourra être exécuté plus tard à ce prix plus élevé. Un ordre au marché vous donnerait un meilleur prix."
     },
     "belowMarket": {
       "title": "Prix limite en dessous du prix du marché",
-      "description": "Si vous continuez, votre ordre risque d'être exécuté à un prix défavorable."
+      "description": "Votre ordre de vente restera dans le carnet à ce prix et ne sera pas exécuté contre les ordres d'achat à un prix plus élevé déjà présents dans le carnet. Il pourra être exécuté plus tard à ce prix plus bas. Un ordre au marché vous donnerait un meilleur prix."
     },
     "enterAnAmountTo": "Entrez un montant à",
     "toSell": "vendre",

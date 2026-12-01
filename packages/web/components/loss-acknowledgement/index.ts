@@ -53,8 +53,9 @@ export interface LossFigures {
 
   /**
    * How far past the market price a true limit order is priced, as a positive
-   * magnitude fraction (0..1) — such an order crosses the book and fills
-   * immediately instead of resting. Trade surfaces only; absent when the figure
+   * magnitude fraction (0..1) — such an order rests at its own price
+   * without filling against the better-priced orders already on the book, and
+   * fills later at that worse price. Trade surfaces only; absent when the figure
    * is unavailable, in which case `warnMarketFill` still gates but there is
    * nothing to stamp.
    */

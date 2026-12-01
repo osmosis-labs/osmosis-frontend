@@ -1357,11 +1357,11 @@
     },
     "aboveMarket": {
       "title": "Cena limitu powyżej ceny rynkowej",
-      "description": "Jeśli będziesz kontynuować, Twoje zlecenie może zostać zrealizowane po niekorzystnej cenie."
+      "description": "Twoje zlecenie kupna pozostanie w arkuszu po tej cenie i nie zostanie zrealizowane z tańszymi zleceniami sprzedaży, które już są w arkuszu. Może zostać zrealizowane później po tej wyższej cenie. Zlecenie rynkowe zapewni lepszą cenę."
     },
     "belowMarket": {
       "title": "Cena limitu poniżej ceny rynkowej",
-      "description": "Jeśli będziesz kontynuować, Twoje zlecenie może zostać zrealizowane po niekorzystnej cenie."
+      "description": "Twoje zlecenie sprzedaży pozostanie w arkuszu po tej cenie i nie zostanie zrealizowane z zleceniami kupna po wyższej cenie, które już są w arkuszu. Może zostać zrealizowane później po tej niższej cenie. Zlecenie rynkowe zapewni lepszą cenę."
     },
     "enterAnAmountTo": "Wpisz kwotę do",
     "toSell": "sprzedaży",

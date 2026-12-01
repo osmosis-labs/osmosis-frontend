@@ -1357,11 +1357,11 @@
     },
     "aboveMarket": {
       "title": "Limit price above market price",
-      "description": "If you proceed your order may be filled at an undesirable price."
+      "description": "Your buy order will rest at this price and will not fill against cheaper sell orders already on the book. It may fill later at this higher price. A market order would get you a better price."
     },
     "belowMarket": {
       "title": "Limit price below market price",
-      "description": "If you proceed your order may be filled at an undesirable price."
+      "description": "Your sell order will rest at this price and will not fill against higher-priced buy orders already on the book. It may fill later at this lower price. A market order would get you a better price."
     },
     "enterAnAmountTo": "Enter an amount",
     "toSell": "to sell",

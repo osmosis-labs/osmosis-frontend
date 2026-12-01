@@ -1357,11 +1357,11 @@
     },
     "aboveMarket": {
       "title": "Preț limită peste prețul pieței",
-      "description": "Dacă continuați, ordinul dumneavoastră ar putea fi executat la un preț nefavorabil."
+      "description": "Ordinul dumneavoastră de cumpărare va rămâne în registru la acest preț și nu va fi executat împotriva ordinelor de vânzare mai ieftine aflate deja în registru. Poate fi executat mai târziu la acest preț mai mare. Un ordin la piață v-ar oferi un preț mai bun."
     },
     "belowMarket": {
       "title": "Preț limită sub prețul pieței",
-      "description": "Dacă continuați, ordinul dumneavoastră ar putea fi executat la un preț nefavorabil."
+      "description": "Ordinul dumneavoastră de vânzare va rămâne în registru la acest preț și nu va fi executat împotriva ordinelor de cumpărare cu preț mai mare aflate deja în registru. Poate fi executat mai târziu la acest preț mai mic. Un ordin la piață v-ar oferi un preț mai bun."
     },
     "enterAnAmountTo": "Introduceți suma de",
     "toSell": "vândut",

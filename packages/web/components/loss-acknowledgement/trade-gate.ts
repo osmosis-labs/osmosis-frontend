@@ -51,8 +51,9 @@ export interface TradeWarningInput {
  *   (`Quote.priceImpactTokenOut`), and every gate assumes larger = worse, so a
  *   raw figure fails `gte` silently and the gate never fires, while a magnitude
  *   would gate a favourable impact. See `priceImpactLoss`.
- * - **A true limit order gates only on filling at market.** A resting order
- *   executes at its own price, so the market quote's impact and the market
+ * - **A true limit order gates only on being priced past the market.** It
+ *   rests and executes at its own price (it does not fill against the better
+ *   priced orders already on the book), so the market quote's impact and the market
  *   slippage tolerance say nothing about it.
  * - **Missing price-impact data fails open**, never closed: no impact figure
  *   means no impact gate, rather than a checkbox the user has no way to clear.
@@ -77,7 +78,7 @@ export function getTradeWarnings({
       : undefined;
   const tolerance = !isLimit && slippage ? slippage : new Dec(0);
 
-  // Only a true limit order can be priced past the book; a market-type order
+  // Only a true limit order can be priced past the market; a market-type order
   // fills at market by definition and has nothing to acknowledge here.
   const warnMarketFill = isLimit && Boolean(isBeyondOppositePrice);
 

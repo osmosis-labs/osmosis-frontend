@@ -1357,11 +1357,11 @@
     },
     "aboveMarket": {
       "title": "Piyasa fiyatının üzerinde limit fiyat",
-      "description": "Devam ederseniz emriniz istenmeyen bir fiyattan gerçekleşebilir."
+      "description": "Alış emriniz bu fiyattan emir defterinde bekler ve defterde zaten bulunan daha ucuz satış emirleriyle eşleşmez. Daha sonra bu daha yüksek fiyattan gerçekleşebilir. Piyasa emri size daha iyi bir fiyat sağlar."
     },
     "belowMarket": {
       "title": "Limit fiyatı piyasa fiyatının altında",
-      "description": "Devam ederseniz emriniz istenmeyen bir fiyattan gerçekleşebilir."
+      "description": "Satış emriniz bu fiyattan emir defterinde bekler ve defterde zaten bulunan daha yüksek fiyatlı alış emirleriyle eşleşmez. Daha sonra bu daha düşük fiyattan gerçekleşebilir. Piyasa emri size daha iyi bir fiyat sağlar."
     },
     "enterAnAmountTo": "Bir miktar girin",
     "toSell": "(satış)",

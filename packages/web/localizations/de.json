@@ -1357,11 +1357,11 @@
     },
     "aboveMarket": {
       "title": "Limitpreis über Marktpreis",
-      "description": "Wenn Sie fortfahren, wird Ihre Order möglicherweise zu einem ungünstigen Preis ausgeführt."
+      "description": "Ihre Kauforder bleibt zu diesem Preis im Orderbuch und wird nicht gegen günstigere Verkaufsorders ausgeführt, die bereits im Orderbuch stehen. Sie kann später zu diesem höheren Preis ausgeführt werden. Mit einer Marktorder erhalten Sie einen besseren Preis."
     },
     "belowMarket": {
       "title": "Limitpreis unter Marktpreis",
-      "description": "Wenn Sie fortfahren, wird Ihre Order möglicherweise zu einem ungünstigen Preis ausgeführt."
+      "description": "Ihre Verkaufsorder bleibt zu diesem Preis im Orderbuch und wird nicht gegen höhere Kauforders ausgeführt, die bereits im Orderbuch stehen. Sie kann später zu diesem niedrigeren Preis ausgeführt werden. Mit einer Marktorder erhalten Sie einen besseren Preis."
     },
     "enterAnAmountTo": "Geben Sie einen Betrag ein, den Sie",
     "toSell": "verkaufen möchten",
