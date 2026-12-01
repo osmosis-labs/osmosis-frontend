@@ -14,6 +14,7 @@ import {
   priceToTick,
   roundPriceToNearestTick,
   roundToNearestDivisible,
+  tickToPrice,
   tickToSqrtPrice,
 } from "@osmosis-labs/math";
 import type { ConcentratedPoolRawResponse, Pool } from "@osmosis-labs/server";
@@ -333,17 +334,29 @@ export function deriveRangeView(inputs: RangeInputs): RangeView {
   const tickRange: [Int, Int] =
     fullRange || !pool ? [minTick, maxTick] : calcTickRange(range, tickDivisor);
 
+  // The position is signed with a tick 0 bound moved out by one spacing, so
+  // spot is compared with the moved bound: a range bounded at price 1 with
+  // spot just beside it can need both tokens once moved.
+  const signedBounds: [Dec, Dec] = [
+    tickRange[0].isZero() && pool
+      ? tickToPrice(signedTickRange(tickRange, pool.tickSpacing)[0])
+      : range[0],
+    tickRange[1].isZero() && pool
+      ? tickToPrice(signedTickRange(tickRange, pool.tickSpacing)[1])
+      : range[1],
+  ];
+
   // currentPrice can be 0 if no positions in pool
   const baseDepositOnly =
     !currentPrice.isZero() &&
     !fullRange &&
-    currentPrice.lt(range[0]) &&
-    currentPrice.lt(range[1]);
+    currentPrice.lt(signedBounds[0]) &&
+    currentPrice.lt(signedBounds[1]);
   const quoteDepositOnly =
     !currentPrice.isZero() &&
     !fullRange &&
-    currentPrice.gt(range[0]) &&
-    currentPrice.gt(range[1]);
+    currentPrice.gt(signedBounds[0]) &&
+    currentPrice.gt(signedBounds[1]);
 
   const isRangeMatching = (preset: [Int, Int]) =>
     !fullRange &&
