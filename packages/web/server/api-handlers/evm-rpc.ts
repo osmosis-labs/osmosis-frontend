@@ -7,7 +7,7 @@
  *
  * What keeps the route from being a general proxy for our keys:
  * - It answers 404 while the `evm-rpc-proxy` flag is off, read from
- *   LaunchDarkly server-side, so the pathway does not exist until it is
+ *   Cloudflare Flagship server-side, so the pathway does not exist until it is
  *   switched on (and the flag is a kill switch for it afterwards). The
  *   browser then uses the public endpoints directly.
  * - It only accepts same-origin browser requests.
@@ -54,8 +54,6 @@ const MAX_BODY_BYTES = 64 * 1024;
 /** Each upstream gets this long before the next one is tried, so one hung
  *  provider can't hold the request. */
 const UPSTREAM_TIMEOUT_MS = 5_000;
-/** LaunchDarkly flag that opens the route (`evmRpcProxy` in code). */
-const EVM_RPC_PROXY_FLAG = "evm-rpc-proxy";
 /** The whole fallback chain stops after this, below viem's 10s default
  *  client timeout, so the browser's own direct fallback to the public
  *  endpoints starts instead of waiting on every upstream in turn. */
@@ -111,7 +109,7 @@ export async function evmRpcHandler(req: Request) {
   }
 
   // Hidden, not forbidden: while the flag is off the route does not exist.
-  if (!(await isServerFlagEnabled(EVM_RPC_PROXY_FLAG))) {
+  if (!(await isServerFlagEnabled("evmRpcProxy"))) {
     return json({ error: "Not found" }, 404);
   }
 

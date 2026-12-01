@@ -31,6 +31,7 @@ export const API_ROUTES = {
   skipTrackTx: { exact: "/api/skip-track-tx" },
   skipTxStatus: { exact: "/api/skip-tx-status" },
   cspReport: { exact: "/api/csp-report" },
+  flags: { exact: "/api/flags" },
 } as const satisfies Record<string, ApiRoute>;
 
 export type ApiHandlerId = keyof typeof API_ROUTES;

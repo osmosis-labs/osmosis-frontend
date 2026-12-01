@@ -39,7 +39,7 @@ export const useAssetAlerts = () => {
   const isWalletConnected =
     !isWalletLoading && isOsmosisWalletConnected && Boolean(address);
 
-  // The flag is undefined until LaunchDarkly initialises, and React Query only
+  // The flag is undefined until the feature flags load, and React Query only
   // treats `enabled: false` as disabled, so `Boolean` keeps the queries below
   // from fetching with an empty address in the meantime.
   const isEnabled = Boolean(assetAlerts) && isWalletConnected;

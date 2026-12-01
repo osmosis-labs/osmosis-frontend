@@ -556,7 +556,7 @@ const UserAssetsAndExternalIncentives: FunctionComponent<{
         poolId,
       },
       {
-        // Flags are undefined until LaunchDarkly loads; undefined would enable the query.
+        // Flags are undefined until the feature flags load; undefined would enable the query.
         enabled: Boolean(featureFlags.aprBreakdown),
       }
     );

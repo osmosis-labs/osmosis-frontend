@@ -102,7 +102,7 @@ describe("TradeTool limit orders kill switch", () => {
     expect(mockSetters.type).not.toHaveBeenCalled();
   });
 
-  it("waits for LaunchDarkly before correcting the URL", () => {
+  it("waits for the feature flags before correcting the URL", () => {
     mockQueryState.type = "limit";
     mockFlags = { _isInitialized: false, limitOrders: false };
 

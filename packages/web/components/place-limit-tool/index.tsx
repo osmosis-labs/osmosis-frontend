@@ -197,7 +197,7 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
         ? "limit"
         : queryType;
 
-    // The flag can flip while a review is open (LaunchDarkly streams updates),
+    // The flag can flip while a review is open (flags are re-read every minute),
     // which would turn a reviewed limit order into an unreviewed market order.
     // Close the review so the user must review the new order type.
     useEffect(() => {
@@ -211,6 +211,8 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
     );
 
     const [fiatAmount, setFiatAmount] = useState<string>("");
+    /** Set when the user switches between the fiat and token fields. */
+    const userPickedField = useRef(false);
 
     // Highlight state for the amount presets in limit-buy. Unlike market and
     // limit-sell (which drive a `useAmountInput` whose own `fraction` tracks
@@ -277,6 +279,43 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
       quoteType,
       limitOnly,
     });
+
+    // The default field (`focused`) depends on `inGivenOut`, which can still be loading
+    // when the tool mounts. Apply it once the flags load, unless the user has already
+    // switched fields or typed an amount (switching then would change its meaning).
+    const flagsReady = featureFlags._isInitialized;
+    const flagDefaultApplied = useRef(flagsReady);
+    const tokenAmountEntered = Boolean(
+      swapState.inAmountInput.inputAmount ||
+      swapState.marketState.inAmountInput.inputAmount
+    );
+    useEffect(() => {
+      if (!flagsReady || flagDefaultApplied.current) return;
+      flagDefaultApplied.current = true;
+      if (userPickedField.current || fiatAmount !== "" || tokenAmountEntered) {
+        return;
+      }
+      setFocused(!featureFlags.inGivenOut && tab === "sell" ? "token" : "fiat");
+    }, [
+      flagsReady,
+      featureFlags.inGivenOut,
+      tab,
+      fiatAmount,
+      tokenAmountEntered,
+    ]);
+
+    // Without in-given-out a market order can only be entered on the input side, and the
+    // field switch is disabled. Move off the output side if the flag turns off while it
+    // is focused, or typing would only ever set the output amount and never quote.
+    const marketOutputFocused =
+      type === "market" &&
+      ((tab === "sell" && focused === "fiat") ||
+        (tab === "buy" && focused === "token"));
+    useEffect(() => {
+      if (featureFlags.inGivenOut === false && marketOutputFocused) {
+        setFocused(tab === "buy" ? "fiat" : "token");
+      }
+    }, [featureFlags.inGivenOut, marketOutputFocused, tab]);
 
     const selectedBaseDenom = swapState.baseAsset?.coinMinimalDenom;
     const selectedQuoteDenom = swapState.quoteAsset?.coinMinimalDenom;
@@ -1020,6 +1059,7 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
                 type="button"
                 className="inline-flex min-h-[2rem] flex-1 items-center gap-2 text-start disabled:pointer-events-none disabled:cursor-default"
                 onClick={() => {
+                  userPickedField.current = true;
                   setFocused((p) => (p === "fiat" ? "token" : "fiat"));
                   if (inputRef.current) {
                     inputRef.current.focus();

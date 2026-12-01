@@ -190,7 +190,7 @@ const TradeToolContent: FunctionComponent<PropsWithChildren<TradeToolProps>> = (
 
   // Kill switch for limit orders: hides the Market/Limit toggle so Buy and
   // Sell only place market orders (PlaceLimitTool forces the type too).
-  // Waits for LaunchDarkly to initialise so the toggle doesn't flicker and
+  // Waits for the feature flags to load so the toggle doesn't flicker and
   // an outage leaves limit orders available.
   const featureFlags = useFeatureFlags();
   const limitOrdersDisabled =

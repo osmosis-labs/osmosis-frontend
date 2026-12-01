@@ -16,8 +16,8 @@ import {
  * The client matches named provider failures on the error MESSAGE, which is
  * all that survives the tRPC boundary. It cannot import the bridge package's
  * constants at runtime: a value import from `@osmosis-labs/bridge` pulls the
- * whole package into the browser bundle, including the Node-only
- * LaunchDarkly SDK, which fails the web build. So the literals are mirrored
+ * whole package into the browser bundle, including Node-only dependencies
+ * that fail the web build. So the literals are mirrored
  * in `utils/multi-tx.ts` and pinned to the originals here — a reword on
  * either side fails this test instead of silently losing the recovery copy.
  *
