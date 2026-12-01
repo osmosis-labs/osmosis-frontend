@@ -153,3 +153,29 @@ describe("sidecar router errors", () => {
     expect((error as Error).message).toBe("pool 7 is not active");
   });
 });
+
+describe("sidecar router per-pool taker fee", () => {
+  it("carries taker_fee per pool and leaves it unset when SQS omits it", async () => {
+    const router = getSidecarRouter();
+    const mock = apiClient as jest.Mock;
+    const withFee = [
+      { ...route[0], pools: [{ ...route[0].pools[0], taker_fee: "0.001" }] },
+    ];
+
+    mock.mockResolvedValueOnce(response({ route: withFee }, "in"));
+    const quote = await router.routeByTokenIn(
+      { denom: "uatom", amount: new Int(100) },
+      "uosmo"
+    );
+    expect(quote.split[0].pools[0].takerFee?.toString()).toBe(
+      "0.001000000000000000"
+    );
+
+    mock.mockResolvedValueOnce(response({}, "in"));
+    const noFee = await router.routeByTokenIn(
+      { denom: "uatom", amount: new Int(100) },
+      "uosmo"
+    );
+    expect(noFee.split[0].pools[0].takerFee).toBeUndefined();
+  });
+});

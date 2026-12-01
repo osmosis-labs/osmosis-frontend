@@ -17,6 +17,8 @@ export type Token = {
 type QuotePool = {
   id: string;
   swapFee?: Dec;
+  /** Per-pool taker fee from SQS, taken from the input before the pool's swap. Absent when SQS did not report it. */
+  takerFee?: Dec;
   type?: SidecarQuotePoolType;
   codeId?: string;
 };
