@@ -1358,11 +1358,11 @@
     },
     "aboveMarket": {
       "title": "Preț limită peste prețul pieței",
-      "description": "Dacă continuați, ordinul dumneavoastră ar putea fi executat la un preț nefavorabil."
+      "description": "Acest preț este peste prețul actual al pieței. Ordinul dumneavoastră va fi plasat la acest preț, în loc să fie executat la piață, iar cine îl execută primește prețul dumneavoastră mai mare. Un ordin la piață v-ar oferi un preț mai bun."
     },
     "belowMarket": {
       "title": "Preț limită sub prețul pieței",
-      "description": "Dacă continuați, ordinul dumneavoastră ar putea fi executat la un preț nefavorabil."
+      "description": "Acest preț este sub prețul actual al pieței. Ordinul dumneavoastră va fi plasat la acest preț, în loc să fie executat la piață, iar cine îl execută plătește doar prețul dumneavoastră mai mic. Un ordin la piață v-ar oferi un preț mai bun."
     },
     "enterAnAmountTo": "Introduceți suma de",
     "toSell": "vândut",

@@ -76,12 +76,15 @@ class OsmosisSidecarRemoteRouter {
         tokenInFeeAmount: tokenIn.amount.toDec().mul(swapFee).truncate(),
         split: routes.map(({ pools, in_amount }) => ({
           initialAmount: new Int(in_amount),
-          pools: pools.map(({ id, spread_factor, type, code_id }) => ({
-            id: id.toString(),
-            type: translatePoolTypeFromSidecar(type),
-            swapFee: new Dec(spread_factor),
-            codeId: code_id?.toString(),
-          })),
+          pools: pools.map(
+            ({ id, spread_factor, taker_fee, type, code_id }) => ({
+              id: id.toString(),
+              type: translatePoolTypeFromSidecar(type),
+              swapFee: new Dec(spread_factor),
+              ...(taker_fee ? { takerFee: new Dec(taker_fee) } : {}),
+              codeId: code_id?.toString(),
+            })
+          ),
           tokenInDenom: tokenIn.denom,
           tokenOutDenoms: pools.map(({ token_out_denom }) => token_out_denom),
         })),
@@ -138,10 +141,11 @@ class OsmosisSidecarRemoteRouter {
         split: routes.map(({ pools, out_amount }) => ({
           initialAmount: new Int(out_amount),
           pools: pools
-            .map(({ id, spread_factor, type, code_id }) => ({
+            .map(({ id, spread_factor, taker_fee, type, code_id }) => ({
               id: id.toString(),
               type: translatePoolTypeFromSidecar(type),
               swapFee: new Dec(spread_factor),
+              ...(taker_fee ? { takerFee: new Dec(taker_fee) } : {}),
               codeId: code_id?.toString(),
             }))
             .reverse(),

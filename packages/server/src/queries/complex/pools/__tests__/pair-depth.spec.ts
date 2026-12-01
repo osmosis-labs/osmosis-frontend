@@ -161,11 +161,18 @@ describe("aggregateLevels", () => {
       "ask"
     );
     // 0.3 sits on a bucket boundary despite 0.3 / 0.1 = 2.9999… in floats.
-    expect(bids.map((l) => l.price)).toEqual([
-      expect.closeTo(0.9),
-      expect.closeTo(0.3),
-    ]);
-    expect(asks[0].price).toBeCloseTo(1.1);
+    expect(bids.map((l) => l.price)).toEqual([0.9, 0.3]);
+    expect(asks[0].price).toBe(1.1);
+  });
+
+  it("returns bucket prices without float artifacts", () => {
+    const bids = aggregateLevels(
+      [{ price: 0.0061234, quantity: 1, cumulative: 1 }],
+      0.00001,
+      "bid"
+    );
+    // 612 * 0.00001 = 0.006120000000000001 in floats.
+    expect(bids[0].price).toBe(0.00612);
   });
 });
 
@@ -195,6 +202,22 @@ describe("markYourLevels", () => {
         0.1
       )
     ).toEqual([3, 0]);
+
+    // A bucket price that would carry a float artifact still matches the
+    // level aggregateLevels produced for it, since both round the same way.
+    const artifactLevels = aggregateLevels(
+      [{ price: 0.0061234, quantity: 1, cumulative: 0 }],
+      0.00001,
+      "ask"
+    );
+    expect(
+      markYourLevels(
+        artifactLevels,
+        [{ tickId: 1, price: 0.0061234, quantity: 2 }],
+        "ask",
+        0.00001
+      )
+    ).toEqual([2]);
 
     // Past the last shown level: sits in the summary row.
     expect(

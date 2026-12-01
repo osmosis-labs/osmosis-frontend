@@ -92,6 +92,21 @@ describe("deriveRangeView", () => {
     expect(below.baseDepositOnly).toBe(false);
   });
 
+  it("sizes the single-sided check for a tick 0 bound moved out by a spacing", () => {
+    // spot 0.999995 sits between the signed lower bound (tick -100, 0.99999) and
+    // the entered price 1: the signed range needs both tokens.
+    const v = deriveRangeView(
+      rangeInputs({
+        pool: pool("0.9999975"),
+        minInput: "1",
+        maxInput: "2",
+      })
+    );
+    expect(v.tickRange[0].isZero()).toBe(true);
+    expect(v.baseDepositOnly).toBe(false);
+    expect(v.quoteDepositOnly).toBe(false);
+  });
+
   it("is not single sided without a pool price", () => {
     const v = deriveRangeView(rangeInputs({ pool: null }));
     expect(v.baseDepositOnly).toBe(false);

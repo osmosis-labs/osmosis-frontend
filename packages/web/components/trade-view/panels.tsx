@@ -6,6 +6,7 @@ import { AssetUsdChart } from "~/components/trade-view/charts";
 import { useCanonicalOrderbookForPair } from "~/components/trade-view/hooks";
 import { OrderBook } from "~/components/trade-view/order-book";
 import { OrderbookYourOrders } from "~/components/trade-view/your-orders";
+import { trimPlaceholderZeros } from "~/utils/number";
 import { api } from "~/utils/trpc";
 
 /**
@@ -83,7 +84,10 @@ export const TradeViewBook: FunctionComponent<
           onPriceSelect &&
           ((price) =>
             onPriceSelect({
-              price: String(price),
+              // A plain decimal within the price input's 12 decimals: String() gives
+              // exponent notation below 1e-6 and keeps float artifacts, both of
+              // which the input rejects.
+              price: trimPlaceholderZeros(price.toFixed(12)),
               baseDenom: orderbook.baseDenom,
               quoteDenom: orderbook.quoteDenom,
               poolId: orderbook.poolId,

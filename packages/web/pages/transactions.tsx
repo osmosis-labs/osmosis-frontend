@@ -160,6 +160,13 @@ const Transactions: React.FC = memo(() => {
     setSelectedOrder(order);
     setIsOrderPanelOpen(true);
   };
+  // Close the order details when the address changes (wallet switch or
+  // disconnect), so the previous wallet's order is not left open with actions
+  // the new wallet cannot take.
+  useEffect(() => {
+    setSelectedOrder(undefined);
+    setIsOrderPanelOpen(false);
+  }, [address]);
 
   return (
     <main className="mx-auto flex max-w-7xl px-16 lg:px-8 md:px-4">

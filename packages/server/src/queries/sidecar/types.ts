@@ -27,7 +27,8 @@ export type SidecarQuoteResponse = {
         amount: string;
       };
       spread_factor: string;
-      taker_fee: string;
+      /** Absent from older SQS builds. */
+      taker_fee?: string;
       token_out_denom: string;
 
       /** Code ID, if a Cosmwasm pool. */
@@ -65,7 +66,8 @@ export type SidecarInGivenOutQuoteResponse = {
         amount: string;
       };
       spread_factor: string;
-      taker_fee: string;
+      /** Absent from older SQS builds. */
+      taker_fee?: string;
       token_in_denom: string;
 
       /** Code ID, if a Cosmwasm pool. */

@@ -14,6 +14,7 @@ import { IconButton } from "~/components/ui/button";
 import { EntityImage } from "~/components/ui/entity-image";
 import { RecapRow } from "~/components/ui/recap-row";
 import { t } from "~/hooks";
+import { useClosedOrdersStore } from "~/hooks/limit-orders/use-closed-orders";
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase } from "~/modals";
 import { theme } from "~/tailwind.config";
@@ -103,6 +104,7 @@ const OrderDetails = ({
   onRequestRefresh,
 }: OrderDetailsProps) => {
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
+  const markClosed = useClosedOrdersStore((s) => s.markClosed);
   const [broadcasting, setBroadcasting] = useState(false);
   // The details are keyed by order, so they unmount when another order is
   // selected. An action still signing then mustn't close that order's details.
@@ -277,6 +279,10 @@ const OrderDetails = ({
         msgs,
         undefined
       ).then((prepared) => signAndBroadcast(...prepared));
+      markClosed(
+        [order],
+        order.percentFilled.lt(new Dec(1)) ? "cancelled" : "fullyClaimed"
+      );
       // Refresh so the list drops the just-cancelled/claimed order instead of
       // showing it as Open until the next poll.
       onRequestRefresh?.();
@@ -292,6 +298,7 @@ const OrderDetails = ({
     onRequestClose,
     onRequestRefresh,
     signAndBroadcast,
+    markClosed,
   ]);
 
   const buttonText = useMemo(() => {

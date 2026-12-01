@@ -6559,7 +6559,7 @@ __metadata:
     "@cosmjs/tendermint-rpc": "npm:0.36.2"
     "@cosmology/proto-parser": "npm:^1.5.0"
     "@cosmology/telescope": "npm:^1.10.0"
-    "@types/node": "npm:^20.14.1"
+    "@types/node": "npm:22.17.1"
     jest: "npm:^30.5.2"
     oxfmt: "npm:^0.79.0"
     oxlint: "npm:^1.90.0"
@@ -6745,7 +6745,7 @@ __metadata:
     "@types/debounce": "npm:^1.2.1"
     "@types/jest-in-case": "npm:^1.0.6"
     "@types/jsdom": "npm:^21.1.7"
-    "@types/node": "npm:^20.14.1"
+    "@types/node": "npm:22.17.1"
     "@types/qrcode": "npm:^1.5.0"
     "@types/react": "npm:19.3.0"
     "@types/react-dom": "npm:19.3.0"
@@ -10897,15 +10897,6 @@ __metadata:
   dependencies:
     undici-types: "npm:~5.26.4"
   checksum: 10c0/22ba2bc9f8863101a7e90a56aaeba1eb3ebdc51e847cef4a6d188967ab1acbce9b4f92251372fd0329ecb924bbf610509e122c3dfe346c04dbad04013d4ad7d0
-  languageName: node
-  linkType: hard
-
-"@types/node@npm:^20.14.1":
-  version: 20.14.1
-  resolution: "@types/node@npm:20.14.1"
-  dependencies:
-    undici-types: "npm:~5.26.4"
-  checksum: 10c0/12b7879047f50cc217bbea3add7c45e542070f6e9fb2092be97542152b7022512bcb2bf848d04f77e295c4c8699acd484e79a4a4dbe9bcfa4e89dd543d530611
   languageName: node
   linkType: hard
 

@@ -1,9 +1,16 @@
 import type { Pool } from "@osmosis-labs/server";
-import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
+import {
+  CoinPretty,
+  Dec,
+  Int,
+  PricePretty,
+  RatePretty,
+} from "@osmosis-labs/unit";
 import { act, renderHook } from "@testing-library/react";
 
 import {
   AddConcentratedLiquidityInputs,
+  destinationRoutedInput,
   useAddConcentratedLiquidityState,
 } from "../use-add-concentrated-liquidity-config";
 
@@ -275,5 +282,39 @@ describe("useAddConcentratedLiquidityState", () => {
     // base max 9.88 OSMO at $1 -> 4.94 ATOM at $2
     expect(result.current.baseDepositAmountIn.amount).toBe("9.88");
     expect(result.current.quoteDepositAmountIn.amount).toBe("4.94");
+  });
+});
+
+describe("destinationRoutedInput", () => {
+  const route = (takerFee?: string) =>
+    ({
+      split: [
+        {
+          initialAmount: new Int("1000000"),
+          pools: [
+            {
+              id: "1",
+              spreadFactor: new RatePretty(new Dec("0.002")),
+              takerFee: takerFee
+                ? new RatePretty(new Dec(takerFee))
+                : undefined,
+            },
+          ],
+        },
+      ],
+    }) as unknown as Parameters<typeof destinationRoutedInput>[0];
+
+  it("takes the pool's taker fee, then its spread, off the swapped input", () => {
+    // 1_000_000 * (1 - 0.001) * (1 - 0.002) = 997_002
+    expect(
+      destinationRoutedInput(route("0.001"), "1").netAmount.toString()
+    ).toBe("997002");
+  });
+
+  it("applies no taker fee when the quote did not report one", () => {
+    // 1_000_000 * (1 - 0.002)
+    expect(destinationRoutedInput(route(), "1").netAmount.toString()).toBe(
+      "998000"
+    );
   });
 });

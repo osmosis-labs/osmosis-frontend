@@ -84,16 +84,22 @@ function formatGroupLabel(value: number): string {
  * round up, so a bucket never shows a better price than its orders and the
  * grouped book cannot cross. The epsilon keeps float error (0.3 / 0.1 =
  * 2.9999...) from moving a price that sits exactly on a bucket boundary.
+ * The product is then rounded to the bucket's decimals, so it carries no
+ * float artifact (0.006120000000000001) into the displayed or picked price,
+ * and an order's bucket compares equal to the level it sits in.
  */
 export function bucketPrice(
   price: number,
   bucketSize: number,
   side: "bid" | "ask"
 ): number {
+  const decimals = Math.max(0, Math.ceil(-Math.log10(bucketSize) - 1e-9));
   const steps = price / bucketSize;
-  return (
-    (side === "bid" ? Math.floor(steps + 1e-9) : Math.ceil(steps - 1e-9)) *
-    bucketSize
+  return Number(
+    (
+      (side === "bid" ? Math.floor(steps + 1e-9) : Math.ceil(steps - 1e-9)) *
+      bucketSize
+    ).toFixed(decimals)
   );
 }
 

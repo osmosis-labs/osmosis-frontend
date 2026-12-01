@@ -34,6 +34,7 @@ import {
   useWalletSelect,
   useWindowSize,
 } from "~/hooks";
+import { useOrdersWithClosed } from "~/hooks/limit-orders/use-closed-orders";
 import {
   OrderSortKey,
   useInvalidateOrderbookOrders,
@@ -242,7 +243,7 @@ export const OrderHistory = ({
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
 
   const {
-    orders,
+    orders: fetchedOrders,
     pagesLoaded,
     historyUnavailable,
     isLoading,
@@ -259,6 +260,12 @@ export const OrderHistory = ({
     pageSize: orderbookAddress ? 100 : 20,
     refetchInterval: featureFlags.sqsActiveOrders ? 10000 : 30000,
     sort: { keyPath: sortKey, direction: sortDirection },
+  });
+
+  // Carry just-closed orders until the indexer lists them, so they don't vanish and reappear.
+  const orders = useOrdersWithClosed(fetchedOrders, address ?? "", {
+    keyPath: sortKey,
+    direction: sortDirection,
   });
 
   // A claim or cancel from the self-hosted modal lands a block later, so refresh
