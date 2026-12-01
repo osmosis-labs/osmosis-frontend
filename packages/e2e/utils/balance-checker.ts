@@ -187,7 +187,7 @@ export async function getAllBalances(
 /**
  * Resolves a bech32 address from either a hex private key or an osmo1... address.
  */
-export async function resolveAddress(
+async function resolveAddress(
   privateKeyOrAddress: string
 ): Promise<string | null> {
   if (isPrivateKey(privateKeyOrAddress)) {

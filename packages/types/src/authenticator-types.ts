@@ -16,7 +16,7 @@ export interface RawNestedAuthenticator {
   type: AuthenticatorType;
 }
 
-export interface MessageFilterAuthenticator {
+interface MessageFilterAuthenticator {
   id: string;
   type: "MessageFilter";
   // Allowed message
@@ -30,7 +30,7 @@ export interface CosmwasmAuthenticatorV1 {
   contract: string;
   params: Record<string, any>;
 }
-export interface SignatureVerificationAuthenticator {
+interface SignatureVerificationAuthenticator {
   id: string;
   type: "SignatureVerification";
   publicKey: string;
@@ -43,7 +43,7 @@ export type NestedAuthenticator =
   | Omit<AnyOfAuthenticator, "id">
   | Omit<AllOfAuthenticator, "id">;
 
-export interface AnyOfAuthenticator {
+interface AnyOfAuthenticator {
   id: string;
   type: "AnyOf";
   subAuthenticators: NestedAuthenticator[];

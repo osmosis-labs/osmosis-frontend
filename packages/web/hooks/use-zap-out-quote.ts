@@ -1,7 +1,5 @@
 import { useClZapQuote } from "~/hooks/use-cl-zap-quote";
 
-export type { ClZapQuote as ZapOutQuote } from "~/hooks/use-cl-zap-quote";
-
 export interface UseZapOutQuoteParams {
   /** Micro (raw) amount of the unwanted side being swapped out. */
   tokenInAmount: string;

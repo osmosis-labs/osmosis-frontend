@@ -288,7 +288,7 @@ export const bridgeChainSchema = z.discriminatedUnion("chainType", [
 
 export type BridgeChain = z.infer<typeof bridgeChainSchema>;
 
-export const bridgeAssetSchema = z.object({
+const bridgeAssetSchema = z.object({
   /**
    * The displayable denomination of the asset.
    */
@@ -648,7 +648,7 @@ export interface TransferStatusReceiver {
 }
 
 /** A simplified transfer status. */
-export const transferStatusSchema = z.enum([
+const transferStatusSchema = z.enum([
   "success",
   "pending",
   "failed",
@@ -657,7 +657,7 @@ export const transferStatusSchema = z.enum([
 ]);
 
 /** A simplified reason for transfer failure. */
-export const transferFailureReasonSchema = z.enum(["insufficientFee"]);
+const transferFailureReasonSchema = z.enum(["insufficientFee"]);
 export type TransferFailureReason = z.infer<typeof transferFailureReasonSchema>;
 
 export type TransferStatus = z.infer<typeof transferStatusSchema>;

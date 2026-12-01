@@ -8,11 +8,11 @@ export const OsmoAddressValueSchema = z
   .string()
   .regex(/^osmo1[a-z0-9]{1,83}$/, "Invalid Osmosis address");
 
-export const CosmosAddressValueSchema = z
+const CosmosAddressValueSchema = z
   .string()
   .regex(/^[a-z0-9]{1,32}1[a-z0-9]{1,83}$/, "Invalid Cosmos address");
 
-export const EvmAddressValueSchema = z
+const EvmAddressValueSchema = z
   .string()
   .regex(/^0x[0-9a-fA-F]{40}$/, "Invalid EVM address");
 
