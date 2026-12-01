@@ -71,7 +71,7 @@ export interface SQSOrderbookTick {
   };
 }
 
-export type OrderbookTicksSQSUnavailableReason =
+type OrderbookTicksSQSUnavailableReason =
   | "not-orderbook"
   | "not-ingested"
   | "malformed";

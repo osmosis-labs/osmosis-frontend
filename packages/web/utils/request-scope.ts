@@ -9,7 +9,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export const REQUEST_SCOPE_PROVIDER_KEY = Symbol.for(
+const REQUEST_SCOPE_PROVIDER_KEY = Symbol.for(
   "osmosis-labs.server.request-scope-provider"
 );
 

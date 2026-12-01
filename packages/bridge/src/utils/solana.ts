@@ -37,7 +37,7 @@ export function getSolanaRpcUrls(): string[] {
 /** Calls a Solana JSON-RPC method, trying each endpoint in order. Throws
  *  the last error when none answers, so callers never read a failure as an
  *  empty result. */
-export async function solanaRpc<T>(
+async function solanaRpc<T>(
   method: string,
   params: unknown[],
   rpcUrls: string[] = getSolanaRpcUrls()

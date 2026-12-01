@@ -52,7 +52,7 @@ export const isKeplrPopupPage = (p: Page) =>
  * Only meaningful when an approval is actually pending: with no queued request
  * this URL renders Keplr Home, which has no Approve button.
  */
-export async function openKeplrPopupDirect(
+async function openKeplrPopupDirect(
   context: BrowserContext,
   extensionId: string
 ): Promise<Page> {

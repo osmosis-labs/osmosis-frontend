@@ -15,8 +15,6 @@ import {
 } from "../interface";
 import { IbcBridgeProvider } from ".";
 
-export type IbcTransferStatus = "pending" | "complete" | "timeout" | "refunded";
-
 export class IbcTransferStatusProvider implements TransferStatusProvider {
   readonly providerId = IbcBridgeProvider.ID;
   readonly sourceDisplayName = "IBC Transfer";

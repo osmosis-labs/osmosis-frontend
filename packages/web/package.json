@@ -6,7 +6,6 @@
   ],
   "private": true,
   "scripts": {
-    "knip": "knip",
     "predev": "yarn generate",
     "dev": "concurrently --raw --kill-others \"next dev --webpack\" \"yarn watch\" \"yarn cf:api:dev\"",
     "clean": "rm -rf node_modules; rm -rf .next; rm -rf config/generated",
@@ -160,7 +159,6 @@
     "jest": "^30.5.2",
     "jest-in-case": "^1.0.2",
     "jsdom": "^26.1.0",
-    "knip": "^6.42.1",
     "oxfmt": "^0.79.0",
     "oxlint": "^1.90.0",
     "postcss": "^8.5.28",

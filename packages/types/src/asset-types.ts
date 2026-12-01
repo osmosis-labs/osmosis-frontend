@@ -52,7 +52,7 @@ export type StakeCurrency = BaseCurrency & {
   };
 };
 
-export interface LogoURIs {
+interface LogoURIs {
   svg?: string;
   png?: string;
 }
@@ -78,7 +78,7 @@ export type IbcTransferMethod = {
   };
 };
 
-export type IntegratedBridgeTransferMethod = {
+type IntegratedBridgeTransferMethod = {
   name: string;
   type: "integrated_bridge";
   counterparty: {
@@ -124,7 +124,7 @@ export interface EVMCounterparty {
   logoURIs?: LogoURIs;
 }
 
-export interface NonCosmosCounterparty {
+interface NonCosmosCounterparty {
   chainType: "non-cosmos";
   chainName: string;
   sourceDenom: string;
@@ -138,6 +138,7 @@ export type Counterparty =
   | EVMCounterparty
   | NonCosmosCounterparty;
 
+/** @public Named in emitted declarations (exported signatures), so it must stay exported. */
 export interface Price {
   poolId: string;
   denom: string;

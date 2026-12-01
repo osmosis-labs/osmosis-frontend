@@ -33,7 +33,7 @@ import { lcdGet, REST_ENDPOINT } from "./config";
  * The E2E topup account. It holds every token the flows trade, and its
  * public key is on chain, which gas simulation needs. Read-only here.
  */
-export const FAKE_WALLET_ADDRESS =
+const FAKE_WALLET_ADDRESS =
   process.env.FAKE_WALLET_ADDRESS ??
   "osmo1nz4a9cjyz6fg0udacuhjkmpwqr7xxsfatvzavm";
 

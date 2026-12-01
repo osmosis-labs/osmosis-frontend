@@ -17,7 +17,10 @@ export const USDT_BASE_DENOM =
  */
 export const UI_DEFAULT_QUOTES: string[] = [USDC_BASE_DENOM, USDT_BASE_DENOM];
 
-/** Quotes a user may receive when selling: the canonical stables only. */
+/**
+ * Quotes a user may receive when selling: the canonical stables only.
+ * @alias Named separately so sell-side policy can diverge from the UI defaults.
+ */
 export const SELL_QUOTES: string[] = UI_DEFAULT_QUOTES;
 
 /**
