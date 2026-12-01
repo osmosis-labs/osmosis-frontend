@@ -85,12 +85,18 @@ export function aggregateLevels(
   // price than its orders and the grouped book cannot cross. The epsilon
   // keeps float error (0.3 / 0.1 = 2.9999…) from moving a price that sits
   // exactly on a bucket boundary.
+  // The product is then rounded to the bucket's decimals, so it carries no
+  // float artifact (0.006120000000000001) into the displayed or picked price.
+  const decimals = Math.max(0, Math.ceil(-Math.log10(bucketSize) - 1e-9));
   const buckets = new Map<number, number>();
   for (const { price, quantity } of levels) {
     const steps = price / bucketSize;
-    const bucket =
-      (side === "bid" ? Math.floor(steps + 1e-9) : Math.ceil(steps - 1e-9)) *
-      bucketSize;
+    const bucket = Number(
+      (
+        (side === "bid" ? Math.floor(steps + 1e-9) : Math.ceil(steps - 1e-9)) *
+        bucketSize
+      ).toFixed(decimals)
+    );
     buckets.set(bucket, (buckets.get(bucket) ?? 0) + quantity);
   }
 
