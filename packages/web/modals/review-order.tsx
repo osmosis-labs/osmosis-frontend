@@ -582,7 +582,7 @@ export function ReviewOrder({
                         : "",
                     })}
                   </span>
-                  {percentAdjusted && (
+                  {percentAdjusted && !isMarketPriceUnknown && (
                     <div className="flex items-center">
                       <div className="flex h-6 w-6 items-center justify-center">
                         {!percentAdjusted.isZero() && (

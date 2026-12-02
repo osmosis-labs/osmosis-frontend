@@ -1096,8 +1096,10 @@ export const useLimitPrice = ({
       if (!orderPrice || new Dec(orderPrice).isZero()) {
         return "limitOrders.marketPriceUnknownEnterPrice";
       }
-      if (price.lt(minPrice)) return "limitOrders.priceTooLow";
-      if (price.gt(maxPrice)) return "limitOrders.priceTooHigh";
+      // `price` is zero for an out-of-range input here, so check what was typed.
+      const typedPrice = new Dec(orderPrice);
+      if (typedPrice.lt(minPrice)) return "limitOrders.priceTooLow";
+      if (typedPrice.gt(maxPrice)) return "limitOrders.priceTooHigh";
       if (!isValidInputPrice) return "limitOrders.invalidPrice";
       return;
     }

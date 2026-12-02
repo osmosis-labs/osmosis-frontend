@@ -39,7 +39,15 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
   const { t } = useTranslation();
   const { priceState } = swapState;
   const [selectedInputMode, setInputMode] = useState(InputMode.Price);
-  // A percentage needs a market price to be relative to.
+  // A percentage needs a market price to be relative to. Losing the price
+  // drops back to price mode for good, so a price typed meanwhile isn't
+  // recomputed from spot when the price comes back.
+  if (
+    priceState.isMarketPriceUnknown &&
+    selectedInputMode !== InputMode.Price
+  ) {
+    setInputMode(InputMode.Price);
+  }
   const inputMode = priceState.isMarketPriceUnknown
     ? InputMode.Price
     : selectedInputMode;
@@ -66,7 +74,15 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
 
   // Adjust order price as spot price changes until user inputs a price
   useEffect(() => {
-    if (!priceState.spotPrice) return;
+    if (!priceState.spotPrice) {
+      // A price filled in from a market price that is now gone was never
+      // chosen by the user, so it can't stand as a typed one.
+      if (priceState.isMarketPriceUnknown && !priceState.priceLocked) {
+        priceState._setPriceUnsafe("");
+        priceState._setPercentAdjustedUnsafe("");
+      }
+      return;
+    }
 
     if (inputMode === InputMode.Price && !priceState.priceLocked) {
       const formattedPrice = formatPretty(
