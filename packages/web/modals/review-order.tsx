@@ -648,9 +648,12 @@ export function ReviewOrder({
                   </div>
                 </div>
                 <div className="sm:subtitle2 flex flex-col items-end">
-                  {formatFiatPrice(
-                    inAmountFiat ?? new PricePretty(DEFAULT_VS_CURRENCY, 0)
-                  )}
+                  {/* A limit order on an unpriced asset has no value to show:
+                      say nothing rather than $0. */}
+                  {(inAmountFiat || orderType !== "limit") &&
+                    formatFiatPrice(
+                      inAmountFiat ?? new PricePretty(DEFAULT_VS_CURRENCY, 0)
+                    )}
                 </div>
               </div>
               <div className="flex items-center justify-between p-2">
@@ -721,10 +724,11 @@ export function ReviewOrder({
                       </span>
                     )}
                     <span className="sm:subtitle2">
-                      {formatFiatPrice(
-                        expectedOutputFiat ??
-                          new PricePretty(DEFAULT_VS_CURRENCY, 0)
-                      )}
+                      {(expectedOutputFiat || orderType !== "limit") &&
+                        formatFiatPrice(
+                          expectedOutputFiat ??
+                            new PricePretty(DEFAULT_VS_CURRENCY, 0)
+                        )}
                     </span>
                   </p>
                 </div>
