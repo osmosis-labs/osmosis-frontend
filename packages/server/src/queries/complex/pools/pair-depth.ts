@@ -41,6 +41,11 @@ export type OrderbookLevel = {
    * `price` for bids, above it for asks. It has no orders of its own.
    */
   beyond?: boolean;
+  /**
+   * The orderbook tick the level sits on. Only on raw levels: grouped levels
+   * span several ticks.
+   */
+  tickId?: number;
 };
 
 export type GroupingOption = { label: string; value: number };
@@ -74,6 +79,30 @@ function formatGroupLabel(value: number): string {
   return s.includes("e") ? value.toFixed(20).replace(/\.?0+$/, "") : s;
 }
 
+/**
+ * The grouped price a level at `price` falls into. Bids round down and asks
+ * round up, so a bucket never shows a better price than its orders and the
+ * grouped book cannot cross. The epsilon keeps float error (0.3 / 0.1 =
+ * 2.9999...) from moving a price that sits exactly on a bucket boundary.
+ * The product is then rounded to the bucket's decimals, so it carries no
+ * float artifact (0.006120000000000001) into the displayed or picked price,
+ * and an order's bucket compares equal to the level it sits in.
+ */
+export function bucketPrice(
+  price: number,
+  bucketSize: number,
+  side: "bid" | "ask"
+): number {
+  const decimals = Math.max(0, Math.ceil(-Math.log10(bucketSize) - 1e-9));
+  const steps = price / bucketSize;
+  return Number(
+    (
+      (side === "bid" ? Math.floor(steps + 1e-9) : Math.ceil(steps - 1e-9)) *
+      bucketSize
+    ).toFixed(decimals)
+  );
+}
+
 export function aggregateLevels(
   levels: OrderbookLevel[],
   bucketSize: number,
@@ -81,22 +110,9 @@ export function aggregateLevels(
 ): OrderbookLevel[] {
   if (bucketSize <= 0 || levels.length === 0) return levels;
 
-  // Bids round down and asks round up, so a bucket never shows a better
-  // price than its orders and the grouped book cannot cross. The epsilon
-  // keeps float error (0.3 / 0.1 = 2.9999…) from moving a price that sits
-  // exactly on a bucket boundary.
-  // The product is then rounded to the bucket's decimals, so it carries no
-  // float artifact (0.006120000000000001) into the displayed or picked price.
-  const decimals = Math.max(0, Math.ceil(-Math.log10(bucketSize) - 1e-9));
   const buckets = new Map<number, number>();
   for (const { price, quantity } of levels) {
-    const steps = price / bucketSize;
-    const bucket = Number(
-      (
-        (side === "bid" ? Math.floor(steps + 1e-9) : Math.ceil(steps - 1e-9)) *
-        bucketSize
-      ).toFixed(decimals)
-    );
+    const bucket = bucketPrice(price, bucketSize, side);
     buckets.set(bucket, (buckets.get(bucket) ?? 0) + quantity);
   }
 
@@ -121,6 +137,64 @@ export function aggregateLevels(
       return { price, quantity, cumulative };
     });
   }
+}
+
+/** One of the connected wallet's active orders, as the book marks it. */
+export type YourBookOrder = {
+  tickId: number;
+  /** Human quote-per-base price of the order's tick. */
+  price: number;
+  /** Unfilled amount, in human base units. */
+  quantity: number;
+};
+
+/**
+ * For each displayed level of one side, the base amount of the wallet's
+ * orders it holds (0 when none). Raw levels match by tick id. Grouped levels
+ * (no tick id) match the order's price rounded into its bucket the way
+ * `aggregateLevels` does. Orders folded into the trailing `beyond` row (past
+ * the last level shown) mark that row. `levels` must be sorted best first, as
+ * displayed.
+ */
+export function markYourLevels(
+  levels: OrderbookLevel[],
+  orders: YourBookOrder[],
+  side: "bid" | "ask",
+  bucketSize?: number
+): number[] {
+  const marked = levels.map(() => 0);
+  const hasBeyondRow = levels.at(-1)?.beyond === true;
+  const edge = hasBeyondRow ? levels.at(-2) : levels.at(-1);
+  const nearlyEqual = (a: number, b: number) =>
+    Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+
+  for (const order of orders) {
+    const target =
+      bucketSize && bucketSize > 0
+        ? bucketPrice(order.price, bucketSize, side)
+        : order.price;
+    const i = levels.findIndex(
+      (l) =>
+        !l.beyond &&
+        (l.tickId !== undefined
+          ? l.tickId === order.tickId
+          : nearlyEqual(l.price, target))
+    );
+    if (i >= 0) {
+      marked[i] += order.quantity;
+      continue;
+    }
+    // No level of its own: it is past the last row shown when it prices
+    // worse than that row, so it sits inside the summary row.
+    if (
+      hasBeyondRow &&
+      edge &&
+      (side === "bid" ? order.price < edge.price : order.price > edge.price)
+    ) {
+      marked[levels.length - 1] += order.quantity;
+    }
+  }
+  return marked;
 }
 
 function tickToHumanPrice(
@@ -188,7 +262,12 @@ export function buildOrderbookLevels({
     // bid liquidity is in quote minimal units → convert to base human amount
     const baseAmount = liquidity / quoteScale / humanPrice;
     cumBid += baseAmount;
-    bids.push({ price: humanPrice, quantity: baseAmount, cumulative: cumBid });
+    bids.push({
+      price: humanPrice,
+      quantity: baseAmount,
+      cumulative: cumBid,
+      tickId: tick.tick_id,
+    });
   }
 
   const asks: OrderbookLevel[] = [];
@@ -204,6 +283,7 @@ export function buildOrderbookLevels({
       price: humanPrice,
       quantity: liquidity / baseScale,
       cumulative: 0,
+      tickId: tick.tick_id,
     });
   }
 

@@ -837,6 +837,12 @@ const TableOrderRow = memo(
     const formattedTime = placedAt?.format("h:mm A");
     const formattedDate = placedAt && formatDate(placedAt);
 
+    // The limit price in the book's own quote asset, at the precision its
+    // magnitude needs (cents kept on large prices).
+    const limitPrice = formatPretty(
+      price,
+      getPriceExtendedFormatOptions(price)
+    );
     const lastActivityUnix = getOrderLastActivityAt(order);
     const lastActivityAt = lastActivityUnix && dayjs.unix(lastActivityUnix);
 
@@ -1037,6 +1043,18 @@ const TableOrderRow = memo(
                   />
                 </div>
                 <span>{lineAsset?.symbol}</span>
+                {/* The price column is hidden in the compact layouts, so the
+                    limit price joins this line there. */}
+                <span
+                  className={classNames("text-osmoverse-300", {
+                    "hidden xl:inline": !forceCompact,
+                  })}
+                >
+                  {t("limitOrders.atPrice", {
+                    price: limitPrice,
+                    symbol: quoteAsset?.symbol ?? "",
+                  })}
+                </span>
               </div>
             </div>
           </div>
@@ -1049,9 +1067,7 @@ const TableOrderRow = memo(
           <div className="flex flex-col gap-1">
             <p className="body2 text-osmoverse-300">1 {baseAsset?.symbol} =</p>
             <p>
-              {formatPretty(new PricePretty(DEFAULT_VS_CURRENCY, price), {
-                ...getPriceExtendedFormatOptions(price),
-              })}
+              {limitPrice} {quoteAsset?.symbol}
             </p>
           </div>
         </td>

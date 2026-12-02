@@ -1,10 +1,13 @@
+import type { YourBookOrder } from "@osmosis-labs/server";
 import Link from "next/link";
-import { FunctionComponent, useState } from "react";
+import { FunctionComponent, useMemo, useState } from "react";
 
 import { Icon } from "~/components/assets";
 import { OrderbookDepthPanel } from "~/components/chart/aggregated-depth";
 import { useOrderbookDepthPreferences } from "~/components/trade-view/depth-preferences";
-import { useTranslation } from "~/hooks";
+import { useFeatureFlags, useTranslation } from "~/hooks";
+import { useOrderbookOrders } from "~/hooks/limit-orders/use-orderbook";
+import { useWallet } from "~/hooks/use-wallet";
 import { api } from "~/utils/trpc";
 
 /**
@@ -20,6 +23,8 @@ import { api } from "~/utils/trpc";
  */
 export const OrderBook: FunctionComponent<{
   poolId?: string;
+  /** The book's contract address; with it, the connected wallet's orders are marked. */
+  contractAddress?: string;
   baseSymbol?: string;
   quoteSymbol?: string;
   onPriceSelect?: (price: number) => void;
@@ -29,6 +34,7 @@ export const OrderBook: FunctionComponent<{
   visibleLevels?: number;
 }> = ({
   poolId,
+  contractAddress,
   baseSymbol,
   quoteSymbol,
   onPriceSelect,
@@ -77,6 +83,48 @@ export const OrderBook: FunctionComponent<{
       staleTime: 0,
     }
   );
+
+  // The wallet's active orders only, so filled and closed orders can't take
+  // the page's slots. The chart's order lines read the same query. With no
+  // wallet connected it is disabled, so nothing is requested.
+  const { address } = useWallet();
+  const featureFlags = useFeatureFlags();
+  const { orders } = useOrderbookOrders({
+    userAddress: address ?? "",
+    pageSize: 100,
+    refetchInterval: featureFlags.sqsActiveOrders ? 10000 : 30000,
+    filter: "active",
+    sort: { keyPath: "placedAt", direction: "desc" },
+  });
+  const yourOrders = useMemo(() => {
+    const bids: YourBookOrder[] = [];
+    const asks: YourBookOrder[] = [];
+    if (!contractAddress) return { bids, asks };
+    for (const o of orders) {
+      if (o.orderbookAddress !== contractAddress) continue;
+      if (o.status !== "open" && o.status !== "partiallyFilled") continue;
+      const price = Number(o.price.toString());
+      // Unfilled amount in the order's input asset, minimal units.
+      const unfilled = Math.max(o.placed_quantity - o.totalFilled, 0);
+      if (!(price > 0) || !(unfilled > 0) || !o.baseAsset || !o.quoteAsset)
+        continue;
+      if (o.order_direction === "ask") {
+        asks.push({
+          tickId: o.tick_id,
+          price,
+          quantity: unfilled / Math.pow(10, o.baseAsset.decimals),
+        });
+      } else {
+        // A bid's input is quote; convert to base the way the levels do.
+        bids.push({
+          tickId: o.tick_id,
+          price,
+          quantity: unfilled / Math.pow(10, o.quoteAsset.decimals) / price,
+        });
+      }
+    }
+    return { bids, asks };
+  }, [orders, contractAddress]);
 
   const pair = baseSymbol && quoteSymbol ? `${baseSymbol}/${quoteSymbol}` : "";
   const header = (
@@ -148,6 +196,7 @@ export const OrderBook: FunctionComponent<{
           visibleLevels={visibleLevels}
           showEdges={showEdges}
           onShowEdgesChange={setShowEdges}
+          yourOrders={yourOrders}
         />
       </div>
     </div>

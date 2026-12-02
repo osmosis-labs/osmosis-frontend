@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "表示行より外側の流動性を < と > の1行ずつにまとめて表示",
       "depthClUnavailable": "CLの厚みを取得できません",
       "depthRowWithCl": "注文: {orders} · CLプール: {cl}",
+      "depthYourOrder": "あなたの注文: {amount}",
       "retiredQuoteDesc": "{quote} は新しい指値注文の決済通貨として提供されなくなりました。このオーダーブック上の注文は引き続き請求・キャンセルできます。",
       "retiredQuoteGoTo": "{pair} オーダーブックで取引",
       "retiredQuoteCreate": "{pair} オーダーブックを作成"
@@ -1387,6 +1388,7 @@
     "buyWith": "{coinA}または{coinB}で購入",
     "orderHistory": "注文履歴",
     "openOrderbook": "{pair}の板を開く",
+    "atPrice": "{price} {symbol} で",
     "tradeAnotherAssetOr": "別の資産を{coinA}または{coinB}と交換する",
     "tradeAnotherAsset": "別の資産を{coinDenom}と交換する",
     "sellAnAsset": "資産を売る",

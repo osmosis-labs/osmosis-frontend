@@ -3,6 +3,7 @@ import {
   aggregateLevels,
   bestPricesFromLevels,
   buildOrderbookLevels,
+  markYourLevels,
 } from "../pair-depth";
 
 function tick(
@@ -172,5 +173,55 @@ describe("aggregateLevels", () => {
     );
     // 612 * 0.00001 = 0.006120000000000001 in floats.
     expect(bids[0].price).toBe(0.00612);
+  });
+});
+
+describe("markYourLevels", () => {
+  const asks = [
+    { price: 1.01, quantity: 1, cumulative: 3, tickId: 101 },
+    { price: 1.05, quantity: 2, cumulative: 2, tickId: 105 },
+    { price: 1.05, quantity: 4, cumulative: 0, beyond: true },
+  ];
+
+  it("marks raw levels by tick, grouped levels by bucket, and the summary row past the last level", () => {
+    // Raw: by tick id, never by float price.
+    expect(
+      markYourLevels(asks, [{ tickId: 105, price: 1.05, quantity: 7 }], "ask")
+    ).toEqual([0, 7, 0]);
+
+    // Grouped (no tick ids): an ask of 1.01 rounds up into the 1.1 bucket.
+    const grouped = [
+      { price: 1.1, quantity: 1, cumulative: 1 },
+      { price: 1.2, quantity: 1, cumulative: 0 },
+    ];
+    expect(
+      markYourLevels(
+        grouped,
+        [{ tickId: 101, price: 1.01, quantity: 3 }],
+        "ask",
+        0.1
+      )
+    ).toEqual([3, 0]);
+
+    // A bucket price that would carry a float artifact still matches the
+    // level aggregateLevels produced for it, since both round the same way.
+    const artifactLevels = aggregateLevels(
+      [{ price: 0.0061234, quantity: 1, cumulative: 0 }],
+      0.00001,
+      "ask"
+    );
+    expect(
+      markYourLevels(
+        artifactLevels,
+        [{ tickId: 1, price: 0.0061234, quantity: 2 }],
+        "ask",
+        0.00001
+      )
+    ).toEqual([2]);
+
+    // Past the last shown level: sits in the summary row.
+    expect(
+      markYourLevels(asks, [{ tickId: 999, price: 1.4, quantity: 5 }], "ask")
+    ).toEqual([0, 0, 5]);
   });
 });

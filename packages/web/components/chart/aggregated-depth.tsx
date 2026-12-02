@@ -1,4 +1,9 @@
-import type { GroupingOption, OrderbookLevel } from "@osmosis-labs/server";
+import {
+  type GroupingOption,
+  markYourLevels,
+  type OrderbookLevel,
+  type YourBookOrder,
+} from "@osmosis-labs/server";
 import dynamic from "next/dynamic";
 import { FunctionComponent, useState } from "react";
 
@@ -112,6 +117,9 @@ const OrderRow: FunctionComponent<{
   /** Cumulative quote value including CL pool liquidity. */
   cumulativeTotalQuoteValue: number;
   side: "bid" | "ask";
+  /** Base amount of the connected wallet's orders on this row, if any. */
+  yourQuantity?: number;
+  baseSymbol?: string;
   isHighlighted: boolean;
   onPriceSelect?: (price: number) => void;
   onHover: (i: number | null) => void;
@@ -122,6 +130,8 @@ const OrderRow: FunctionComponent<{
   cumulativeQuoteValue,
   cumulativeTotalQuoteValue,
   side,
+  yourQuantity,
+  baseSymbol,
   isHighlighted,
   onPriceSelect,
   onHover,
@@ -182,6 +192,17 @@ const OrderRow: FunctionComponent<{
           backgroundColor: isHighlighted ? baseColor + "35" : baseColor + "20",
         }}
       />
+      {yourQuantity !== undefined && yourQuantity > 0 && (
+        <span
+          className="absolute left-0 top-1/2 flex h-4 w-2.5 -translate-y-1/2 items-center justify-center"
+          title={t("pool.orderbookPool.depthYourOrder", {
+            amount:
+              `${formatQuantity(yourQuantity)} ${baseSymbol ?? ""}`.trim(),
+          })}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-wosmongton-300" />
+        </span>
+      )}
       <span className={isBid ? "text-bullish-400" : "text-rust-400"}>
         {level.beyond ? (isBid ? "< " : "> ") : ""}
         {formatPrice(level.price)}
@@ -231,6 +252,8 @@ export const OrderbookDepthPanel: FunctionComponent<{
   /** Whether what is past the rows shown folds into a "<" and ">" row. */
   showEdges?: boolean;
   onShowEdgesChange?: (show: boolean) => void;
+  /** The connected wallet's active orders on this book; their rows get a dot. */
+  yourOrders?: { bids: YourBookOrder[]; asks: YourBookOrder[] };
 }> = ({
   bids: bidsProp,
   asks: asksProp,
@@ -254,6 +277,7 @@ export const OrderbookDepthPanel: FunctionComponent<{
   visibleLevels = 12,
   showEdges = true,
   onShowEdgesChange,
+  yourOrders,
 }) => {
   // With CL off, ignore any CL amounts still on the levels (e.g. depth kept
   // on screen while the orders-only result loads), and the CL-only levels
@@ -265,6 +289,19 @@ export const OrderbookDepthPanel: FunctionComponent<{
   const VISIBLE_LEVELS = visibleLevels;
   const visibleBids = foldLevels(bids, VISIBLE_LEVELS, showEdges);
   const visibleAsks = foldLevels(asks, VISIBLE_LEVELS, showEdges);
+
+  const yourBidQuantities = markYourLevels(
+    visibleBids,
+    yourOrders?.bids ?? [],
+    "bid",
+    bucketSize
+  );
+  const yourAskQuantities = markYourLevels(
+    visibleAsks,
+    yourOrders?.asks ?? [],
+    "ask",
+    bucketSize
+  );
 
   const [hoveredAsk, setHoveredAsk] = useState<number | null>(null);
   const [hoveredBid, setHoveredBid] = useState<number | null>(null);
@@ -482,6 +519,8 @@ export const OrderbookDepthPanel: FunctionComponent<{
               cumulativeQuoteValue={askQuoteCumulatives[i]}
               cumulativeTotalQuoteValue={askTotalCumulatives[i]}
               side="ask"
+              yourQuantity={yourAskQuantities[i]}
+              baseSymbol={baseSymbol}
               isHighlighted={hoveredAsk !== null && i <= hoveredAsk}
               onPriceSelect={onPriceSelect}
               onHover={setHoveredAsk}
@@ -541,6 +580,8 @@ export const OrderbookDepthPanel: FunctionComponent<{
               cumulativeQuoteValue={bidQuoteCumulatives[i]}
               cumulativeTotalQuoteValue={bidTotalCumulatives[i]}
               side="bid"
+              yourQuantity={yourBidQuantities[i]}
+              baseSymbol={baseSymbol}
               isHighlighted={hoveredBid !== null && i <= hoveredBid}
               onPriceSelect={onPriceSelect}
               onHover={setHoveredBid}

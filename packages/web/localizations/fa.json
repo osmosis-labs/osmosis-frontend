@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "نمایش نقدینگی فراتر از ردیف‌های نمایش‌داده‌شده در یک ردیف < و یک ردیف >",
       "depthClUnavailable": "عمق CL در دسترس نیست",
       "depthRowWithCl": "سفارش‌ها: {orders} · استخرهای CL: {cl}",
+      "depthYourOrder": "سفارش شما: {amount}",
       "retiredQuoteDesc": "{quote} دیگر به‌عنوان ارز مظنه برای سفارش‌های محدود جدید ارائه نمی‌شود. همچنان می‌توانید سفارش‌های خود را در این دفتر دریافت یا لغو کنید.",
       "retiredQuoteGoTo": "معامله در دفتر سفارش {pair}",
       "retiredQuoteCreate": "ایجاد دفتر سفارش {pair}"
@@ -1387,6 +1388,7 @@
     "buyWith": "خرید با {coinA} یا {coinB}",
     "orderHistory": "تاریخچه سفارش ها",
     "openOrderbook": "باز کردن دفتر سفارش {pair}",
+    "atPrice": "با قیمت {price} {symbol}",
     "tradeAnotherAssetOr": "دارایی دیگری را برای {coinA} یا {coinB} مبادله کنید.",
     "tradeAnotherAsset": "دارایی دیگری را برای {coinDenom} مبادله کنید",
     "sellAnAsset": "فروش یک دارایی",

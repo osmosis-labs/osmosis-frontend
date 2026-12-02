@@ -576,6 +576,7 @@
       "depthEdgesTooltip": "Afficher la liquidité au-delà des lignes visibles dans une ligne < et une ligne >",
       "depthClUnavailable": "Profondeur CL indisponible",
       "depthRowWithCl": "Ordres : {orders} · Pools CL : {cl}",
+      "depthYourOrder": "Votre ordre : {amount}",
       "retiredQuoteDesc": "{quote} n'est plus proposé comme devise de cotation pour les nouveaux ordres limites. Vous pouvez toujours réclamer et annuler vos ordres sur ce carnet.",
       "retiredQuoteGoTo": "Trader sur le carnet d'ordres {pair}",
       "retiredQuoteCreate": "Créer un carnet d'ordres {pair}"
@@ -1387,6 +1388,7 @@
     "buyWith": "Achetez avec {coinA} ou {coinB}",
     "orderHistory": "Historique des ordres",
     "openOrderbook": "Ouvrir le carnet d'ordres {pair}",
+    "atPrice": "à {price} {symbol}",
     "tradeAnotherAssetOr": "Échangez un autre actif contre {coinA} ou {coinB}",
     "tradeAnotherAsset": "Échangez un autre actif contre {coinDenom}",
     "sellAnAsset": "Vendre un actif",
