@@ -571,7 +571,11 @@ const TradeToolContent: FunctionComponent<PropsWithChildren<TradeToolProps>> = (
             pair has a book. */}
         {showChart && (
           <div className="col-span-2 col-start-2 h-[420px] w-full min-w-0 max-w-[948px] overflow-hidden rounded-3xl bg-osmoverse-900 lg:col-span-1 lg:col-start-auto lg:max-w-none">
-            <TradeViewChart base={pair.base} className="h-full w-full" />
+            <TradeViewChart
+              base={pair.base}
+              quote={pair.quote}
+              className="h-full w-full"
+            />
           </div>
         )}
         {/* What the page shows above and under the widget sits in the

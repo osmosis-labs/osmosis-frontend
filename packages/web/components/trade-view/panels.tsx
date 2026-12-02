@@ -119,9 +119,10 @@ export const TradeViewOrders: FunctionComponent<
  */
 export const TradeViewChart: FunctionComponent<{
   base?: string;
+  quote?: string;
   className?: string;
   style?: CSSProperties;
-}> = ({ base, className, style }) => (
+}> = ({ base, quote, className, style }) => (
   <section
     style={style}
     className={classNames(
@@ -129,6 +130,6 @@ export const TradeViewChart: FunctionComponent<{
       className
     )}
   >
-    <AssetUsdChart coinDenom={base} />
+    <AssetUsdChart coinDenom={base} quote={quote} />
   </section>
 );
