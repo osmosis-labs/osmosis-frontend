@@ -1,15 +1,13 @@
-// eslint-disable-next-line import-compat/no-extraneous-dependencies
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 
+import { fakeFlagship } from "~/__tests__/flagship";
 import { server } from "~/__tests__/msw";
 import { solanaRpcHandler } from "~/server/api-handlers/solana-rpc";
-import { resetServerFlagCache } from "~/utils/server-flags";
+import { setFlagshipBinding } from "~/utils/server-flags";
 
 const PUBLIC_RPC = "https://api.mainnet-beta.solana.com";
 const KEYED_RPC = "https://solana-provider.test/?api-key=secret";
 const APP_HOST = "app.test";
-const LD_CLIENT_ID = "ld-client-id";
-const LD_EVALX = `https://clientsdk.launchdarkly.com/sdk/evalx/${LD_CLIENT_ID}/contexts/:context`;
 
 /** A same-origin browser POST, as the app's pages send it. */
 function post(
@@ -48,30 +46,14 @@ function spyOnPublicRpc() {
   return calls;
 }
 
-function launchDarklyServes(flags: Record<string, unknown>) {
-  server.use(
-    http.get(LD_EVALX, () =>
-      HttpResponse.json(
-        Object.fromEntries(
-          Object.entries(flags).map(([key, value]) => [key, { value }])
-        )
-      )
-    )
-  );
-}
-
 beforeEach(() => {
-  resetServerFlagCache();
-  // The route fails closed without a client-side id outside development, so
-  // every test runs as a deployed build with the flag on unless it says
-  // otherwise.
-  process.env.NEXT_PUBLIC_LAUNCH_DARKLY_CLIENT_SIDE_ID = LD_CLIENT_ID;
-  launchDarklyServes({ "solana-skip-routes": true });
+  // Every test runs with the flag on unless it says otherwise.
+  setFlagshipBinding(fakeFlagship({ "solana-skip-routes": true }));
 });
 
 afterEach(() => {
   delete process.env.SOLANA_RPC_URL;
-  delete process.env.NEXT_PUBLIC_LAUNCH_DARKLY_CLIENT_SIDE_ID;
+  setFlagshipBinding(undefined);
 });
 
 it("rejects non-POST requests", async () => {
@@ -80,12 +62,8 @@ it("rejects non-POST requests", async () => {
 });
 
 describe("solana-skip-routes flag gate", () => {
-  beforeEach(() => {
-    process.env.NEXT_PUBLIC_LAUNCH_DARKLY_CLIENT_SIDE_ID = LD_CLIENT_ID;
-  });
-
   it("answers 404 and never contacts the RPC while the flag is off", async () => {
-    launchDarklyServes({ "solana-skip-routes": false });
+    setFlagshipBinding(fakeFlagship({ "solana-skip-routes": false }));
     const calls = spyOnPublicRpc();
 
     const result = await solanaRpcHandler(post(allowedRequest));
@@ -95,7 +73,6 @@ describe("solana-skip-routes flag gate", () => {
   });
 
   it("forwards once the flag is on", async () => {
-    launchDarklyServes({ "solana-skip-routes": true });
     spyOnPublicRpc();
 
     const result = await solanaRpcHandler(post(allowedRequest));
@@ -103,77 +80,22 @@ describe("solana-skip-routes flag gate", () => {
     expect(result.status).toBe(200);
   });
 
-  it("reuses the flag read instead of asking LaunchDarkly per request", async () => {
-    let reads = 0;
-    server.use(
-      http.get(LD_EVALX, () => {
-        reads++;
-        return HttpResponse.json({ "solana-skip-routes": { value: true } });
-      })
-    );
-    spyOnPublicRpc();
-
-    await solanaRpcHandler(post(allowedRequest));
-    await solanaRpcHandler(post(allowedRequest));
-
-    expect(reads).toBe(1);
-  });
-
-  it("falls back to the stale value when LaunchDarkly hangs", async () => {
-    // first read: flag on, cached
-    launchDarklyServes({ "solana-skip-routes": true });
-    spyOnPublicRpc();
-    expect((await solanaRpcHandler(post(allowedRequest))).status).toBe(200);
-
-    // the fresh window expires and LaunchDarkly stops answering
-    const now = Date.now();
-    const nowSpy = jest.spyOn(Date, "now").mockReturnValue(now + 61_000);
-    server.use(http.get(LD_EVALX, async () => delay("infinite")));
-    try {
-      const result = await solanaRpcHandler(post(allowedRequest));
-      expect(result.status).toBe(200);
-    } finally {
-      nowSpy.mockRestore();
-    }
-  }, 10_000);
-
-  it("fails closed when LaunchDarkly hangs and nothing is cached", async () => {
-    server.use(http.get(LD_EVALX, async () => delay("infinite")));
+  it.each([
+    ["the flag is missing from the app", fakeFlagship({})],
+    [
+      "Flagship cannot evaluate it",
+      fakeFlagship({ "solana-skip-routes": "GENERAL" }),
+    ],
+    [
+      "the flag is not a boolean",
+      fakeFlagship({ "solana-skip-routes": "TYPE_MISMATCH" }),
+    ],
+    ["the binding throws", fakeFlagship({ "solana-skip-routes": "throw" })],
+    ["the Worker has no binding", undefined],
+  ])("fails closed when %s", async (_case, binding) => {
+    setFlagshipBinding(binding);
     const calls = spyOnPublicRpc();
 
-    const result = await solanaRpcHandler(post(allowedRequest));
-
-    expect(result.status).toBe(404);
-    expect(calls).toHaveLength(0);
-  }, 10_000);
-
-  it("fails closed when LaunchDarkly is unreachable and nothing is cached", async () => {
-    server.use(http.get(LD_EVALX, () => HttpResponse.error()));
-    const calls = spyOnPublicRpc();
-
-    const result = await solanaRpcHandler(post(allowedRequest));
-
-    expect(result.status).toBe(404);
-    expect(calls).toHaveLength(0);
-  });
-
-  it("stays open without a client-side id in local development only", async () => {
-    delete process.env.NEXT_PUBLIC_LAUNCH_DARKLY_CLIENT_SIDE_ID;
-    spyOnPublicRpc();
-    const nodeEnv = process.env.NODE_ENV;
-    try {
-      (process.env as Record<string, string>).NODE_ENV = "development";
-      expect((await solanaRpcHandler(post(allowedRequest))).status).toBe(200);
-    } finally {
-      (process.env as Record<string, string>).NODE_ENV = nodeEnv ?? "test";
-    }
-  });
-
-  it("fails closed without a client-side id in any deployed build", async () => {
-    delete process.env.NEXT_PUBLIC_LAUNCH_DARKLY_CLIENT_SIDE_ID;
-    const calls = spyOnPublicRpc();
-
-    // Jest runs with NODE_ENV=test, which is not development
     const result = await solanaRpcHandler(post(allowedRequest));
 
     expect(result.status).toBe(404);

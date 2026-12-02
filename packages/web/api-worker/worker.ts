@@ -6,6 +6,10 @@
  * cache without a code change. The pages Worker never loads this module.
  */
 import { runInRequestScope } from "../utils/request-scope";
+import {
+  type FlagshipBinding,
+  setFlagshipBinding,
+} from "../utils/server-flags";
 import { handleApiRequest } from "./dispatch";
 import { apiHandlers } from "./handlers";
 import {
@@ -15,15 +19,18 @@ import {
 } from "./upstream-cache";
 
 type WorkerContext = { waitUntil(promise: Promise<unknown>): void };
+type WorkerEnv = { FLAGS?: FlagshipBinding };
 
 installUpstreamCache();
 
 const worker = {
   fetch(
     request: Request,
-    _env: unknown,
+    env: WorkerEnv | undefined,
     ctx: WorkerContext
   ): Promise<Response> {
+    // The same binding object on every request of this isolate; see utils/server-flags.ts.
+    setFlagshipBinding(env?.FLAGS);
     // `caches.default` is the Workers runtime's shared cache for this location.
     // The API edge cache (`withApiEdgeCache`) and the upstream cache both use it;
     // they key on different URLs, so the entries do not collide.

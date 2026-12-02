@@ -34,7 +34,20 @@
     "low": "faible",
     "buttonCreateAndStake": "Créer une position et un enjeu",
     "estimated": "Estimé",
-    "estimatedInfo": "Il s'agit d'une estimation basée sur les prix actuellement sélectionnés. Le TAEG réel peut varier. Si la position sort de la fourchette, l'APR sera de 0 %."
+    "estimatedInfo": "Il s'agit d'une estimation basée sur les prix actuellement sélectionnés. Le TAEG réel peut varier. Si la position sort de la fourchette, l'APR sera de 0 %.",
+    "singleAsset": {
+      "splitBreakdown": "De votre {inputAmount} {inputDenom}, {swapAmount} {inputDenom} ({swapPercent}) seront échangés contre {outDenom} pour correspondre au ratio de position.",
+      "noSwapNeeded": "Votre plage sélectionnée n'a besoin que de {inputDenom}, aucun échange n'est nécessaire.",
+      "valueIn": "Valeur entrante",
+      "valueOut": "Valeur sortante",
+      "totalCost": "Coût total",
+      "totalCostWarning": "Le coût total de ce dépôt est de {totalCost}, incluant l'impact sur le prix et les frais d'échange, ce qui réduit la valeur qui atteint votre position.",
+      "quoteLoading": "Recherche du meilleur échange…",
+      "estimatedTotalReceive": "Total estimé à recevoir",
+      "poolDataUnavailable": "Les données du pool nécessaires au mélange sélectionné sont indisponibles. Ramenez le curseur à sa position initiale pour un retrait standard.",
+      "mixedOwnPoolRoute": "Cette cotation passe en partie par le pool de la position elle-même, un minimum sûr ne peut donc pas être calculé. En attente d'une nouvelle cotation ; un montant ou un mélange différent peut aussi changer la route.",
+      "impactDataUnavailable": "Les données de liquidité du pool nécessaires pour vérifier l'impact sur le prix de ce swap n'ont pas pu être chargées. Veuillez réessayer dans un instant."
+    }
   },
   "addConcentratedLiquidityIntro": {
     "learnMoreTitle": "Qu'est-ce que la liquidité suralimentée ?",
@@ -102,7 +115,9 @@
     "goToPool": "Aller à la piscine #{poolId}",
     "errorFetchingPositions": "Impossible de récupérer les informations de position. Veuillez essayer d'actualiser la page. Si le problème persiste, contactez le support.",
     "noPositions": "Aucune position trouvée",
-    "noPositionsDescription": "Apportez une liquidité concentrée à un pool pour commencer à percevoir des récompenses de spread."
+    "noPositionsDescription": "Apportez une liquidité concentrée à un pool pour commencer à percevoir des récompenses de spread.",
+    "receiveAs": "Recevoir en",
+    "swapBreakdown": "{swapAmount} {inDenom} ({swapPercent}) seront échangés contre {outDenom}."
   },
   "copied": "Copié!",
   "app": {
@@ -541,7 +556,31 @@
     "yourStats": "Le solde de votre piscine",
     "onlyInRangePositions": "Uniquement pour les positions dans la plage",
     "custom": "Coutume",
-    "nextRewardIn": "Prochaine récompense dans"
+    "nextRewardIn": "Prochaine récompense dans",
+    "orderbookPool": {
+      "type": "Carnet d'ordres",
+      "spread": "Écart",
+      "makerFee": "Frais du créateur",
+      "yourOrders": "Vos ordres",
+      "noOrdersDesc": "Passez votre premier ordre limité.",
+      "depthPrice": "Prix",
+      "depthRaw": "Brut",
+      "depthNoAsks": "Aucune vente",
+      "depthNoBids": "Aucun achat",
+      "depthNoOrders": "Aucun ordre ouvert",
+      "depthNoOrdersDesc": "Ce carnet d'ordres est actuellement vide",
+      "depthUnavailable": "Données de profondeur indisponibles",
+      "depthUnavailableDesc": "Impossible de charger la profondeur du carnet d'ordres. Nouvelle tentative...",
+      "depthClLegend": "Incl. pools CL",
+      "depthClLegendTooltip": "Les barres hachurées incluent la liquidité des pools de liquidité concentrée pour cette paire. Il s'agit de liquidité de courbe AMM, pas d'ordres en attente ; les quantités affichées sont uniquement des ordres.",
+      "depthEdgesTooltip": "Afficher la liquidité au-delà des lignes visibles dans une ligne < et une ligne >",
+      "depthClUnavailable": "Profondeur CL indisponible",
+      "depthRowWithCl": "Ordres : {orders} · Pools CL : {cl}",
+      "depthYourOrder": "Votre ordre : {amount}",
+      "retiredQuoteDesc": "{quote} n'est plus proposé comme devise de cotation pour les nouveaux ordres limites. Vous pouvez toujours réclamer et annuler vos ordres sur ce carnet.",
+      "retiredQuoteGoTo": "Trader sur le carnet d'ordres {pair}",
+      "retiredQuoteCreate": "Créer un carnet d'ordres {pair}"
+    }
   },
   "pools": {
     "allPools": {
@@ -805,7 +844,9 @@
     "slippageAutoAdjustedTitle": "Slippage ajusté automatiquement",
     "slippageAutoAdjustedBody": "Le slippage par défaut de cette transaction a été augmenté en raison d'un fort impact sur le prix ou d'une faible liquidité.",
     "routeLiquidityUnknown": "Impossible de vérifier la liquidité de cet itinéraire. Vérifiez le montant « Recevez au moins » avant de confirmer.",
-    "slippageAutoAdjustedHigh": "Le slippage a été augmenté automatiquement en raison du fort impact sur le prix ou de la faible liquidité de cette transaction. Vérifiez le montant « Recevez au moins » avant de confirmer."
+    "routeLiquidityUnknownExactOut": "Impossible de vérifier la liquidité de cet itinéraire. Vérifiez le montant « Payer au maximum » avant de confirmer.",
+    "slippageAutoAdjustedHigh": "Le slippage a été augmenté automatiquement en raison du fort impact sur le prix ou de la faible liquidité de cette transaction. Vérifiez le montant « Recevez au moins » avant de confirmer.",
+    "slippageAutoAdjustedHighExactOut": "Le slippage a été augmenté automatiquement en raison du fort impact sur le prix ou de la faible liquidité de cette transaction. Vérifiez le montant « Payer au maximum » avant de confirmer."
   },
   "walletSelect": {
     "gettingStarted": "Commencer",
@@ -1007,6 +1048,10 @@
     "lossAcknowledgement": "Oui, je comprends que cela pourrait entraîner une perte importante de fonds et je souhaite continuer.",
     "quoteUpdatedTitle": "Cotation mise à jour",
     "quoteUpdatedCaption": "La cotation a changé depuis votre confirmation. Veuillez vérifier les détails mis à jour et confirmer à nouveau.",
+    "noQuotesAvailableTitle": "Aucune cotation disponible",
+    "noQuotesAvailableDescription": "Nous n'avons pas pu obtenir de cotation pour ce montant. Essayez un autre montant ou réessayez plus tard.",
+    "quoteProviderUnavailableTitle": "Cette option n'est pas disponible",
+    "quoteProviderUnavailableDescription": "L'option de transfert que vous avez sélectionnée n'est pas disponible pour ce montant. Essayez un autre montant, choisissez une autre option dans les détails du transfert ou réessayez plus tard.",
     "slippageTooHighTitle": "Le slippage est élevé",
     "slippageTooHighDescription": "Le slippage de ce transfert est élevé. Essayez un montant plus faible ou acceptez le risque de perte pour continuer.",
     "priceImpactTooHighTitle": "L'impact sur le prix est élevé",
@@ -1302,7 +1347,8 @@
         "title": "Aucune commande récente",
         "subtitle": "L’historique de vos commandes commerciales apparaîtra ici.",
         "connectTitle": "Connectez votre portefeuille pour voir l'historique de vos commandes",
-        "connectSubtitle": "Vos ordres limités passés sur Osmosis apparaîtront ici."
+        "connectSubtitle": "Vos ordres limités passés sur Osmosis apparaîtront ici.",
+        "bookTitle": "No orders for this pair"
       },
       "errorState": {
         "title": "Impossible de charger vos ordres",
@@ -1312,11 +1358,11 @@
     },
     "aboveMarket": {
       "title": "Prix limite au-dessus du prix du marché",
-      "description": "Si vous continuez, votre ordre risque d'être exécuté à un prix défavorable."
+      "description": "Ce prix est supérieur au prix actuel du marché. Votre ordre sera placé à ce prix au lieu d'être exécuté au marché, et la personne qui l'exécute reçoit votre prix plus élevé. Un ordre au marché vous donnerait un meilleur prix."
     },
     "belowMarket": {
       "title": "Prix limite en dessous du prix du marché",
-      "description": "Si vous continuez, votre ordre risque d'être exécuté à un prix défavorable."
+      "description": "Ce prix est inférieur au prix actuel du marché. Votre ordre sera placé à ce prix au lieu d'être exécuté au marché, et la personne qui l'exécute ne paie que votre prix plus bas. Un ordre au marché vous donnerait un meilleur prix."
     },
     "enterAnAmountTo": "Entrez un montant à",
     "toSell": "vendre",
@@ -1330,7 +1376,6 @@
     "pay": "Payer",
     "open": "Ouvert",
     "filled": "Exécuté",
-    "claimable": "À réclamer",
     "claimAndClose": "Réclamer et clôturer",
     "close": "Fermer",
     "claim": "Réclamer",
@@ -1342,6 +1387,8 @@
     "minutesAgo": "il y a {minutes} min",
     "buyWith": "Achetez avec {coinA} ou {coinB}",
     "orderHistory": "Historique des ordres",
+    "openOrderbook": "Ouvrir le carnet d'ordres {pair}",
+    "atPrice": "à {price} {symbol}",
     "tradeAnotherAssetOr": "Échangez un autre actif contre {coinA} ou {coinB}",
     "tradeAnotherAsset": "Échangez un autre actif contre {coinDenom}",
     "sellAnAsset": "Vendre un actif",
@@ -1431,7 +1478,10 @@
     "howPayoutsWork": "Comment fonctionnent les paiements ?",
     "payoutNote": "Lorsqu'un ordre est presque entièrement exécuté, le montant exécuté est généralement versé automatiquement sur votre portefeuille, parfois en plusieurs versements. D'ici là, il reste dans l'ordre. L'annulation verse tout montant exécuté qui n'a pas encore été versé et restitue le montant non exécuté. Si un ordre affiche « Réclamer », une partie du montant exécuté n'a pas encore été versée.",
     "buyLimitOrder": "Ordre d'achat à cours limité",
-    "sellLimitOrder": "Ordre de vente à cours limité"
+    "sellLimitOrder": "Ordre de vente à cours limité",
+    "all": "All",
+    "noMatchingOrders": "No orders match this filter",
+    "filterByAsset": "Filter by asset"
   },
   "tradeDetails": {
     "priceImpact": {
@@ -1521,5 +1571,10 @@
       "stepTitle": "Convertir {symbol} en {symbol}.wh",
       "description": "Vous détenez {balance} {symbol} en tant qu actif allié. Wormhole fait le pont avec la variante {symbol}.wh, convertissez d abord puis faites le pont ci-dessous."
     }
+  },
+  "tradeView": {
+    "expand": "Agrandir la vue de trading",
+    "collapse": "Réduire la vue de trading",
+    "orderBook": "Carnet d'ordres"
   }
 }

@@ -10,6 +10,7 @@ import {
   INITIAL_ADD_CL_STATE,
   priceInputToDec,
   reducePriceInput,
+  signedTickRange,
 } from "../add-concentrated-liquidity-state";
 
 const osmo = { coinDenom: "OSMO", coinMinimalDenom: "uosmo", coinDecimals: 6 };
@@ -91,6 +92,21 @@ describe("deriveRangeView", () => {
     expect(below.baseDepositOnly).toBe(false);
   });
 
+  it("sizes the single-sided check for a tick 0 bound moved out by a spacing", () => {
+    // spot 0.999995 sits between the signed lower bound (tick -100, 0.99999) and
+    // the entered price 1: the signed range needs both tokens.
+    const v = deriveRangeView(
+      rangeInputs({
+        pool: pool("0.9999975"),
+        minInput: "1",
+        maxInput: "2",
+      })
+    );
+    expect(v.tickRange[0].isZero()).toBe(true);
+    expect(v.baseDepositOnly).toBe(false);
+    expect(v.quoteDepositOnly).toBe(false);
+  });
+
   it("is not single sided without a pool price", () => {
     const v = deriveRangeView(rangeInputs({ pool: null }));
     expect(v.baseDepositOnly).toBe(false);
@@ -168,6 +184,17 @@ describe("calcTickRange", () => {
   it("pads when both ends round to the same tick", () => {
     const [lo, hi] = calcTickRange([new Dec(1), new Dec(1)], new Int(100));
     expect(hi.sub(lo).equals(new Int(200))).toBe(true);
+  });
+});
+
+describe("signedTickRange", () => {
+  it("moves tick 0 bounds out by one spacing, as the tx builders do", () => {
+    const [lo, hi] = signedTickRange([new Int(0), new Int(6000)], 100);
+    expect(lo.toString()).toBe("-100");
+    expect(hi.toString()).toBe("6000");
+    expect(
+      signedTickRange([new Int(-500), new Int(0)], 100)[1].toString()
+    ).toBe("100");
   });
 });
 

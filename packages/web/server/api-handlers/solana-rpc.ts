@@ -8,7 +8,7 @@
  *
  * Three things keep the route from being a general proxy for our key:
  * - It answers 404 while the `solana-skip-routes` flag is off, read from
- *   LaunchDarkly server-side, so the pathway does not exist until Solana
+ *   Cloudflare Flagship server-side, so the pathway does not exist until Solana
  *   routes are offered (and the flag is a kill switch for it afterwards).
  * - It only accepts same-origin browser requests: browsers always send
  *   `Origin` on a POST fetch, so a missing or foreign origin is refused.
@@ -42,10 +42,6 @@ const ALLOWED_SOLANA_RPC_METHODS = new Set([
 const MAX_BODY_BYTES = 16 * 1024;
 const UPSTREAM_TIMEOUT_MS = 10_000;
 
-/** LaunchDarkly flag that offers Solana routes in the app (`solanaSkipRoutes`
- *  in code). The route is only reachable while it is on. */
-const SOLANA_ROUTES_FLAG = "solana-skip-routes";
-
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), {
     status,
@@ -59,7 +55,7 @@ export async function solanaRpcHandler(req: Request) {
 
   // Hidden, not forbidden: while Solana routes are off the route does not
   // exist, so a probe learns nothing about it.
-  if (!(await isServerFlagEnabled(SOLANA_ROUTES_FLAG))) {
+  if (!(await isServerFlagEnabled("solanaSkipRoutes"))) {
     return json({ error: "Not found" }, 404);
   }
 

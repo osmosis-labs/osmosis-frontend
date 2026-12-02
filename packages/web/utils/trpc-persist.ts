@@ -33,7 +33,9 @@ export const PERSIST_BUSTER = "v8";
 export function shouldPersistQuery(query: Query): boolean {
   if (!defaultShouldDehydrateQuery(query)) return false;
 
-  const [key] = query.queryKey as [string[]];
+  const [key] = query.queryKey as [string[] | string];
+  // `useFeatureFlags` keeps its own validated cache and must refetch on load.
+  if (key === "feature-flags") return false;
   if (Array.isArray(key) && PERSIST_EXCLUDED_KEYS.includes(key.join("."))) {
     return false;
   }

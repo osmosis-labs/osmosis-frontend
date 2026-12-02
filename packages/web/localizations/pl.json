@@ -34,7 +34,20 @@
     "low": "Niski",
     "buttonCreateAndStake": "Utwórz pozycję i stawkę",
     "estimated": "Szacowany",
-    "estimatedInfo": "Jest to szacunek oparty na aktualnie wybranych cenach. Rzeczywista RRSO może się różnić. Jeśli pozycja wyjdzie poza zakres, RRSO wyniesie 0%."
+    "estimatedInfo": "Jest to szacunek oparty na aktualnie wybranych cenach. Rzeczywista RRSO może się różnić. Jeśli pozycja wyjdzie poza zakres, RRSO wyniesie 0%.",
+    "singleAsset": {
+      "splitBreakdown": "Z Twojej kwoty {inputAmount} {inputDenom}, {swapAmount} {inputDenom} ({swapPercent}) zostanie zamienione na {outDenom}, aby dopasować stosunek pozycji.",
+      "noSwapNeeded": "Wybrany zakres wymaga tylko {inputDenom}, zatem swap nie jest konieczny.",
+      "valueIn": "Wartość wejściowa",
+      "valueOut": "Wartość wyjściowa",
+      "totalCost": "Koszt całkowity",
+      "totalCostWarning": "Całkowity koszt tej wpłaty wynosi {totalCost}, wliczając wpływ na cenę i opłaty za wymianę, co zmniejsza wartość trafiającą do Twojej pozycji.",
+      "quoteLoading": "Szukanie najlepszej zamiany…",
+      "estimatedTotalReceive": "Szacowana łączna kwota otrzymana",
+      "poolDataUnavailable": "Dane puli potrzebne dla wybranej proporcji są niedostępne. Przesuń suwak z powrotem do pozycji początkowej, aby wykonać standardową wypłatę.",
+      "mixedOwnPoolRoute": "Ta wycena przechodzi częściowo przez pulę samej pozycji, więc nie można obliczyć bezpiecznego minimum. Oczekiwanie na nową wycenę; inna kwota lub proporcja może również zmienić trasę.",
+      "impactDataUnavailable": "Nie udało się wczytać danych o płynności puli potrzebnych do sprawdzenia wpływu tej wymiany na cenę. Spróbuj ponownie za chwilę."
+    }
   },
   "addConcentratedLiquidityIntro": {
     "learnMoreTitle": "Co to jest doładowana płynność?",
@@ -102,7 +115,9 @@
     "goToPool": "Idź do basenu #{poolId}",
     "errorFetchingPositions": "Nie udało się pobrać szczegółów pozycji. Spróbuj odświeżyć stronę. Jeśli problem będzie się powtarzał, skontaktuj się z pomocą techniczną.",
     "noPositions": "Nie znaleziono stanowisk",
-    "noPositionsDescription": "Zapewnij skoncentrowaną płynność puli, aby zacząć zarabiać na spreadzie."
+    "noPositionsDescription": "Zapewnij skoncentrowaną płynność puli, aby zacząć zarabiać na spreadzie.",
+    "receiveAs": "Otrzymaj jako",
+    "swapBreakdown": "{swapAmount} {inDenom} ({swapPercent}) zostanie zamienione na {outDenom}."
   },
   "copied": "Skopiowano!",
   "app": {
@@ -541,7 +556,31 @@
     "yourStats": "Twoje saldo puli",
     "onlyInRangePositions": "Tylko dla pozycji w zasięgu",
     "custom": "Zwyczaj",
-    "nextRewardIn": "Następna nagroda za"
+    "nextRewardIn": "Następna nagroda za",
+    "orderbookPool": {
+      "type": "Arkusz zleceń",
+      "spread": "Spread",
+      "makerFee": "Opłata makera",
+      "yourOrders": "Twoje zlecenia",
+      "noOrdersDesc": "Złóż swoje pierwsze zlecenie z limitem.",
+      "depthPrice": "Cena",
+      "depthRaw": "Surowe",
+      "depthNoAsks": "Brak ofert sprzedaży",
+      "depthNoBids": "Brak ofert kupna",
+      "depthNoOrders": "Brak otwartych zleceń",
+      "depthNoOrdersDesc": "Ta księga zleceń jest obecnie pusta",
+      "depthUnavailable": "Dane głębokości niedostępne",
+      "depthUnavailableDesc": "Nie można załadować głębokości arkusza zleceń. Ponawiam próbę...",
+      "depthClLegend": "W tym pule CL",
+      "depthClLegendTooltip": "Kreskowane paski obejmują płynność z pul skoncentrowanej płynności dla tej pary. To płynność krzywej AMM, nie oczekujące zlecenia; pokazane ilości to tylko zlecenia.",
+      "depthEdgesTooltip": "Pokaż płynność poza widocznymi wierszami jako jeden wiersz < i jeden >",
+      "depthClUnavailable": "Głębokość CL niedostępna",
+      "depthRowWithCl": "Zlecenia: {orders} · Pule CL: {cl}",
+      "depthYourOrder": "Twoje zlecenie: {amount}",
+      "retiredQuoteDesc": "{quote} nie jest już oferowany jako waluta kwotowania dla nowych zleceń z limitem. Nadal możesz odebrać i anulować swoje zlecenia w tym arkuszu.",
+      "retiredQuoteGoTo": "Handluj w arkuszu zleceń {pair}",
+      "retiredQuoteCreate": "Utwórz arkusz zleceń {pair}"
+    }
   },
   "pools": {
     "allPools": {
@@ -805,7 +844,9 @@
     "slippageAutoAdjustedTitle": "Poślizg dostosowany automatycznie",
     "slippageAutoAdjustedBody": "Domyślny poślizg dla tej transakcji został podniesiony z powodu dużego wpływu na cenę lub niskiej płynności.",
     "routeLiquidityUnknown": "Nie udało się zweryfikować płynności tej trasy. Przed potwierdzeniem sprawdź kwotę „Otrzymaj co najmniej”.",
-    "slippageAutoAdjustedHigh": "Poślizg został automatycznie zwiększony z powodu dużego wpływu na cenę lub niskiej płynności tej transakcji. Przed potwierdzeniem sprawdź kwotę „Otrzymaj co najmniej”."
+    "routeLiquidityUnknownExactOut": "Nie udało się zweryfikować płynności tej trasy. Przed potwierdzeniem sprawdź kwotę „Zapłać maksymalnie”.",
+    "slippageAutoAdjustedHigh": "Poślizg został automatycznie zwiększony z powodu dużego wpływu na cenę lub niskiej płynności tej transakcji. Przed potwierdzeniem sprawdź kwotę „Otrzymaj co najmniej”.",
+    "slippageAutoAdjustedHighExactOut": "Poślizg został automatycznie zwiększony z powodu dużego wpływu na cenę lub niskiej płynności tej transakcji. Przed potwierdzeniem sprawdź kwotę „Zapłać maksymalnie”."
   },
   "walletSelect": {
     "gettingStarted": "Pierwsze kroki",
@@ -1007,6 +1048,10 @@
     "lossAcknowledgement": "Tak, rozumiem, że może to spowodować znaczną utratę środków i chcę kontynuować.",
     "quoteUpdatedTitle": "Wycena zaktualizowana",
     "quoteUpdatedCaption": "Wycena zmieniła się od czasu potwierdzenia. Sprawdź zaktualizowane szczegóły i potwierdź ponownie.",
+    "noQuotesAvailableTitle": "Brak dostępnych wycen",
+    "noQuotesAvailableDescription": "Nie udało się uzyskać wyceny dla tej kwoty. Spróbuj innej kwoty lub sprawdź ponownie później.",
+    "quoteProviderUnavailableTitle": "Ta opcja jest niedostępna",
+    "quoteProviderUnavailableDescription": "Wybrana opcja transferu jest niedostępna dla tej kwoty. Spróbuj innej kwoty, wybierz inną opcję w szczegółach transferu lub sprawdź ponownie później.",
     "slippageTooHighTitle": "Poślizg jest wysoki",
     "slippageTooHighDescription": "Poślizg dla tego transferu jest wysoki. Spróbuj mniejszej kwoty lub zaakceptuj ryzyko straty, aby kontynuować.",
     "priceImpactTooHighTitle": "Wpływ na cenę jest wysoki",
@@ -1302,7 +1347,8 @@
         "title": "Brak ostatnich zamówień",
         "subtitle": "Tutaj pojawi się historia Twoich zleceń handlowych.",
         "connectTitle": "Podłącz swój portfel, aby zobaczyć historię swoich zamówień",
-        "connectSubtitle": "Tutaj pojawią się Twoje wcześniejsze zamówienia z limitem na Osmozie."
+        "connectSubtitle": "Tutaj pojawią się Twoje wcześniejsze zamówienia z limitem na Osmozie.",
+        "bookTitle": "No orders for this pair"
       },
       "errorState": {
         "title": "Nie udało się wczytać Twoich zleceń",
@@ -1312,11 +1358,11 @@
     },
     "aboveMarket": {
       "title": "Cena limitu powyżej ceny rynkowej",
-      "description": "Jeśli będziesz kontynuować, Twoje zlecenie może zostać zrealizowane po niekorzystnej cenie."
+      "description": "Ta cena jest wyższa od bieżącej ceny rynkowej. Twoje zlecenie zostanie złożone po tej cenie zamiast zrealizowane po cenie rynkowej, a ten, kto je zrealizuje, otrzyma Twoją wyższą cenę. Zlecenie rynkowe zapewni lepszą cenę."
     },
     "belowMarket": {
       "title": "Cena limitu poniżej ceny rynkowej",
-      "description": "Jeśli będziesz kontynuować, Twoje zlecenie może zostać zrealizowane po niekorzystnej cenie."
+      "description": "Ta cena jest niższa od bieżącej ceny rynkowej. Twoje zlecenie zostanie złożone po tej cenie zamiast zrealizowane po cenie rynkowej, a ten, kto je zrealizuje, zapłaci tylko Twoją niższą cenę. Zlecenie rynkowe zapewni lepszą cenę."
     },
     "enterAnAmountTo": "Wpisz kwotę do",
     "toSell": "sprzedaży",
@@ -1330,7 +1376,6 @@
     "pay": "Płacisz",
     "open": "Otwarte",
     "filled": "Zrealizowane",
-    "claimable": "Do odebrania",
     "claimAndClose": "Odbierz i zamknij",
     "close": "Zamknij",
     "claim": "Odbierz",
@@ -1342,6 +1387,8 @@
     "minutesAgo": "{minutes} min temu",
     "buyWith": "Kupuj za pomocą {coinA} lub {coinB}",
     "orderHistory": "Historia zleceń",
+    "openOrderbook": "Otwórz arkusz zleceń {pair}",
+    "atPrice": "po {price} {symbol}",
     "tradeAnotherAssetOr": "Zamień inny zasób na {coinA} lub {coinB}",
     "tradeAnotherAsset": "Zamień inny zasób na {coinDenom}",
     "sellAnAsset": "Sprzedaj aktywa",
@@ -1431,7 +1478,10 @@
     "howPayoutsWork": "Jak działają wypłaty?",
     "payoutNote": "Gdy zlecenie zostanie prawie w całości zrealizowane, zrealizowana kwota jest zwykle wypłacana automatycznie na Twój portfel, czasem w kilku wypłatach. Do tego czasu pozostaje w zleceniu. Anulowanie wypłaca zrealizowaną kwotę, która nie została jeszcze wypłacona, i zwraca niezrealizowaną kwotę. Jeśli przy zleceniu widać „Odbierz”, część zrealizowanej kwoty nie została jeszcze wypłacona.",
     "buyLimitOrder": "Zlecenie kupna z limitem",
-    "sellLimitOrder": "Zlecenie sprzedaży z limitem"
+    "sellLimitOrder": "Zlecenie sprzedaży z limitem",
+    "all": "All",
+    "noMatchingOrders": "No orders match this filter",
+    "filterByAsset": "Filter by asset"
   },
   "tradeDetails": {
     "priceImpact": {
@@ -1521,5 +1571,10 @@
       "stepTitle": "Konwertuj {symbol} na {symbol}.wh",
       "description": "Posiadasz {balance} {symbol} jako aktywo stopowe. Wormhole mostkuje wariant {symbol}.wh, więc najpierw skonwertuj, a potem zmostkuj poniżej."
     }
+  },
+  "tradeView": {
+    "expand": "Rozwiń widok handlu",
+    "collapse": "Zwiń widok handlu",
+    "orderBook": "Arkusz zleceń"
   }
 }

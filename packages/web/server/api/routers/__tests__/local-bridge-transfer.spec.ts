@@ -54,7 +54,7 @@ describe("getSupportedAssetsBalances (solana)", () => {
       source: solanaSource(3),
     });
 
-    expect(isServerFlagEnabled).toHaveBeenCalledWith("solana-skip-routes");
+    expect(isServerFlagEnabled).toHaveBeenCalledWith("solanaSkipRoutes");
     expect(global.fetch).not.toHaveBeenCalled();
     expect(balances).toHaveLength(3);
     expect(balances.every((b) => b.amount.toDec().isZero())).toBe(true);

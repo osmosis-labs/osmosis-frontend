@@ -28,6 +28,7 @@ import { EthereumChainInfo, getServerEvmRpcUrls } from "@osmosis-labs/utils";
 import { getAddress } from "viem";
 import { z } from "zod";
 
+import { MAX_BRIDGE_BALANCE_BATCH_SIZE } from "~/components/bridge/bridge-balance-batching";
 import { isServerFlagEnabled } from "~/utils/server-flags";
 
 /**
@@ -115,7 +116,7 @@ const createAssetObject = <T extends string, U extends z.ZodObject<any>>(
             })
           )
         )
-        .max(500),
+        .max(MAX_BRIDGE_BALANCE_BATCH_SIZE),
     })
     .merge(schema);
 };
@@ -222,7 +223,7 @@ export const localBridgeTransferRouter = createTRPCRouter({
         // are off, this keyed-RPC path must not be reachable either, so every
         // balance reads as empty without touching the provider.
         const solanaRoutesEnabled =
-          await isServerFlagEnabled(SOLANA_ROUTES_FLAG);
+          await isServerFlagEnabled("solanaSkipRoutes");
         const solanaAssets = input.source.assets.filter(
           (asset): asset is Extract<typeof asset, { chainType: "solana" }> =>
             asset.chainType === "solana"
@@ -429,8 +430,6 @@ export const localBridgeTransferRouter = createTRPCRouter({
 });
 
 const SERVER_SOLANA_RPC_TIMEOUT_MS = 8_000;
-/** LaunchDarkly kill switch for Solana routes (`solana-skip-routes`). */
-const SOLANA_ROUTES_FLAG = "solana-skip-routes";
 /** Upstream calls in flight per request: a source list can hold hundreds of
  *  mints, and the keyed RPC must not see them all at once. */
 const SOLANA_BALANCE_CONCURRENCY = 6;

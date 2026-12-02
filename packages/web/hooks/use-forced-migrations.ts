@@ -75,7 +75,7 @@ export const useForcedMigrations = () => {
 
   const isWalletConnected =
     !isWalletLoading && isOsmosisWalletConnected && Boolean(address);
-  // `Boolean` keeps the queries disabled until LaunchDarkly initialises.
+  // `Boolean` keeps the queries disabled until the feature flags load.
   const isEnabled = Boolean(forcedMigrations) && isWalletConnected;
 
   const { data: migrationsData, isFetched: isMigrationsFetched } = useQuery({

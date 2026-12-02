@@ -57,6 +57,7 @@ import {
   useWalletSelect,
 } from "~/hooks";
 import { MIN_ORDER_VALUE, usePlaceLimit } from "~/hooks/limit-orders";
+import { useInvalidateOrderbookOrders } from "~/hooks/limit-orders/use-orderbook";
 import { mulPrice } from "~/hooks/queries/assets/use-coin-fiat-value";
 import {
   useAmountWithSlippage,
@@ -72,6 +73,14 @@ interface PlaceLimitToolProps {
   initialBaseDenom?: string;
   initialQuoteDenom?: string;
   onOrderSuccess?: (baseDenom?: string, quoteDenom?: string) => void;
+  alwaysExpandedDetails?: boolean;
+  externalOrderPrice?: string;
+  /** Fixes the pair to the initial base and quote: no token selection. */
+  lockPair?: boolean;
+  /** Limit orders only: ignores a market type in the URL and runs no market quotes. */
+  limitOnly?: boolean;
+  /** Called with the selected base and quote minimal denoms whenever they change. */
+  onPairChange?: (pair: { base: string; quote: string }) => void;
 }
 
 /** Safely converts a raw input string to a Dec value.
@@ -147,8 +156,14 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
     initialBaseDenom = ATOM_BASE_DENOM,
     initialQuoteDenom = USDC_BASE_DENOM,
     onOrderSuccess,
+    alwaysExpandedDetails = false,
+    externalOrderPrice,
+    lockPair = false,
+    limitOnly = false,
+    onPairChange,
   }: PlaceLimitToolProps) => {
     const [quoteType, setQuoteType] = useState<QuoteDirection>("out-given-in");
+    const invalidateOrders = useInvalidateOrderbookOrders();
     const { t } = useTranslation();
     const [reviewOpen, setReviewOpen] = useState<boolean>(false);
     const {
@@ -175,9 +190,14 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
     // claimable and cancellable from order history.
     const limitOrdersDisabled =
       featureFlags._isInitialized && !featureFlags.limitOrders;
-    const type = limitOrdersDisabled ? "market" : queryType;
+    // The kill switch wins over a limit-only widget: it then places nothing.
+    const type = limitOrdersDisabled
+      ? "market"
+      : limitOnly
+        ? "limit"
+        : queryType;
 
-    // The flag can flip while a review is open (LaunchDarkly streams updates),
+    // The flag can flip while a review is open (flags are re-read every minute),
     // which would turn a reviewed limit order into an unreviewed market order.
     // Close the review so the user must review the new order type.
     useEffect(() => {
@@ -191,6 +211,8 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
     );
 
     const [fiatAmount, setFiatAmount] = useState<string>("");
+    /** Set when the user switches between the fiat and token fields. */
+    const userPickedField = useRef(false);
 
     // Highlight state for the amount presets in limit-buy. Unlike market and
     // limit-sell (which drive a `useAmountInput` whose own `fraction` tracks
@@ -202,6 +224,18 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
     );
 
     const setBase = useCallback((base: string) => set({ from: base }), [set]);
+
+    // A locked pair ignores any pair left in the URL by another page.
+    useEffect(() => {
+      if (
+        lockPair &&
+        (from !== initialBaseDenom || quote !== initialQuoteDenom)
+      ) {
+        return deferQueryCorrection(() =>
+          set({ from: initialBaseDenom, quote: initialQuoteDenom })
+        );
+      }
+    }, [lockPair, from, quote, initialBaseDenom, initialQuoteDenom, set]);
 
     useEffect(() => {
       if (from === quote) {
@@ -243,7 +277,60 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
       type,
       maxSlippage: slippageConfig.slippage.toDec(),
       quoteType,
+      limitOnly,
     });
+
+    // The default field (`focused`) depends on `inGivenOut`, which can still be loading
+    // when the tool mounts. Apply it once the flags load, unless the user has already
+    // switched fields or typed an amount (switching then would change its meaning).
+    const flagsReady = featureFlags._isInitialized;
+    const flagDefaultApplied = useRef(flagsReady);
+    const tokenAmountEntered = Boolean(
+      swapState.inAmountInput.inputAmount ||
+      swapState.marketState.inAmountInput.inputAmount
+    );
+    useEffect(() => {
+      if (!flagsReady || flagDefaultApplied.current) return;
+      flagDefaultApplied.current = true;
+      if (userPickedField.current || fiatAmount !== "" || tokenAmountEntered) {
+        return;
+      }
+      setFocused(!featureFlags.inGivenOut && tab === "sell" ? "token" : "fiat");
+    }, [
+      flagsReady,
+      featureFlags.inGivenOut,
+      tab,
+      fiatAmount,
+      tokenAmountEntered,
+    ]);
+
+    // Without in-given-out a market order can only be entered on the input side, and the
+    // field switch is disabled. Move off the output side if the flag turns off while it
+    // is focused, or typing would only ever set the output amount and never quote.
+    const marketOutputFocused =
+      type === "market" &&
+      ((tab === "sell" && focused === "fiat") ||
+        (tab === "buy" && focused === "token"));
+    useEffect(() => {
+      if (featureFlags.inGivenOut === false && marketOutputFocused) {
+        setFocused(tab === "buy" ? "fiat" : "token");
+      }
+    }, [featureFlags.inGivenOut, marketOutputFocused, tab]);
+
+    const selectedBaseDenom = swapState.baseAsset?.coinMinimalDenom;
+    const selectedQuoteDenom = swapState.quoteAsset?.coinMinimalDenom;
+    useEffect(() => {
+      if (selectedBaseDenom && selectedQuoteDenom) {
+        onPairChange?.({ base: selectedBaseDenom, quote: selectedQuoteDenom });
+      }
+      // Report only when the pair changes, not when the callback identity does.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedBaseDenom, selectedQuoteDenom]);
+
+    useEffect(() => {
+      if (externalOrderPrice) swapState.priceState.setPrice(externalOrderPrice);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [externalOrderPrice]);
 
     const resetSlippage = useCallback(() => {
       const defaultSlippage =
@@ -948,6 +1035,7 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
                 data-testid={`trade-input-${type}`}
               />
               <AssetFieldsetTokenSelector
+                locked={lockPair}
                 onSelect={setBase}
                 selectableAssets={selectableBaseAssets}
                 orderDirection={orderDirection}
@@ -971,6 +1059,7 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
                 type="button"
                 className="inline-flex min-h-[2rem] flex-1 items-center gap-2 text-start disabled:pointer-events-none disabled:cursor-default"
                 onClick={() => {
+                  userPickedField.current = true;
                   setFocused((p) => (p === "fiat" ? "token" : "fiat"));
                   if (inputRef.current) {
                     inputRef.current.focus();
@@ -1023,6 +1112,7 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
               <PriceSelector
                 initialBaseDenom={initialBaseDenom}
                 initialQuoteDenom={initialQuoteDenom}
+                locked={lockPair}
               />
             </AssetFieldsetFooter>
           </AssetFieldset>
@@ -1087,6 +1177,7 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
             makerFee={swapState.makerFee}
             treatAsStable={tab === "buy" ? "in" : "out"}
             tab={tab as "buy" | "sell"}
+            alwaysExpanded={alwaysExpandedDetails}
             priceOverride={
               type === "limit" && swapState.priceState.spotPrice
                 ? new PricePretty(
@@ -1107,6 +1198,8 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
             setAmountSafe("fiat", "");
             setReviewOpen(false);
             setIsSendingTx(false);
+            // Show the new order in any Your Orders list without waiting for a poll.
+            invalidateOrders();
             onOrderSuccess?.(
               swapState.baseAsset?.coinMinimalDenom,
               swapState.quoteAsset?.coinMinimalDenom

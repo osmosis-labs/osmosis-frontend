@@ -1,3 +1,5 @@
+import { dehydrate, QueryClient } from "@tanstack/react-query";
+import { getQueryKey } from "@trpc/react-query";
 import {
   GetStaticPathsResult,
   GetStaticPropsContext,
@@ -38,8 +40,9 @@ import {
 } from "~/hooks";
 import { useAssetInfo } from "~/hooks/use-asset-info";
 import { AssetInfoViewProvider } from "~/hooks/use-asset-info-view";
+import { Breakpoint, useWindowSize } from "~/hooks/window/use-window-size";
 import { PreviousTrade, SwapPreviousTradeKey } from "~/pages";
-import { createTrpcHelpers } from "~/utils/helpers";
+import { api } from "~/utils/trpc";
 
 type AssetInfoPageStaticProps = InferGetStaticPropsType<typeof getStaticProps>;
 
@@ -106,6 +109,13 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
   );
   const [ref] = useQueryState("ref");
 
+  // The page lays the trade tool out in one of two places by width. Only the
+  // visible one is mounted, so the hidden copy doesn't poll depth and orders
+  // too. Nothing is mounted until the width is known.
+  const { width, isMobile: isBelowXl } = useWindowSize(Breakpoint.xl);
+  const showNarrowTradeTool = width > 0 && isBelowXl;
+  const showWideTradeTool = width > 0 && !isBelowXl;
+
   useNavBar({
     title: (
       <LinkButton
@@ -153,6 +163,8 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
 
   const tradeToolProps = {
     swapToolProps,
+    // The orders card links to the order history itself.
+    showOrderHistoryLink: false,
     setPreviousTrade,
     previousTrade: {
       baseDenom: asset.coinMinimalDenom,
@@ -192,11 +204,33 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
         />
         <div className="grid grid-cols-tokenpage gap-11 xl:flex xl:flex-col sm:gap-10">
           <div className="flex flex-col gap-12 sm:gap-10">
-            <div className="flex flex-col gap-5">
-              <AssetNavigation />
-              <AssetPriceChart />
+            {/* Chart, then (at 1280px and below) the trading cards, at the
+                cards' spacing. */}
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-5">
+                <AssetNavigation />
+                <AssetPriceChart />
+              </div>
+              {/* At 1280px and below the page is one column: the widget with its
+                  book beside it under the chart, then the balance with the
+                  user's orders beside it, spaced as one group. */}
+              <div className="hidden flex-col gap-4 xl:flex">
+                {showNarrowTradeTool && (
+                  <TradeTool {...tradeToolProps} bookLayout="beside" />
+                )}
+                {/* Balance under the widget and orders under the book, at
+                    their widths. The balance sets the row's height; the orders
+                    fill it and scroll, until the two stack below 1024px. */}
+                <div className="flex gap-4 lg:flex-col">
+                  <AssetBalance className="w-[420px] shrink-0 lg:w-full" />
+                  <div className="relative min-w-0 flex-1 lg:w-full">
+                    <div className="absolute inset-0 lg:static">
+                      {showNarrowTradeTool && <AssetOrderHistory />}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-            <AssetBalance className="hidden xl:block" />
             {asset.tooltipMessage && (
               <div className="flex items-start gap-3 rounded-2xl border border-osmoverse-700 bg-osmoverse-825 p-4">
                 <Icon
@@ -209,19 +243,14 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
                 />
               </div>
             )}
-            <AssetDetails />
-            <AssetStats className="hidden xl:flex" />
+            <div className="flex flex-col gap-4">
+              <AssetDetails />
+              <AssetStats className="hidden xl:flex" />
+            </div>
             <AssetPools
               coinMinimalDenom={asset.coinMinimalDenom}
               coinDenom={asset.coinDenom}
             />
-            <div className="w-full xl:flex xl:gap-4 1.5lg:flex-col">
-              <div className="hidden w-[26.875rem] shrink-0 xl:order-1 xl:block 1.5lg:order-none 1.5lg:w-full">
-                <TradeTool {...tradeToolProps}>
-                  <AssetOrderHistory />
-                </TradeTool>
-              </div>
-            </div>
             {!asset.areTransfersDisabled && asset.contract ? (
               <AlloyedAssetsSection
                 className="hidden xl:block"
@@ -235,11 +264,14 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
 
           <div className="flex flex-col gap-11 sm:gap-10">
             <div className="xl:hidden">
-              <TradeTool {...tradeToolProps}>
-                <AssetOrderHistory />
-              </TradeTool>
+              {/* The balance sits in the widget's stack, at its spacing. */}
+              {showWideTradeTool && (
+                <TradeTool {...tradeToolProps} bookLayout="below">
+                  <AssetOrderHistory />
+                  <AssetBalance />
+                </TradeTool>
+              )}
             </div>
-            <AssetBalance className="xl:hidden" />
             <AssetStats className="xl:hidden" />
             {!asset.areTransfersDisabled && asset.contract ? (
               <AlloyedAssetsSection
@@ -298,38 +330,39 @@ export const getStaticProps = async ({ params }: GetStaticPropsContext) => {
   const denom = params?.denom as string[];
   const tokenDenom = denom.join("/");
 
-  // Reject unknown denoms with 404 before invoking tRPC. Returning
+  // Reject unknown denoms with 404 before hydrating query state. Returning
   // `{ notFound: true }` passes `data: null` to OpenNext's cache adapter,
   // which deletes rather than writes to R2, preventing unbounded cache growth.
-  const [{ getAsset }, { AssetLists }] = await Promise.all([
+  const [{ getAsset, superjson }, { AssetLists }] = await Promise.all([
     import("@osmosis-labs/server"),
     import("~/config/generated/asset-lists"),
   ]);
+  let asset: ReturnType<typeof getAsset>;
   try {
-    getAsset({ assetLists: AssetLists, anyDenom: tokenDenom });
+    asset = getAsset({ assetLists: AssetLists, anyDenom: tokenDenom });
   } catch {
     return {
       notFound: true as const,
     };
   }
 
-  const trpcHelpers = createTrpcHelpers();
-
-  try {
-    /**
-     * Lookup for the current token
-     */
-
-    await trpcHelpers.edge.assets.getUserAsset.fetch({
-      findMinDenomOrSymbol: tokenDenom,
-    });
-  } catch (e) {
-    console.error(e);
-  }
+  // Seed the exact `edge.assets.getUserAsset` cache entry that `useAssetInfo`
+  // reads on mount. Without a `userOsmoAddress`, the tRPC procedure just
+  // returns `getAsset(...)`, so seeding directly avoids bundling `appRouter`
+  // and its server routers into the frontend Worker.
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(
+    getQueryKey(
+      api.edge.assets.getUserAsset,
+      { findMinDenomOrSymbol: tokenDenom },
+      "query"
+    ),
+    asset
+  );
 
   return {
     props: {
-      trpcState: trpcHelpers.dehydrate(),
+      trpcState: superjson.serialize(dehydrate(queryClient)),
     },
     // Next.js will attempt to re-generate the page:
     // - When a request comes in

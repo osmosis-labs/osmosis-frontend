@@ -34,7 +34,20 @@
     "low": "scăzut",
     "buttonCreateAndStake": "Creați poziție și miză",
     "estimated": "Estimată",
-    "estimatedInfo": "Aceasta este o estimare bazată pe prețurile curente selectate. DAE reală poate varia. Dacă poziția iese din interval, APR va fi de 0%."
+    "estimatedInfo": "Aceasta este o estimare bazată pe prețurile curente selectate. DAE reală poate varia. Dacă poziția iese din interval, APR va fi de 0%.",
+    "singleAsset": {
+      "splitBreakdown": "Din {inputAmount} {inputDenom}, {swapAmount} {inputDenom} ({swapPercent}) vor fi schimbați în {outDenom} pentru a se potrivi cu raportul poziției.",
+      "noSwapNeeded": "Gama selectată necesită doar {inputDenom}, deci nu este necesară vreo schimbare.",
+      "valueIn": "Valoare intrare",
+      "valueOut": "Valoare ieșire",
+      "totalCost": "Cost total",
+      "totalCostWarning": "Costul total al acestui depozit este {totalCost}, incluzând impactul asupra prețului și comisioanele de schimb, ceea ce reduce valoarea care ajunge în poziția ta.",
+      "quoteLoading": "Se caută cea mai bună schimbare…",
+      "estimatedTotalReceive": "Total estimat de primit",
+      "poolDataUnavailable": "Datele pool-ului necesare pentru mixul selectat nu sunt disponibile. Mută glisorul înapoi la poziția inițială pentru o retragere standard.",
+      "mixedOwnPoolRoute": "Această cotație trece parțial prin pool-ul propriu al poziției, deci nu se poate calcula un minim sigur. Se așteaptă o cotație nouă; o sumă sau un mix diferit poate schimba de asemenea ruta.",
+      "impactDataUnavailable": "Datele de lichiditate ale pool-ului necesare pentru verificarea impactului asupra prețului acestui swap nu au putut fi încărcate. Încearcă din nou în curând."
+    }
   },
   "addConcentratedLiquidityIntro": {
     "learnMoreTitle": "Ce este lichiditatea supraalimentată?",
@@ -102,7 +115,9 @@
     "goToPool": "Mergi la piscina #{poolId}",
     "errorFetchingPositions": "Nu s-au putut prelua detaliile despre poziție. Vă rugăm să încercați să reîmprospătați pagina. Dacă problema persistă, contactați asistența.",
     "noPositions": "Nu s-au găsit poziții",
-    "noPositionsDescription": "Furnizați lichiditate concentrată unui grup pentru a începe să câștigați recompense de tip spread."
+    "noPositionsDescription": "Furnizați lichiditate concentrată unui grup pentru a începe să câștigați recompense de tip spread.",
+    "receiveAs": "Primești ca",
+    "swapBreakdown": "{swapAmount} {inDenom} ({swapPercent}) vor fi schimbați în {outDenom}."
   },
   "copied": "Copiat!",
   "app": {
@@ -541,7 +556,31 @@
     "yourStats": "Statisticile tale",
     "onlyInRangePositions": "Doar pentru pozițiile din rază",
     "custom": "Personalizat",
-    "nextRewardIn": "Următoarea recompensă în"
+    "nextRewardIn": "Următoarea recompensă în",
+    "orderbookPool": {
+      "type": "Registru de ordine",
+      "spread": "Diferență",
+      "makerFee": "Comision maker",
+      "yourOrders": "Ordinele tale",
+      "noOrdersDesc": "Plasează primul tău ordin limitat.",
+      "depthPrice": "Preț",
+      "depthRaw": "Brut",
+      "depthNoAsks": "Fără vânzări",
+      "depthNoBids": "Fără cumpărări",
+      "depthNoOrders": "Fără ordine deschise",
+      "depthNoOrdersDesc": "Acest registru de ordine este în prezent gol",
+      "depthUnavailable": "Date de profunzime indisponibile",
+      "depthUnavailableDesc": "Imposibil de încărcat adâncimea registrului de ordine. Se reîncearcă...",
+      "depthClLegend": "Incl. pool-uri CL",
+      "depthClLegendTooltip": "Barele hașurate includ lichiditate din pool-urile de lichiditate concentrată pentru această pereche. Este lichiditate de curbă AMM, nu ordine în așteptare; cantitățile afișate sunt doar ordine.",
+      "depthEdgesTooltip": "Afișează lichiditatea dincolo de rândurile afișate într-un rând < și unul >",
+      "depthClUnavailable": "Adâncime CL indisponibilă",
+      "depthRowWithCl": "Ordine: {orders} · Pool-uri CL: {cl}",
+      "depthYourOrder": "Ordinul tău: {amount}",
+      "retiredQuoteDesc": "{quote} nu mai este oferit ca monedă de cotare pentru ordinele limită noi. Poți în continuare să revendici și să anulezi ordinele din acest registru.",
+      "retiredQuoteGoTo": "Tranzacționează în registrul de ordine {pair}",
+      "retiredQuoteCreate": "Creează un registru de ordine {pair}"
+    }
   },
   "pools": {
     "allPools": {
@@ -805,7 +844,9 @@
     "slippageAutoAdjustedTitle": "Slippage ajustat automat",
     "slippageAutoAdjustedBody": "Slippage-ul implicit al acestei tranzacții a fost mărit din cauza impactului mare asupra prețului sau a lichidității scăzute.",
     "routeLiquidityUnknown": "Lichiditatea acestei rute nu a putut fi verificată. Verifică suma „Primește cel puțin” înainte de a confirma.",
-    "slippageAutoAdjustedHigh": "Slippage-ul a fost mărit automat din cauza impactului mare asupra prețului sau a lichidității scăzute a acestei tranzacții. Verifică suma „Primește cel puțin” înainte de a confirma."
+    "routeLiquidityUnknownExactOut": "Lichiditatea acestei rute nu a putut fi verificată. Verifică suma „Plătește cel mult” înainte de a confirma.",
+    "slippageAutoAdjustedHigh": "Slippage-ul a fost mărit automat din cauza impactului mare asupra prețului sau a lichidității scăzute a acestei tranzacții. Verifică suma „Primește cel puțin” înainte de a confirma.",
+    "slippageAutoAdjustedHighExactOut": "Slippage-ul a fost mărit automat din cauza impactului mare asupra prețului sau a lichidității scăzute a acestei tranzacții. Verifică suma „Plătește cel mult” înainte de a confirma."
   },
   "walletSelect": {
     "gettingStarted": "Noțiuni de bază",
@@ -1007,6 +1048,10 @@
     "lossAcknowledgement": "Da, înțeleg că acest lucru ar putea cauza pierderi mari de fonduri și doresc să continui.",
     "quoteUpdatedTitle": "Cotație actualizată",
     "quoteUpdatedCaption": "Cotația s-a schimbat de la confirmarea dvs. Verificați detaliile actualizate și confirmați din nou.",
+    "noQuotesAvailableTitle": "Nicio cotație disponibilă",
+    "noQuotesAvailableDescription": "Nu am putut obține o cotație pentru această sumă. Încercați o altă sumă sau reveniți mai târziu.",
+    "quoteProviderUnavailableTitle": "Această opțiune nu este disponibilă",
+    "quoteProviderUnavailableDescription": "Opțiunea de transfer pe care ați selectat-o nu este disponibilă pentru această sumă. Încercați o altă sumă, alegeți o altă opțiune în detaliile transferului sau reveniți mai târziu.",
     "slippageTooHighTitle": "Slippage-ul este mare",
     "slippageTooHighDescription": "Slippage-ul pentru acest transfer este mare. Încercați o sumă mai mică sau acceptați riscul de pierdere pentru a continua.",
     "priceImpactTooHighTitle": "Impactul asupra prețului este mare",
@@ -1302,7 +1347,8 @@
         "title": "Fără comenzi recente",
         "subtitle": "Istoricul comenzilor dvs. comerciale va apărea aici.",
         "connectTitle": "Conectați-vă portofelul pentru a vedea istoricul comenzilor",
-        "connectSubtitle": "Comenzile dumneavoastră limită anterioare pentru Osmosis vor apărea aici."
+        "connectSubtitle": "Comenzile dumneavoastră limită anterioare pentru Osmosis vor apărea aici.",
+        "bookTitle": "No orders for this pair"
       },
       "errorState": {
         "title": "Ordinele tale nu au putut fi încărcate",
@@ -1312,11 +1358,11 @@
     },
     "aboveMarket": {
       "title": "Preț limită peste prețul pieței",
-      "description": "Dacă continuați, ordinul dumneavoastră ar putea fi executat la un preț nefavorabil."
+      "description": "Acest preț este peste prețul actual al pieței. Ordinul dumneavoastră va fi plasat la acest preț, în loc să fie executat la piață, iar cine îl execută primește prețul dumneavoastră mai mare. Un ordin la piață v-ar oferi un preț mai bun."
     },
     "belowMarket": {
       "title": "Preț limită sub prețul pieței",
-      "description": "Dacă continuați, ordinul dumneavoastră ar putea fi executat la un preț nefavorabil."
+      "description": "Acest preț este sub prețul actual al pieței. Ordinul dumneavoastră va fi plasat la acest preț, în loc să fie executat la piață, iar cine îl execută plătește doar prețul dumneavoastră mai mic. Un ordin la piață v-ar oferi un preț mai bun."
     },
     "enterAnAmountTo": "Introduceți suma de",
     "toSell": "vândut",
@@ -1330,7 +1376,6 @@
     "pay": "Plătiți",
     "open": "Deschis",
     "filled": "Executat",
-    "claimable": "De revendicat",
     "claimAndClose": "Revendicați și închideți",
     "close": "Închideți",
     "claim": "Revendicați",
@@ -1342,6 +1387,8 @@
     "minutesAgo": "acum {minutes} min",
     "buyWith": "Cumpărați cu {coinA} sau {coinB}",
     "orderHistory": "Istoric ordine",
+    "openOrderbook": "Deschide registrul de ordine {pair}",
+    "atPrice": "la {price} {symbol}",
     "tradeAnotherAssetOr": "Schimbă alt activ pentru {coinA} sau {coinB}",
     "tradeAnotherAsset": "Schimbă alt activ pentru {coinDenom}",
     "sellAnAsset": "Vinde un activ",
@@ -1431,7 +1478,10 @@
     "howPayoutsWork": "Cum funcționează plățile?",
     "payoutNote": "Când un ordin este aproape complet executat, suma executată este de obicei plătită automat în portofelul dumneavoastră, uneori în mai multe plăți. Până atunci, rămâne în ordin. Anularea plătește suma executată care nu a fost încă plătită și returnează suma neexecutată. Dacă un ordin afișează „Revendicați”, o parte din suma executată nu a fost încă plătită.",
     "buyLimitOrder": "Ordin limită de cumpărare",
-    "sellLimitOrder": "Ordin limită de vânzare"
+    "sellLimitOrder": "Ordin limită de vânzare",
+    "all": "All",
+    "noMatchingOrders": "No orders match this filter",
+    "filterByAsset": "Filter by asset"
   },
   "tradeDetails": {
     "priceImpact": {
@@ -1521,5 +1571,10 @@
       "stepTitle": "Convertește {symbol} în {symbol}.wh",
       "description": "Deții {balance} {symbol} ca activ aliat. Wormhole face puntea variantei {symbol}.wh, așa că convertește mai întâi, apoi fă puntea mai jos."
     }
+  },
+  "tradeView": {
+    "expand": "Extinde vizualizarea de tranzacționare",
+    "collapse": "Restrânge vizualizarea de tranzacționare",
+    "orderBook": "Registru de ordine"
   }
 }

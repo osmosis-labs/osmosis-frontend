@@ -12,9 +12,11 @@ an entry for every ID. There are no Next API wrappers.
 | -------- | ----------------------------- | --------------------------------- |
 | `stage`  | `osmosis-frontend-stage`      | `osmosis-frontend-api-stage`      |
 | `master` | `osmosis-frontend-production` | `osmosis-frontend-api-production` |
+| `stage`  | `osmosis-frontend-testnet`    | `osmosis-frontend-api-testnet`    |
 
 `.github/workflows/cf-deploy.yml` deploys both Workers on pushes to those branches,
-API first. PR Previews use the deployed stage API Worker, so a PR's API changes
+API first. The testnet pair (`--env testnet`, testnet.osmosis.zone) is a second
+build of `stage` with the `cloudflare-testnet` GitHub environment's chain settings. PR Previews use the deployed stage API Worker, so a PR's API changes
 are not included in its Preview. Validate those locally before merging.
 
 ## Environment
@@ -42,6 +44,46 @@ does not select this config and would write the pages Worker instead. Add
 - `EVM_RPC_URL_<chainId>` for chains `1`, `10`, `56`, `137`, `250`, `314`, `1284`,
   `8453`, `42161`, `43114`, and `81457` (comma-separated URLs; omit a chain to use
   its public endpoint only)
+
+## Feature flags
+
+Flags live in [Cloudflare Flagship](https://developers.cloudflare.com/flagship/), one
+app per environment, bound to this Worker as `FLAGS` (`flagship` in `wrangler.jsonc`).
+Evaluation happens inside the Worker from configuration Flagship propagates, so a read
+makes no network call. A change reaches every location within about 30 seconds, and
+open tabs read `/api/flags` every 60 seconds (`hooks/use-feature-flags.ts`), so an open
+tab can keep the old value for up to about 90 seconds.
+
+- Keys and the browser's fallback values are in `config/feature-flags.ts`. API handlers
+  read `evm-rpc-proxy` and `solana-skip-routes` through `isServerFlagEnabled`;
+  `evm-rpc-proxy` is never sent to the browser.
+- A flag that fails to evaluate reads as off. If the binding is missing or every flag
+  fails, `/api/flags` answers 503 and the browser keeps its last flags (or the
+  fallbacks). API handlers read a failed flag as off.
+- Each flag is a boolean with variations `on` (true) and `off` (false), default `off`,
+  and one catch-all rule serving `on`. Enabling the flag turns it on; disabling it
+  serves `off`. A missing flag also reads as off.
+- Adding a flag: a browser flag goes in `AvailableFlags` and `CLIENT_FLAG_KEYS`; a
+  server-only flag goes in `SERVER_FLAG_KEYS` alone (adding it to `AvailableFlags`
+  fails the typecheck). Then create it in every app:
+
+  ```bash
+  yarn wrangler flagship flags create <APP_ID> <key> --rule "serve=on" --disabled
+  yarn wrangler flagship flags enable <APP_ID> <key>   # when it should be on
+  ```
+
+- Apps (account Osmosis Labs, dashboard Compute > Flagship):
+
+  | Environment | App                           | ID                                     |
+  | ----------- | ----------------------------- | -------------------------------------- |
+  | stage       | `osmosis-frontend-stage`      | `0ecef60f-31bb-4fa6-8646-9ab7131e1cae` |
+  | production  | `osmosis-frontend-production` | `00108b48-c3de-4d8a-8888-b89ca3d6cb7f` |
+  | testnet     | `osmosis-frontend-testnet`    | `961a3163-9588-41a5-8361-3d6ca70aa29e` |
+
+- Local development evaluates against an empty local store, so client flags take their
+  fallback values and server-only flags are off. To use the staging values, run
+  `yarn wrangler flagship flags pull 0ecef60f-31bb-4fa6-8646-9ab7131e1cae` once from
+  `packages/web` (needs `wrangler login`).
 
 ## Request scope
 

@@ -14,21 +14,23 @@ export type Token = {
   amount: Int;
 };
 
-export type QuotePool = {
+type QuotePool = {
   id: string;
   swapFee?: Dec;
+  /** Per-pool taker fee from SQS, taken from the input before the pool's swap. Absent when SQS did not report it. */
+  takerFee?: Dec;
   type?: SidecarQuotePoolType;
   codeId?: string;
 };
 
-export type RouteWithInAmount = {
+type RouteWithInAmount = {
   pools: QuotePool[];
   tokenOutDenoms: string[];
   tokenInDenom: string;
   initialAmount: Int;
 };
 
-export type RouteWithOutAmount = {
+type RouteWithOutAmount = {
   pools: QuotePool[];
   tokenInDenoms: string[];
   tokenOutDenom: string;
@@ -57,6 +59,8 @@ export type SplitTokenOutQuote = {
   tokenInFeeAmount?: Int;
   swapFee?: Dec;
   priceImpactTokenOut?: Dec;
+  liquidityCap?: string;
+  liquidityCapOverflow?: boolean;
   /** True when SQS could not compute the impact, so `priceImpactTokenOut` is undefined. */
   priceImpactUnknown?: boolean;
   tokens?: {

@@ -34,7 +34,20 @@
     "low": "低い",
     "buttonCreateAndStake": "ポジションとステークの作成",
     "estimated": "推定",
-    "estimatedInfo": "これは現在選択されている価格に基づいた見積もりです。実際の年利は異なる場合があります。ポジションが範囲外になると、APR は 0% になります。"
+    "estimatedInfo": "これは現在選択されている価格に基づいた見積もりです。実際の年利は異なる場合があります。ポジションが範囲外になると、APR は 0% になります。",
+    "singleAsset": {
+      "splitBreakdown": "ご入金いただいた{inputAmount} {inputDenom}のうち、{swapAmount} {inputDenom}({swapPercent})をポジションレシオに合わせて{outDenom}にスワップします。",
+      "noSwapNeeded": "選択した範囲には{inputDenom}のみが必要なため、スワップは不要です。",
+      "valueIn": "入金額",
+      "valueOut": "出金額",
+      "totalCost": "総コスト",
+      "totalCostWarning": "この入金の合計コストは{totalCost}で、価格インパクトとスワップ手数料が含まれ、ポジションに届く価値が減少します。",
+      "quoteLoading": "最適なスワップを検索中…",
+      "estimatedTotalReceive": "受取合計の見積もり",
+      "poolDataUnavailable": "選択した比率に必要なプールデータを取得できません。標準の引き出しを行うには、スライダーを開始位置に戻してください。",
+      "mixedOwnPoolRoute": "この見積もりはポジション自身のプールを部分的に経由するため、安全な最小値を計算できません。新しい見積もりを待っています。金額や比率を変えるとルートが変わることもあります。",
+      "impactDataUnavailable": "このスワップの価格インパクトを確認するためのプール流動性データを読み込めませんでした。しばらくしてから再度お試しください。"
+    }
   },
   "addConcentratedLiquidityIntro": {
     "learnMoreTitle": "流動性のスーパーチャージとは何ですか?",
@@ -102,7 +115,9 @@
     "goToPool": "プール #{poolId}に移動します",
     "errorFetchingPositions": "ポジションの詳細を取得できませんでした。ページを更新してください。問題が解決しない場合は、サポートにお問い合わせください。",
     "noPositions": "求人情報は見つかりませんでした。",
-    "noPositionsDescription": "プールに集中的な流動性を提供することで、スプレッド報酬を獲得し始めることができます。"
+    "noPositionsDescription": "プールに集中的な流動性を提供することで、スプレッド報酬を獲得し始めることができます。",
+    "receiveAs": "受け取り通貨",
+    "swapBreakdown": "{swapAmount} {inDenom}({swapPercent})が{outDenom}にスワップされます。"
   },
   "copied": "コピーしました！",
   "app": {
@@ -541,7 +556,31 @@
     "yourStats": "プール残高",
     "onlyInRangePositions": "範囲内の位置のみ",
     "custom": "カスタム",
-    "nextRewardIn": "次の報酬まで"
+    "nextRewardIn": "次の報酬まで",
+    "orderbookPool": {
+      "type": "オーダーブック",
+      "spread": "スプレッド",
+      "makerFee": "メイカー手数料",
+      "yourOrders": "あなたの注文",
+      "noOrdersDesc": "最初の指値注文を入れましょう。",
+      "depthPrice": "価格",
+      "depthRaw": "未集計",
+      "depthNoAsks": "売り注文なし",
+      "depthNoBids": "買い注文なし",
+      "depthNoOrders": "未約定注文なし",
+      "depthNoOrdersDesc": "この板は現在空です",
+      "depthUnavailable": "板情報データを取得できません",
+      "depthUnavailableDesc": "板情報の読み込みに失敗しました。再試行中...",
+      "depthClLegend": "CLプール含む",
+      "depthClLegendTooltip": "斜線のバーには、このペアの集中流動性プールの流動性が含まれます。これはAMMカーブの流動性であり、指値注文ではありません。表示数量は注文のみです。",
+      "depthEdgesTooltip": "表示行より外側の流動性を < と > の1行ずつにまとめて表示",
+      "depthClUnavailable": "CLの厚みを取得できません",
+      "depthRowWithCl": "注文: {orders} · CLプール: {cl}",
+      "depthYourOrder": "あなたの注文: {amount}",
+      "retiredQuoteDesc": "{quote} は新しい指値注文の決済通貨として提供されなくなりました。このオーダーブック上の注文は引き続き請求・キャンセルできます。",
+      "retiredQuoteGoTo": "{pair} オーダーブックで取引",
+      "retiredQuoteCreate": "{pair} オーダーブックを作成"
+    }
   },
   "pools": {
     "allPools": {
@@ -805,7 +844,9 @@
     "slippageAutoAdjustedTitle": "スリッページが自動調整されました",
     "slippageAutoAdjustedBody": "価格への影響が大きい、または流動性が低いため、この取引のデフォルトのスリッページが引き上げられました。",
     "routeLiquidityUnknown": "このルートの流動性を確認できませんでした。確定する前に「少なくとも受け取る」の金額をご確認ください。",
-    "slippageAutoAdjustedHigh": "この取引の価格影響が大きい、または流動性が低いため、スリッページが自動的に引き上げられました。確定する前に「少なくとも受け取る」の金額をご確認ください。"
+    "routeLiquidityUnknownExactOut": "このルートの流動性を確認できませんでした。確定する前に「最大で支払う」の金額をご確認ください。",
+    "slippageAutoAdjustedHigh": "この取引の価格影響が大きい、または流動性が低いため、スリッページが自動的に引き上げられました。確定する前に「少なくとも受け取る」の金額をご確認ください。",
+    "slippageAutoAdjustedHighExactOut": "この取引の価格影響が大きい、または流動性が低いため、スリッページが自動的に引き上げられました。確定する前に「最大で支払う」の金額をご確認ください。"
   },
   "walletSelect": {
     "gettingStarted": "はじめる",
@@ -1007,6 +1048,10 @@
     "lossAcknowledgement": "はい、これにより資金が大きく失われる可能性があることを理解した上で続行します。",
     "quoteUpdatedTitle": "見積もりが更新されました",
     "quoteUpdatedCaption": "確認後に見積もりが変更されました。更新された内容を確認のうえ、もう一度確定してください。",
+    "noQuotesAvailableTitle": "利用可能な見積もりがありません",
+    "noQuotesAvailableDescription": "この金額の見積もりを取得できませんでした。別の金額を試すか、しばらくしてからもう一度ご確認ください。",
+    "quoteProviderUnavailableTitle": "このオプションは利用できません",
+    "quoteProviderUnavailableDescription": "選択した送金オプションはこの金額では利用できません。別の金額を試すか、送金詳細で別のオプションを選択するか、しばらくしてからもう一度ご確認ください。",
     "slippageTooHighTitle": "スリッページが高くなっています",
     "slippageTooHighDescription": "この送金のスリッページが高くなっています。金額を減らすか、損失のリスクを受け入れて続行してください。",
     "priceImpactTooHighTitle": "価格への影響が大きくなっています",
@@ -1302,7 +1347,8 @@
         "title": "最近の注文はありません",
         "subtitle": "取引注文履歴がここに表示されます。",
         "connectTitle": "ウォレットを接続すると注文履歴が表示されます",
-        "connectSubtitle": "Osmosis での過去の指値注文がここに表示されます。"
+        "connectSubtitle": "Osmosis での過去の指値注文がここに表示されます。",
+        "bookTitle": "No orders for this pair"
       },
       "errorState": {
         "title": "注文を読み込めませんでした",
@@ -1312,11 +1358,11 @@
     },
     "aboveMarket": {
       "title": "指値が市場価格を上回っています",
-      "description": "続行すると、注文が不利な価格で約定する可能性があります。"
+      "description": "この価格は現在の市場価格を上回っています。注文は市場価格で約定されるのではなく、この価格で発注され、約定させた相手はあなたの高い価格を受け取ります。成行注文のほうが有利な価格で約定します。"
     },
     "belowMarket": {
       "title": "指値が市場価格を下回っています",
-      "description": "続行すると、注文が不利な価格で約定する可能性があります。"
+      "description": "この価格は現在の市場価格を下回っています。注文は市場価格で約定されるのではなく、この価格で発注され、約定させた相手はあなたの低い価格だけを支払います。成行注文のほうが有利な価格で約定します。"
     },
     "enterAnAmountTo": "金額を入力してください",
     "toSell": "売る",
@@ -1330,7 +1376,6 @@
     "pay": "支払い",
     "open": "注文中",
     "filled": "約定済み",
-    "claimable": "受取可能",
     "claimAndClose": "受け取ってクローズ",
     "close": "クローズ",
     "claim": "受け取る",
@@ -1342,6 +1387,8 @@
     "minutesAgo": "{minutes}分前",
     "buyWith": "{coinA}または{coinB}で購入",
     "orderHistory": "注文履歴",
+    "openOrderbook": "{pair}の板を開く",
+    "atPrice": "{price} {symbol} で",
     "tradeAnotherAssetOr": "別の資産を{coinA}または{coinB}と交換する",
     "tradeAnotherAsset": "別の資産を{coinDenom}と交換する",
     "sellAnAsset": "資産を売る",
@@ -1431,7 +1478,10 @@
     "howPayoutsWork": "支払いの仕組み",
     "payoutNote": "注文がほぼすべて約定すると、約定した分は通常ウォレットへ自動的に支払われ、複数回に分かれることもあります。それまでは注文内に残ります。キャンセルすると、まだ支払われていない約定分が支払われ、未約定の分が返却されます。注文に「受け取る」と表示されている場合、約定した分の一部はまだ支払われていません。",
     "buyLimitOrder": "指値買い注文",
-    "sellLimitOrder": "指値売り注文"
+    "sellLimitOrder": "指値売り注文",
+    "all": "All",
+    "noMatchingOrders": "No orders match this filter",
+    "filterByAsset": "Filter by asset"
   },
   "tradeDetails": {
     "priceImpact": {
@@ -1521,5 +1571,10 @@
       "stepTitle": "{symbol}を{symbol}.whに変換",
       "description": "アロイド資産として {balance} {symbol} を保有しています。Wormholeは{symbol}.whバリアントをブリッジするため、先に変換してから下でブリッジしてください。"
     }
+  },
+  "tradeView": {
+    "expand": "取引ビューを展開",
+    "collapse": "取引ビューを折りたたむ",
+    "orderBook": "板"
   }
 }

@@ -34,7 +34,20 @@
     "low": "低的",
     "buttonCreateAndStake": "創建倉位和股份",
     "estimated": "估計的",
-    "estimatedInfo": "這是基於當前選定價格的估計值。實際年利率可能會有所不同。如果部位超出範圍，年利率將為 0%。"
+    "estimatedInfo": "這是基於當前選定價格的估計值。實際年利率可能會有所不同。如果部位超出範圍，年利率將為 0%。",
+    "singleAsset": {
+      "splitBreakdown": "你的 {inputAmount} {inputDenom} 中，{swapAmount} {inputDenom}（{swapPercent}）將被兌換為 {outDenom} 以符合倉位比例。",
+      "noSwapNeeded": "你選擇的價格範圍只需要 {inputDenom}，所以無需進行兌換。",
+      "valueIn": "輸入價值",
+      "valueOut": "輸出價值",
+      "totalCost": "總成本",
+      "totalCostWarning": "此存入的總成本為 {totalCost}，包括價格影響和兌換費用，這會減少進入您倉位的價值。",
+      "quoteLoading": "尋找最佳兌換…",
+      "estimatedTotalReceive": "預計總接收額",
+      "poolDataUnavailable": "所選比例所需的資金池數據不可用。將滑桿移回起始位置以進行標準提取。",
+      "mixedOwnPoolRoute": "此報價部分經由該倉位自身的資金池，因此無法計算安全最小值。正在等待新報價；更改金額或比例也可能改變路由。",
+      "impactDataUnavailable": "無法載入檢查此兌換價格影響所需的池流動性數據。請稍後再試。"
+    }
   },
   "addConcentratedLiquidityIntro": {
     "learnMoreTitle": "什麼是流動性增強？",
@@ -102,7 +115,9 @@
     "goToPool": "前往泳池 #{poolId}",
     "errorFetchingPositions": "無法取得職位詳細資料。請嘗試刷新頁面。如果問題仍然存在，請聯絡支援人員。",
     "noPositions": "未找到職位",
-    "noPositionsDescription": "提供資金池集中流動性，即可開始賺取價差獎勵。"
+    "noPositionsDescription": "提供資金池集中流動性，即可開始賺取價差獎勵。",
+    "receiveAs": "接收為",
+    "swapBreakdown": "{swapAmount} {inDenom}（{swapPercent}）將被兌換為 {outDenom}。"
   },
   "copied": "複製了！",
   "app": {
@@ -541,7 +556,31 @@
     "yourStats": "您嘅資金池餘額",
     "onlyInRangePositions": "僅適用於範圍內的位置",
     "custom": "風俗",
-    "nextRewardIn": "下次獎勵"
+    "nextRewardIn": "下次獎勵",
+    "orderbookPool": {
+      "type": "訂單簿",
+      "spread": "價差",
+      "makerFee": "掛單手續費",
+      "yourOrders": "我嘅訂單",
+      "noOrdersDesc": "請落您嘅第一筆限價訂單。",
+      "depthPrice": "價格",
+      "depthRaw": "原始",
+      "depthNoAsks": "無賣單",
+      "depthNoBids": "無買單",
+      "depthNoOrders": "暫無掛單",
+      "depthNoOrdersDesc": "該訂單簿目前為空",
+      "depthUnavailable": "深度數據不可用",
+      "depthUnavailableDesc": "無法載入訂單簿深度。正在重試...",
+      "depthClLegend": "含 CL 池",
+      "depthClLegendTooltip": "斜紋柱包含此交易對集中流動性池的流動性。這是 AMM 曲線流動性，不是掛單；顯示的數量僅為掛單。",
+      "depthEdgesTooltip": "將顯示行以外的流動性合併為一行 < 和一行 >",
+      "depthClUnavailable": "CL 深度不可用",
+      "depthRowWithCl": "掛單：{orders} · CL 池：{cl}",
+      "depthYourOrder": "你的訂單：{amount}",
+      "retiredQuoteDesc": "{quote} 不再作為新限價單的報價幣種。你仍可在此訂單簿上領取和取消訂單。",
+      "retiredQuoteGoTo": "在 {pair} 訂單簿交易",
+      "retiredQuoteCreate": "建立 {pair} 訂單簿"
+    }
   },
   "pools": {
     "allPools": {
@@ -805,7 +844,9 @@
     "slippageAutoAdjustedTitle": "滑點已自動調整",
     "slippageAutoAdjustedBody": "由於價格影響較大或流動性較低，此交易的預設滑點已上調。",
     "routeLiquidityUnknown": "無法驗證此路徑的流動性。確認前請檢查「至少收到」的數量。",
-    "slippageAutoAdjustedHigh": "由於此交易的價格影響較大或流動性較低，滑點已自動提高。確認前請檢查「至少收到」的數量。"
+    "routeLiquidityUnknownExactOut": "無法驗證此路徑的流動性。確認前請檢查「最多付錢」的數量。",
+    "slippageAutoAdjustedHigh": "由於此交易的價格影響較大或流動性較低，滑點已自動提高。確認前請檢查「至少收到」的數量。",
+    "slippageAutoAdjustedHighExactOut": "由於此交易的價格影響較大或流動性較低，滑點已自動提高。確認前請檢查「最多付錢」的數量。"
   },
   "walletSelect": {
     "gettingStarted": "入門",
@@ -1007,6 +1048,10 @@
     "lossAcknowledgement": "是的，我明白這可能導致資金嚴重損失，我仍希望繼續。",
     "quoteUpdatedTitle": "報價已更新",
     "quoteUpdatedCaption": "自您確認以來報價已發生變化。請查看更新後的詳情並重新確認。",
+    "noQuotesAvailableTitle": "暫無可用報價",
+    "noQuotesAvailableDescription": "無法取得此金額的報價。請嘗試其他金額，或稍後再查看。",
+    "quoteProviderUnavailableTitle": "此選項不可用",
+    "quoteProviderUnavailableDescription": "您所選的轉賬選項不適用於此金額。請嘗試其他金額，在轉賬詳情中選擇其他選項，或稍後再查看。",
     "slippageTooHighTitle": "滑點偏高",
     "slippageTooHighDescription": "此轉賬的滑點偏高。請嘗試較小的金額，或接受損失風險以繼續。",
     "priceImpactTooHighTitle": "價格影響偏高",
@@ -1302,7 +1347,8 @@
         "title": "最近沒有訂單",
         "subtitle": "您的交易訂單歷史記錄將顯示在這裡。",
         "connectTitle": "連接您的錢包以查看您的訂單歷史記錄",
-        "connectSubtitle": "您過去在 Osmosis 上的限價訂單將顯示在此。"
+        "connectSubtitle": "您過去在 Osmosis 上的限價訂單將顯示在此。",
+        "bookTitle": "No orders for this pair"
       },
       "errorState": {
         "title": "無法載入您的訂單",
@@ -1312,11 +1358,11 @@
     },
     "aboveMarket": {
       "title": "限價高於市場價格",
-      "description": "如果繼續，您的訂單可能會以不理想的價格成交。"
+      "description": "此價格高於當前市場價格。您的訂單將按此價格掛單，而不是按市價成交，成交方將獲得您給出的更高價格。市價單可以為您爭取到更好的價格。"
     },
     "belowMarket": {
       "title": "限價低於市場價格",
-      "description": "如果繼續，您的訂單可能會以不理想的價格成交。"
+      "description": "此價格低於當前市場價格。您的訂單將按此價格掛單，而不是按市價成交，成交方只需支付您給出的更低價格。市價單可以為您爭取到更好的價格。"
     },
     "enterAnAmountTo": "輸入金額至",
     "toSell": "出售",
@@ -1330,7 +1376,6 @@
     "pay": "支付",
     "open": "掛單中",
     "filled": "已成交",
-    "claimable": "可領取",
     "claimAndClose": "領取並關閉",
     "close": "關閉",
     "claim": "領取",
@@ -1344,6 +1389,8 @@
     "orderHistory": "訂單歷史",
     "tradeAnotherAssetOr": "用其他資產換取{coinA}或{coinB}",
     "tradeAnotherAsset": "用其他資產換取{coinDenom}",
+    "openOrderbook": "打開{pair}訂單簿",
+    "atPrice": "價格 {price} {symbol}",
     "sellAnAsset": "出售資產",
     "swapAnAsset": "兌換資產",
     "of": "的",
@@ -1431,7 +1478,10 @@
     "howPayoutsWork": "付款如何運作？",
     "payoutNote": "訂單幾乎全部成交後，已成交的金額通常會自動支付到您的錢包，有時會分多次支付。在此之前，這部分金額會留在訂單中。取消時會支付尚未支付的已成交金額，並退回未成交的金額。如果訂單顯示「領取」，表示部分已成交金額尚未支付。",
     "buyLimitOrder": "限價買單",
-    "sellLimitOrder": "限價賣單"
+    "sellLimitOrder": "限價賣單",
+    "all": "All",
+    "noMatchingOrders": "No orders match this filter",
+    "filterByAsset": "Filter by asset"
   },
   "tradeDetails": {
     "priceImpact": {
@@ -1521,5 +1571,10 @@
       "stepTitle": "將 {symbol} 轉換為 {symbol}.wh",
       "description": "您持有 {balance} {symbol} 作為合金資產。Wormhole 跨鏈的是 {symbol}.wh 變體，請先轉換，然後在下方跨鏈。"
     }
+  },
+  "tradeView": {
+    "expand": "展開交易視圖",
+    "collapse": "收起交易視圖",
+    "orderBook": "訂單簿"
   }
 }

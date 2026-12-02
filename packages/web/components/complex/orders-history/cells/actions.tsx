@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Spinner } from "~/components/loaders";
 import { t } from "~/hooks";
+import { useClosedOrdersStore } from "~/hooks/limit-orders/use-closed-orders";
 import { useWallet } from "~/hooks/use-wallet";
 
 export function ActionsCell({
@@ -21,11 +22,7 @@ export function ActionsCell({
         // TODO: swap to cancel button for partially filled but entirely claimed orders
         return <ClaimAndCloseButton order={order} refetch={refetch} />;
       case "filled":
-        return (
-          <span className="text-body-1 text-osmoverse-300">
-            {t("limitOrders.claimable")}
-          </span>
-        );
+        return <ClaimButton order={order} refetch={refetch} />;
       default:
         return null;
     }
@@ -41,6 +38,7 @@ const ClaimAndCloseButton = ({
   refetch: () => Promise<any>;
 }) => {
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
+  const markClosed = useClosedOrdersStore((s) => s.markClosed);
   const [claiming, setClaiming] = useState(false);
 
   /**
@@ -53,7 +51,7 @@ const ClaimAndCloseButton = ({
   useEffect(() => {
     // eslint-disable-next-line hooks-compat/set-state-in-effect -- the virtualizer reuses this row for another order, so the in-flight flag must be cleared
     setClaiming(false);
-  }, [order.order_id]);
+  }, [order.order_id, order.orderbookAddress]);
 
   const claimAndClose = useCallback(async () => {
     if (!account) {
@@ -90,6 +88,7 @@ const ClaimAndCloseButton = ({
         msgs,
         undefined
       ).then((prepared) => signAndBroadcast(...prepared));
+      markClosed([order], "cancelled");
       await refetch();
     } catch (error) {
       console.error(error);
@@ -100,7 +99,14 @@ const ClaimAndCloseButton = ({
        */
       setClaiming(false);
     }
-  }, [account, order, refetch, signAndBroadcast, transactionContext]);
+  }, [
+    account,
+    order,
+    refetch,
+    signAndBroadcast,
+    transactionContext,
+    markClosed,
+  ]);
 
   return (
     <button
@@ -122,6 +128,75 @@ const ClaimAndCloseButton = ({
   );
 };
 
+const ClaimButton = ({
+  order,
+  refetch,
+}: {
+  order: MappedLimitOrder;
+  refetch: () => Promise<any>;
+}) => {
+  const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
+  const markClosed = useClosedOrdersStore((s) => s.markClosed);
+  const [claiming, setClaiming] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line hooks-compat/set-state-in-effect -- the virtualizer reuses this row for another order, so the in-flight flag must be cleared
+    setClaiming(false);
+  }, [order.order_id, order.orderbookAddress]);
+
+  const claim = useCallback(async () => {
+    if (!account) {
+      console.error("Attempted to claim orders without wallet connected");
+      return;
+    }
+    const { tick_id, order_id, orderbookAddress } = order;
+    try {
+      setClaiming(true);
+      await prepareMultiExecuteContractMsg(
+        transactionContext,
+        "executeWasm",
+        [
+          {
+            msg: { claim_limit: { order_id, tick_id } },
+            contractAddress: orderbookAddress,
+            funds: [],
+          },
+        ],
+        undefined
+      ).then((prepared) => signAndBroadcast(...prepared));
+      markClosed([order], "fullyClaimed");
+      await refetch();
+    } catch (error) {
+      console.error(error);
+      setClaiming(false);
+    }
+  }, [
+    account,
+    order,
+    refetch,
+    signAndBroadcast,
+    transactionContext,
+    markClosed,
+  ]);
+
+  return (
+    <button
+      className="flex h-8 items-center justify-center rounded-5xl bg-osmoverse-825 px-3 transition-colors hover:bg-osmoverse-700 disabled:opacity-50"
+      onClick={(e) => {
+        // The row opens the order modal on click.
+        e.stopPropagation();
+        claim();
+      }}
+      disabled={claiming}
+    >
+      <span className="body2 flex items-center text-wosmongton-200">
+        {claiming && <Spinner className="mr-2 h-2 w-2" />}
+        {t("limitOrders.claim")}
+      </span>
+    </button>
+  );
+};
+
 const CancelButton = ({
   order,
   refetch,
@@ -130,6 +205,7 @@ const CancelButton = ({
   refetch: () => Promise<any>;
 }) => {
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
+  const markClosed = useClosedOrdersStore((s) => s.markClosed);
   const [cancelling, setCancelling] = useState(false);
 
   /**
@@ -142,7 +218,7 @@ const CancelButton = ({
   useEffect(() => {
     // eslint-disable-next-line hooks-compat/set-state-in-effect -- the virtualizer reuses this row for another order, so the in-flight flag must be cleared
     setCancelling(false);
-  }, [order.order_id]);
+  }, [order.order_id, order.orderbookAddress]);
 
   const cancel = useCallback(async () => {
     if (!account) {
@@ -150,7 +226,7 @@ const CancelButton = ({
       return;
     }
     const { tick_id, order_id, orderbookAddress } = order;
-    const claimMsg = {
+    const cancelMsg = {
       msg: {
         cancel_limit: { order_id, tick_id },
       },
@@ -163,9 +239,10 @@ const CancelButton = ({
       await prepareMultiExecuteContractMsg(
         transactionContext,
         "executeWasm",
-        [claimMsg],
+        [cancelMsg],
         undefined
       ).then((prepared) => signAndBroadcast(...prepared));
+      markClosed([order], "cancelled");
       await refetch();
     } catch (error) {
       console.error(error);
@@ -176,7 +253,14 @@ const CancelButton = ({
        */
       setCancelling(false);
     }
-  }, [account, order, refetch, signAndBroadcast, transactionContext]);
+  }, [
+    account,
+    order,
+    refetch,
+    signAndBroadcast,
+    transactionContext,
+    markClosed,
+  ]);
 
   return (
     <button

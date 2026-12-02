@@ -1,4 +1,3 @@
-/* eslint-disable import-compat/no-extraneous-dependencies */
 import { WalletManager, WalletStatus } from "@cosmos-kit/core";
 import { superjson } from "@osmosis-labs/server";
 import type { AvailableFlags } from "@osmosis-labs/types";
@@ -6,9 +5,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Queries, render, RenderHookOptions } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
 import { httpLink } from "@trpc/react-query";
-import { mockFlags } from "jest-launchdarkly-mock";
 import { ReactNode } from "react";
 
+import { setMockFeatureFlags } from "~/__tests__/feature-flags-mock";
 import { registerTestCleanup } from "~/__tests__/setup-tests";
 import { TestWallet, testWalletInfo } from "~/__tests__/test-wallet";
 import { trpcReact } from "~/__tests__/trpc-react";
@@ -100,10 +99,11 @@ export function resetQueryClient() {
   queryClient.clear();
 }
 
+/** Sets the flags `useFeatureFlags` returns for the rest of the test. */
 export function mockFeatureFlags(
-  flags: Partial<Record<AvailableFlags, string | boolean | number>>
+  flags: Partial<Record<AvailableFlags, boolean>>
 ) {
-  return mockFlags(flags);
+  setMockFeatureFlags(flags);
 }
 
 async function waitTestAccountLoaded(

@@ -1,8 +1,9 @@
 import type { MappedLimitOrder } from "@osmosis-labs/server";
+import { getAssetFromAssetList } from "@osmosis-labs/utils";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import { useQueryState } from "nuqs";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 
 import { LinkButton } from "~/components/buttons/link-button";
 import {
@@ -17,6 +18,7 @@ import {
   useTransactionFilters,
 } from "~/components/transactions/transaction-filters";
 import { useTransactionModal } from "~/components/transactions/use-transaction-details-state";
+import { ClientAssetLists as AssetLists } from "~/config/generated/client-asset-lists";
 import {
   useFeatureFlags,
   useNavBar,
@@ -25,11 +27,11 @@ import {
 } from "~/hooks";
 import { useTransactionHistory } from "~/hooks/use-transaction-history";
 import { useWallet } from "~/hooks/use-wallet";
+import type { CallToAction } from "~/stores/nav-bar-store";
 
-// @ts-ignore
-const EXAMPLE = {
-  ADDRESS: "osmo1pasgjwaqy8sarsgw7a0plrwlauaqx8jxrqymd3",
-};
+// Stable reference: the nav bar clears any previous page's CTAs, and a fresh
+// `[]` each render would re-run the nav-bar effect (reloading the title icon).
+const NO_CTAS: CallToAction[] = [];
 
 const Transactions: React.FC = memo(() => {
   const { transactionsPage, _isInitialized } = useFeatureFlags();
@@ -71,11 +73,53 @@ const Transactions: React.FC = memo(() => {
   }, [transactionsPage, router, _isInitialized]);
 
   const [fromPage] = useQueryState("fromPage");
+  const [fromPath] = useQueryState("from");
 
   const { t } = useTranslation();
 
-  useNavBar({
-    title: (
+  // Where the back button points depends on where the user arrived from.
+  // An asset path is only used when its denom is a listed asset, and the link
+  // is rebuilt from that asset, so a crafted `from` value can't set the label
+  // or send the button anywhere other than a real asset page.
+  const back = (() => {
+    if (fromPath?.startsWith("/assets/")) {
+      // The path holds the asset's coinMinimalDenom (e.g. "uosmo" or
+      // "ibc/<hash>", encoded or not).
+      let denom: string | undefined;
+      try {
+        denom = decodeURIComponent(
+          fromPath.slice("/assets/".length).split(/[?#]/)[0]
+        );
+      } catch {
+        denom = undefined;
+      }
+      const asset = denom
+        ? getAssetFromAssetList({
+            coinMinimalDenom: denom,
+            assetLists: AssetLists,
+          })
+        : undefined;
+      if (asset) {
+        // Keep the asset page's own query (e.g. `ref=portfolio`, which sets its
+        // back button); the path itself is rebuilt from the listed asset.
+        const queryIndex = fromPath.indexOf("?");
+        const query = queryIndex === -1 ? "" : fromPath.slice(queryIndex);
+        return {
+          href: `/assets/${encodeURIComponent(asset.coinMinimalDenom)}${query}`,
+          label: asset.symbol,
+        };
+      }
+    }
+    if (fromPage === "swap") {
+      return { href: "/", label: t("limitOrders.trade") };
+    }
+    return { href: "/portfolio", label: t("menu.portfolio") };
+  })();
+
+  // Memoize on the label/href strings so typing in the asset filter (which
+  // re-renders this page) doesn't rebuild the title and reload its icon.
+  const navTitle = useMemo(
+    () => (
       <LinkButton
         className="mr-auto md:invisible"
         icon={
@@ -87,17 +131,15 @@ const Transactions: React.FC = memo(() => {
             className="text-osmoverse-200"
           />
         }
-        label={
-          fromPage === "swap" ? t("limitOrders.trade") : t("menu.portfolio")
-        }
-        ariaLabel={
-          fromPage === "swap" ? t("limitOrders.trade") : t("menu.portfolio")
-        }
-        href={fromPage === "swap" ? "/" : "/portfolio"}
+        label={back.label}
+        ariaLabel={back.label}
+        href={back.href}
       />
     ),
-    ctas: [],
-  });
+    [back.label, back.href]
+  );
+
+  useNavBar({ title: navTitle, ctas: NO_CTAS });
 
   const {
     open,
@@ -118,6 +160,13 @@ const Transactions: React.FC = memo(() => {
     setSelectedOrder(order);
     setIsOrderPanelOpen(true);
   };
+  // Close the order details when the address changes (wallet switch or
+  // disconnect), so the previous wallet's order is not left open with actions
+  // the new wallet cannot take.
+  useEffect(() => {
+    setSelectedOrder(undefined);
+    setIsOrderPanelOpen(false);
+  }, [address]);
 
   return (
     <main className="mx-auto flex max-w-7xl px-16 lg:px-8 md:px-4">

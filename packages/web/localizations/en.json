@@ -34,7 +34,20 @@
     "low": "low",
     "buttonCreateAndStake": "Create Position & Stake",
     "estimated": "Estimated",
-    "estimatedInfo": "This is an estimate based on the current selected prices. The actual APR may vary. If the position goes out of range, the APR will be 0%."
+    "estimatedInfo": "This is an estimate based on the current selected prices. The actual APR may vary. If the position goes out of range, the APR will be 0%.",
+    "singleAsset": {
+      "splitBreakdown": "Of your {inputAmount} {inputDenom}, {swapAmount} {inputDenom} ({swapPercent}) will be swapped to {outDenom} to match the position ratio.",
+      "noSwapNeeded": "Your selected range only needs {inputDenom}, so no swap is required.",
+      "valueIn": "Value in",
+      "valueOut": "Value out",
+      "totalCost": "Total cost",
+      "totalCostWarning": "The total cost of this deposit is {totalCost}, including price impact and swap fees, which reduces the value that reaches your position.",
+      "quoteLoading": "Finding the best swap…",
+      "estimatedTotalReceive": "Estimated total received",
+      "poolDataUnavailable": "Pool data needed for the selected mix is unavailable. Move the slider back to its starting position for a standard withdrawal.",
+      "mixedOwnPoolRoute": "This quote routes partly through the position's own pool, so a safe minimum can't be computed. Waiting for a new quote; a different amount or mix can also change the route.",
+      "impactDataUnavailable": "Pool liquidity data needed to check this swap's price impact could not be loaded. Please try again shortly."
+    }
   },
   "addConcentratedLiquidityIntro": {
     "learnMoreTitle": "What is Supercharged Liquidity?",
@@ -67,6 +80,8 @@
     "collectAllRewards": "Collect All Rewards",
     "noRewards": "Nothing to collect, check back soon",
     "removeLiquidity": "Remove Liquidity",
+    "receiveAs": "Receive as",
+    "swapBreakdown": "{swapAmount} {inDenom} ({swapPercent}) will be swapped to {outDenom}.",
     "increaseLiquidity": "Increase Liquidity",
     "migrateLiquidity": "Migrate Liquidity",
     "migrateDescription": "Move your {baseSymbol}/{fromUsdcSymbol} position (pool {fromPoolId}) to {baseSymbol}/{toUsdcSymbol} (pool {toPoolId}). Same price range, same fee tier.",
@@ -541,7 +556,31 @@
     "yourStats": "Your pool balance",
     "onlyInRangePositions": "Only for positions in range",
     "custom": "Custom",
-    "nextRewardIn": "Next reward in"
+    "nextRewardIn": "Next reward in",
+    "orderbookPool": {
+      "type": "Orderbook",
+      "spread": "Spread",
+      "makerFee": "Maker fee",
+      "yourOrders": "Your orders",
+      "noOrdersDesc": "Place your first limit order.",
+      "depthPrice": "Price",
+      "depthRaw": "Raw",
+      "depthNoAsks": "No asks",
+      "depthNoBids": "No bids",
+      "depthNoOrders": "No open orders",
+      "depthNoOrdersDesc": "This orderbook is currently empty",
+      "depthUnavailable": "Depth data unavailable",
+      "depthUnavailableDesc": "Unable to load orderbook depth. Retrying...",
+      "depthClLegend": "Incl. CL pools",
+      "depthClLegendTooltip": "Hatched bars include liquidity from concentrated liquidity pools for this pair. It is AMM curve liquidity, not resting orders; quantities shown are orders only.",
+      "depthEdgesTooltip": "Show the liquidity past the rows shown as one < and > row",
+      "depthClUnavailable": "CL depth unavailable",
+      "depthRowWithCl": "Orders: {orders} · CL pools: {cl}",
+      "depthYourOrder": "Your order: {amount}",
+      "retiredQuoteDesc": "{quote} isn't offered as a quote for new limit orders. You can still claim and cancel your orders on this book.",
+      "retiredQuoteGoTo": "Trade on the {pair} orderbook",
+      "retiredQuoteCreate": "Create a {pair} orderbook"
+    }
   },
   "pools": {
     "allPools": {
@@ -805,7 +844,9 @@
     "slippageAutoAdjustedTitle": "Slippage auto-adjusted",
     "slippageAutoAdjustedBody": "This trade's default slippage has been raised due to high price impact or low liquidity.",
     "routeLiquidityUnknown": "Couldn't verify this route's liquidity. Check the \"Receive at least\" amount before confirming.",
-    "slippageAutoAdjustedHigh": "Slippage was raised automatically for this trade's high price impact or low liquidity. Check the \"Receive at least\" amount before confirming."
+    "routeLiquidityUnknownExactOut": "Couldn't verify this route's liquidity. Check the \"Sell at most\" amount before confirming.",
+    "slippageAutoAdjustedHigh": "Slippage was raised automatically for this trade's high price impact or low liquidity. Check the \"Receive at least\" amount before confirming.",
+    "slippageAutoAdjustedHighExactOut": "Slippage was raised automatically for this trade's high price impact or low liquidity. Check the \"Sell at most\" amount before confirming."
   },
   "walletSelect": {
     "gettingStarted": "Getting Started",
@@ -1007,6 +1048,10 @@
     "lossAcknowledgement": "Yes, I understand this could cause heavy loss of funds and I wish to proceed.",
     "quoteUpdatedTitle": "Quote updated",
     "quoteUpdatedCaption": "The quote changed since you confirmed. Please review the updated details and confirm again.",
+    "noQuotesAvailableTitle": "No quotes available",
+    "noQuotesAvailableDescription": "We couldn't get a quote for this amount. Try a different amount, or check again shortly.",
+    "quoteProviderUnavailableTitle": "This option is unavailable",
+    "quoteProviderUnavailableDescription": "The transfer option you selected isn't available for this amount. Try a different amount, choose another option in the transfer details, or check again shortly.",
     "slippageTooHighTitle": "Slippage is high",
     "slippageTooHighDescription": "Slippage on this transfer is high. Try a smaller amount, or accept the risk of loss to proceed.",
     "priceImpactTooHighTitle": "Price impact is high",
@@ -1302,7 +1347,8 @@
         "title": "No recent orders",
         "subtitle": "Your trade order history will appear here.",
         "connectTitle": "Connect your wallet to see your order history",
-        "connectSubtitle": "Your past limit orders on Osmosis will appear here."
+        "connectSubtitle": "Your past limit orders on Osmosis will appear here.",
+        "bookTitle": "No orders for this pair"
       },
       "errorState": {
         "title": "Couldn't load your orders",
@@ -1312,11 +1358,11 @@
     },
     "aboveMarket": {
       "title": "Limit price above market price",
-      "description": "If you proceed your order may be filled at an undesirable price."
+      "description": "This price is above the current market price. Your order will be placed at this price rather than filled at market, and whoever fills it receives your higher price. A market order would get you a better price."
     },
     "belowMarket": {
       "title": "Limit price below market price",
-      "description": "If you proceed your order may be filled at an undesirable price."
+      "description": "This price is below the current market price. Your order will be placed at this price rather than filled at market, and whoever fills it pays only your lower price. A market order would get you a better price."
     },
     "enterAnAmountTo": "Enter an amount",
     "toSell": "to sell",
@@ -1330,7 +1376,6 @@
     "pay": "Pay",
     "open": "Open",
     "filled": "Filled",
-    "claimable": "Claimable",
     "claimAndClose": "Claim and close",
     "close": "Close",
     "claim": "Claim",
@@ -1342,6 +1387,8 @@
     "minutesAgo": "{minutes}m ago",
     "buyWith": "Buy with {coinA} or {coinB}",
     "orderHistory": "Order history",
+    "openOrderbook": "Open {pair} orderbook",
+    "atPrice": "at {price} {symbol}",
     "tradeAnotherAssetOr": "Trade another asset for {coinA} or {coinB}",
     "tradeAnotherAsset": "Trade another asset for {coinDenom}",
     "sellAnAsset": "Sell an asset",
@@ -1431,7 +1478,10 @@
     "howPayoutsWork": "How do payouts work?",
     "payoutNote": "Once an order is almost fully filled, the filled amount is usually paid into your wallet automatically, sometimes in more than one payout. Until then, it stays in the order. Cancelling pays out anything filled that hasn't been paid yet and returns the unfilled amount. If an order shows Claim, part of the filled amount hasn't been paid yet.",
     "buyLimitOrder": "Buy Limit Order",
-    "sellLimitOrder": "Sell Limit Order"
+    "sellLimitOrder": "Sell Limit Order",
+    "all": "All",
+    "noMatchingOrders": "No orders match this filter",
+    "filterByAsset": "Filter by asset"
   },
   "tradeDetails": {
     "priceImpact": {
@@ -1521,5 +1571,10 @@
       "stepTitle": "Convert {symbol} to {symbol}.wh",
       "description": "You hold {balance} {symbol} as the alloyed asset. Wormhole bridges the {symbol}.wh variant, so convert first, then bridge below."
     }
+  },
+  "tradeView": {
+    "expand": "Expand trade view",
+    "collapse": "Collapse trade view",
+    "orderBook": "Orderbook"
   }
 }

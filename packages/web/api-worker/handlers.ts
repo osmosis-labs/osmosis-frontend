@@ -3,6 +3,7 @@ import { broadcastTransactionHandler } from "~/server/api-handlers/broadcast-tra
 import { cspReportHandler } from "~/server/api-handlers/csp-report";
 import { estimateGasFeeHandler } from "~/server/api-handlers/estimate-gas-fee";
 import { evmRpcHandler } from "~/server/api-handlers/evm-rpc";
+import { flagsHandler } from "~/server/api-handlers/flags";
 import { poolHandler } from "~/server/api-handlers/pool";
 import { poolsHandler } from "~/server/api-handlers/pools";
 import { simulatePositionMigrationHandler } from "~/server/api-handlers/simulate-position-migration";
@@ -41,4 +42,5 @@ export const apiHandlers: Record<ApiHandlerId, ApiHandler> = {
   skipTrackTx: skipTrackTxHandler,
   skipTxStatus: skipTxStatusHandler,
   cspReport: cspReportHandler,
+  flags: flagsHandler,
 };

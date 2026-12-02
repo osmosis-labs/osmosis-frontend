@@ -80,6 +80,28 @@ describe("sidecar router price impact", () => {
   });
 });
 
+describe("sidecar router exact-out route liquidity", () => {
+  const tokenOut = { denom: "uosmo", amount: new Int(99) };
+
+  it("carries liquidity_cap and its overflow flag through, so exact-out quotes can pick a tier from it", async () => {
+    const router = getSidecarRouter();
+    const mock = apiClient as jest.Mock;
+
+    mock.mockResolvedValueOnce(
+      response({ liquidity_cap: "29700", liquidity_cap_overflow: false }, "out")
+    );
+    const quote = await router.routeByTokenOut(tokenOut, "uatom");
+    expect(quote.liquidityCap).toBe("29700");
+    expect(quote.liquidityCapOverflow).toBe(false);
+
+    mock.mockResolvedValueOnce(
+      response({ liquidity_cap: "0", liquidity_cap_overflow: true }, "out")
+    );
+    const overflowed = await router.routeByTokenOut(tokenOut, "uatom");
+    expect(overflowed.liquidityCapOverflow).toBe(true);
+  });
+});
+
 describe("sidecar router errors", () => {
   const tokenIn = { denom: "uatom", amount: new Int(100) };
   const tokenOut = { denom: "uosmo", amount: new Int(99) };
@@ -129,5 +151,31 @@ describe("sidecar router errors", () => {
       .catch((e: Error) => e);
     expect(error).not.toBeInstanceOf(NoRouteError);
     expect((error as Error).message).toBe("pool 7 is not active");
+  });
+});
+
+describe("sidecar router per-pool taker fee", () => {
+  it("carries taker_fee per pool and leaves it unset when SQS omits it", async () => {
+    const router = getSidecarRouter();
+    const mock = apiClient as jest.Mock;
+    const withFee = [
+      { ...route[0], pools: [{ ...route[0].pools[0], taker_fee: "0.001" }] },
+    ];
+
+    mock.mockResolvedValueOnce(response({ route: withFee }, "in"));
+    const quote = await router.routeByTokenIn(
+      { denom: "uatom", amount: new Int(100) },
+      "uosmo"
+    );
+    expect(quote.split[0].pools[0].takerFee?.toString()).toBe(
+      "0.001000000000000000"
+    );
+
+    mock.mockResolvedValueOnce(response({}, "in"));
+    const noFee = await router.routeByTokenIn(
+      { denom: "uatom", amount: new Int(100) },
+      "uosmo"
+    );
+    expect(noFee.split[0].pools[0].takerFee).toBeUndefined();
   });
 });

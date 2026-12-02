@@ -1,11 +1,11 @@
 // Adapted from @keplr-wallet/types@0.10.24 (Apache-2.0).
 import type { AppCurrency, Currency } from "@osmosis-labs/unit";
 
-export interface BIP44 {
+interface BIP44 {
   readonly coinType: number;
 }
 
-export interface Bech32Config {
+interface Bech32Config {
   readonly bech32PrefixAccAddr: string;
   readonly bech32PrefixAccPub: string;
   readonly bech32PrefixValAddr: string;

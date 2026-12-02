@@ -20,7 +20,7 @@ import {
   VALID_QUOTES,
 } from "~/components/place-limit-tool/defaults";
 import { EntityImage } from "~/components/ui/entity-image";
-import { AssetLists } from "~/config/generated/asset-lists";
+import { ClientAssetLists as AssetLists } from "~/config/generated/client-asset-lists";
 import {
   Breakpoint,
   useDisclosure,
@@ -35,9 +35,25 @@ import { useWallet } from "~/hooks/use-wallet";
 import { AddFundsModal } from "~/modals/add-funds";
 import { CreateOrderbookModal } from "~/modals/create-orderbook";
 import { formatFiatPrice } from "~/utils/formatter";
+import { getLogoURIs } from "~/utils/logo-uri";
 import { api } from "~/utils/trpc";
 
 type AssetWithBalance = Asset & MaybeUserAssetCoin;
+
+/**
+ * Raw asset from the client asset list. That list omits `logoURIs` to keep the
+ * browser bundle small, so rebuild them from the local image path.
+ */
+function findRawAsset(
+  query: Omit<Parameters<typeof getAssetFromAssetList>[0], "assetLists">
+): Asset | undefined {
+  const asset = getAssetFromAssetList({
+    assetLists: AssetLists,
+    ...query,
+  })?.rawAsset;
+  if (!asset) return undefined;
+  return { ...asset, logoURIs: getLogoURIs(asset.relative_image_url) };
+}
 
 function sortByAmount(
   assetA?: MaybeUserAssetCoin,
@@ -61,10 +77,7 @@ export function getUserQuotes(
 ): AssetWithBalance[] {
   return (tab === "sell" ? SELL_QUOTES : VALID_QUOTES)
     .map((coinMinimalDenom) => {
-      const asset = getAssetFromAssetList({
-        assetLists: AssetLists,
-        coinMinimalDenom,
-      })?.rawAsset;
+      const asset = findRawAsset({ coinMinimalDenom });
       // In the future, we might want to pass every coin instead of just stables.
       if (!asset?.categories.includes("stablecoin")) return undefined;
 
@@ -89,12 +102,15 @@ export function getUserQuotes(
 interface PriceSelectorProps {
   initialBaseDenom: string;
   initialQuoteDenom: string;
+  /** Shows the quote asset without letting the user change it. */
+  locked?: boolean;
 }
 
 export const PriceSelector = memo(
   ({
     initialBaseDenom = ATOM_BASE_DENOM,
     initialQuoteDenom = USDC_BASE_DENOM,
+    locked = false,
   }: PriceSelectorProps) => {
     const { t } = useTranslation();
 
@@ -130,11 +146,7 @@ export const PriceSelector = memo(
         // "quote" may hold a symbol (?quote=USDT) or a minimal denom, like
         // "from" below; resolve either so a symbol-form quote is not mistaken
         // for an unknown asset and reset to USDC.
-        getAssetFromAssetList({
-          assetLists: AssetLists,
-          coinMinimalDenom: quote,
-          symbol: quote,
-        })?.rawAsset as Asset | undefined,
+        findRawAsset({ coinMinimalDenom: quote, symbol: quote }),
       [quote]
     );
     const quoteMinimalDenom = quoteAsset?.coinMinimalDenom;
@@ -143,11 +155,7 @@ export const PriceSelector = memo(
       () =>
         // "from" may hold a symbol (?from=ATOM) or a minimal denom; resolve
         // either so all orderbook logic below keys on real minimal denoms.
-        getAssetFromAssetList({
-          assetLists: AssetLists,
-          coinMinimalDenom: base,
-          symbol: base,
-        })?.rawAsset as Asset | undefined,
+        findRawAsset({ coinMinimalDenom: base, symbol: base }),
       [base]
     );
     const baseMinimalDenom = baseRawAsset?.coinMinimalDenom;
@@ -176,12 +184,8 @@ export const PriceSelector = memo(
 
     const defaultQuotes = useMemo(
       () =>
-        UI_DEFAULT_QUOTES.map(
-          (coinMinimalDenom) =>
-            getAssetFromAssetList({
-              assetLists: AssetLists,
-              coinMinimalDenom,
-            })?.rawAsset
+        UI_DEFAULT_QUOTES.map((coinMinimalDenom) =>
+          findRawAsset({ coinMinimalDenom })
         ).filter(Boolean) as Asset[],
       []
     );
@@ -208,8 +212,7 @@ export const PriceSelector = memo(
 
     /**
      * Stablecoin balances or Add funds CTA not shown in Sell trade mode.
-     * Sell trades limited to the canonical stables plus legacy Noble USDC
-     * (see SELL_QUOTES).
+     * Sell trades limited to the canonical stables (see SELL_QUOTES).
      */
     const defaultQuotesWithBalances = useMemo(() => {
       const filtered =
@@ -291,7 +294,12 @@ export const PriceSelector = memo(
         <Menu as="div" className="relative inline-block">
           {({ open, close }) => (
             <>
-              <Menu.Button className="flex items-center justify-between">
+              <Menu.Button
+                disabled={locked}
+                className={classNames("flex items-center justify-between", {
+                  "cursor-default": locked,
+                })}
+              >
                 <div className="flex flex-1 items-center justify-between">
                   {quoteAsset && (
                     <div className="flex items-center gap-1 transition-opacity sm:gap-0">
@@ -315,15 +323,17 @@ export const PriceSelector = memo(
                         <span className="md:caption body2 text-left">
                           {quoteAsset.symbol}
                         </span>
-                        <Icon
-                          id="chevron-down"
-                          className={classNames(
-                            "h-[7px] w-3 text-wosmongton-200 transition-transform",
-                            {
-                              "rotate-180": open,
-                            }
-                          )}
-                        />
+                        {!locked && (
+                          <Icon
+                            id="chevron-down"
+                            className={classNames(
+                              "h-[7px] w-3 text-wosmongton-200 transition-transform",
+                              {
+                                "rotate-180": open,
+                              }
+                            )}
+                          />
+                        )}
                       </div>
                     </div>
                   )}
@@ -339,7 +349,7 @@ export const PriceSelector = memo(
                 leaveTo="transform opacity-0 scale-95"
               >
                 <Menu.Items className="absolute right-0 z-50 flex w-[384px] max-w-[calc(100vw-2.5rem)] origin-top-left flex-col rounded-xl border border-solid border-osmoverse-700 bg-osmoverse-800">
-                  <div className="flex max-h-[336px] flex-col overflow-y-auto border-b border-osmoverse-700 p-2">
+                  <div className="flex max-h-[400px] flex-col overflow-y-auto border-b border-osmoverse-700 p-2">
                     <SelectableQuotes
                       base={base}
                       quote={quote}
@@ -475,10 +485,7 @@ function HighestBalanceAssetsIcons({
         select: (balances) =>
           balances
             .flatMap(({ denom, coin }) => {
-              const asset = getAssetFromAssetList({
-                assetLists: AssetLists,
-                coinMinimalDenom: denom,
-              })?.rawAsset;
+              const asset = findRawAsset({ coinMinimalDenom: denom });
               return asset && coin ? [{ ...asset, amount: coin }] : [];
             })
             .sort(sortByAmount)
@@ -671,11 +678,7 @@ const SelectableQuotes = ({
       // "from" may hold a symbol or a minimal denom; resolve either so the
       // creatable rows key on real minimal denoms (an unresolvable base
       // leaves the rows fail-closed).
-      getAssetFromAssetList({
-        assetLists: AssetLists,
-        coinMinimalDenom: base,
-        symbol: base,
-      })?.rawAsset as Asset | undefined,
+      findRawAsset({ coinMinimalDenom: base, symbol: base }),
     [base]
   );
   const baseMinimalDenom = baseAsset?.coinMinimalDenom;

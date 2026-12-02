@@ -16,12 +16,13 @@ import { BasePage } from "./base-page";
 import { getKeplrPopupPage } from "./keplr-helper";
 
 /**
- * XPath predicate matching a displayed price such as "$1.80" to a limit price
- * such as "1.8". The orders table pads trailing zeros that the price input
- * trims, so an exact text match misses those orders.
+ * XPath predicate matching a displayed price such as "1.80 USDC" (or "$1.80")
+ * to a limit price such as "1.8". Only the leading number counts, since the
+ * orders table follows it with the quote symbol, and the table pads trailing
+ * zeros that the price input trims, so an exact text match misses those orders.
  */
 const priceEquals = (price: string | number) =>
-  `number(translate(normalize-space(.), '$,', ''))=${Number(price)}`;
+  `number(translate(substring-before(concat(normalize-space(.), ' '), ' '), '$,', ''))=${Number(price)}`;
 
 /**
  * Page object for the /transactions view and limit-order actions (cancel, claim).

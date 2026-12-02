@@ -30,7 +30,7 @@ const PROXIED_CHAIN_IDS = new Set(
  * a provider skip the route, which would only forward to the same public
  * endpoints.
  */
-export function getClientEvmRpcUrls(chain: {
+function getClientEvmRpcUrls(chain: {
   id: number;
   rpcUrls: { default: { http: readonly string[] } };
 }): string[] {

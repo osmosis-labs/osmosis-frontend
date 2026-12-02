@@ -1,7 +1,7 @@
 import { apiClient } from "@osmosis-labs/utils";
 
 import { IS_TESTNET } from "~/config";
-import { ChainList } from "~/config/generated/chain-list";
+import { ClientChainList as ChainList } from "~/config/generated/client-chain-list";
 
 /**
  * Pure helpers for multi-transaction bridge routes. Kept free of store and
@@ -15,7 +15,7 @@ import { ChainList } from "~/config/generated/chain-list";
  * which is the source of truth; they are duplicated here because the error
  * crosses tRPC as a plain message string, and importing a VALUE from
  * `@osmosis-labs/bridge` in client code pulls the whole package (and its
- * Node-only LaunchDarkly dependency) into the browser bundle. Type-only
+ * Node-only dependencies) into the browser bundle. Type-only
  * imports from that package stay fine. `multi-tx.spec.ts` asserts these
  * stay identical to the bridge constants.
  */
