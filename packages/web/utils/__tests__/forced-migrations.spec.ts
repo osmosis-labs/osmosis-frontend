@@ -326,6 +326,7 @@ describe("getActiveForcedMigrations with per-position holdings", () => {
       outDenom: "uosmo",
       remaining: "2000000",
       unclaimed: "0",
+      unfilledOutput: "0",
       oldDenomAmount: "2000000",
     };
     const [active] = getActiveForcedMigrations({

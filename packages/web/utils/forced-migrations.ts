@@ -362,7 +362,10 @@ export function getActiveForcedMigrations({
           if (migration.fromDenoms.includes(holding.inDenom))
             addValue(holding.inDenom, new Int(holding.remaining));
           if (migration.fromDenoms.includes(holding.outDenom))
-            addValue(holding.outDenom, new Int(holding.unclaimed));
+            addValue(
+              holding.outDenom,
+              new Int(holding.unclaimed).add(new Int(holding.unfilledOutput))
+            );
         } else {
           for (const coin of holding.coins) {
             if (migration.fromDenoms.includes(coin.denom))
