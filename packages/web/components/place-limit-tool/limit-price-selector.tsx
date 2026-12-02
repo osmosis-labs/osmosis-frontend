@@ -242,9 +242,11 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
       <label className="flex w-full items-center justify-between">
         <div className="inline-flex items-end gap-1 py-3 text-h6 font-h6">
           <SkeletonLoader
+            // An unpriced asset's query goes back to loading on every poll;
+            // keep the field up once the price is known to be missing.
             isLoaded={
-              (priceState.spotPrice || priceState.isMarketPriceUnknown) &&
-              !priceState.isLoading
+              priceState.isMarketPriceUnknown ||
+              (Boolean(priceState.spotPrice) && !priceState.isLoading)
             }
           >
             {inputMode === InputMode.Price && (
