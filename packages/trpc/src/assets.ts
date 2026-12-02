@@ -286,6 +286,9 @@ export const assetsRouter = createTRPCRouter({
           minLiquidity: z.number().optional(),
           minVolume24h: z.number().optional(),
           maxPriceChange24h: z.number().optional(),
+          /** Only list assets with these minimal denoms (e.g. the user's
+           *  balances). An empty array lists nothing. */
+          denoms: z.array(z.string()).optional(),
         })
       )
     )
@@ -306,6 +309,7 @@ export const assetsRouter = createTRPCRouter({
           minLiquidity,
           minVolume24h,
           maxPriceChange24h,
+          denoms,
         },
         ctx,
       }) => {
@@ -329,8 +333,18 @@ export const assetsRouter = createTRPCRouter({
               });
             }
 
+            const denomSet = denoms ? new Set(denoms) : undefined;
             const marketAssets = await mapGetMarketAssets({
               ...ctx,
+              assets: denomSet
+                ? getAssets({
+                    ...ctx,
+                    search,
+                    onlyVerified,
+                    includePreview,
+                    categories,
+                  }).filter((asset) => denomSet.has(asset.coinMinimalDenom))
+                : undefined,
               search,
               onlyVerified,
               includePreview,
@@ -461,6 +475,7 @@ export const assetsRouter = createTRPCRouter({
             minLiquidity,
             minVolume24h,
             maxPriceChange24h,
+            denoms: denoms ? [...denoms].sort() : undefined,
           }),
           cursor,
           limit,

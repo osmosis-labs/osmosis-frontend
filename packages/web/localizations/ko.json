@@ -177,6 +177,7 @@
       "reminder": "언제든지 설정 모달에서 이 설정을 비활성화할 수 있습니다."
     },
     "categories": {
+      "myAssets": "내 자산",
       "new": "최신",
       "defi": "디파이",
       "stablecoin": "스테이블코인",

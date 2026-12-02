@@ -15,12 +15,15 @@ export const AssetCategoriesSelectors: FunctionComponent<{
   hiddenCategories?: string[];
   /** Client side categories need to be queried from client, so image sampled need to be provided. */
   clientCategoryImageSamples?: Record<string, string[]>;
+  /** Categories listed before every other one. */
+  leadingCategories?: string[];
   onSelectCategory: (category: string) => void;
   unselectCategory: () => void;
 }> = ({
   selectedCategory,
   hiddenCategories,
   clientCategoryImageSamples = {},
+  leadingCategories,
   onSelectCategory,
   unselectCategory,
 }) => {
@@ -39,12 +42,14 @@ export const AssetCategoriesSelectors: FunctionComponent<{
   const categoryAssetSampleImages: Record<string, string[]> = useMemo(
     () => ({
       ...Object.fromEntries(
-        ASSET_CATEGORY_KEYS.map((category) => [category, [] as string[]])
+        [...(leadingCategories ?? []), ...ASSET_CATEGORY_KEYS].map(
+          (category) => [category, [] as string[]]
+        )
       ),
       ...serverCategoryImageSamples,
       ...clientCategoryImageSamples,
     }),
-    [serverCategoryImageSamples, clientCategoryImageSamples]
+    [serverCategoryImageSamples, clientCategoryImageSamples, leadingCategories]
   );
 
   /** Selected moved to front of list of categories. */

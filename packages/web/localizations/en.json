@@ -177,6 +177,7 @@
       "reminder": "You can always deactivate this setting in the settings modal."
     },
     "categories": {
+      "myAssets": "My assets",
       "new": "Newest",
       "defi": "DeFi",
       "stablecoin": "Stablecoins",

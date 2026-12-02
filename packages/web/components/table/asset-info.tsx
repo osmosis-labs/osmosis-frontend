@@ -35,6 +35,7 @@ import {
 } from "~/hooks";
 import { useConst } from "~/hooks/use-const";
 import { useShowPreviewAssets } from "~/hooks/use-show-preview-assets";
+import { useWallet } from "~/hooks/use-wallet";
 import { ActivateUnverifiedTokenConfirmation } from "~/modals";
 import { useUserSettingsStore } from "~/stores/user-settings-store";
 import { theme } from "~/tailwind.config";
@@ -57,13 +58,18 @@ type SortKey =
     >["keyPath"]
   | undefined;
 
+/** Category that lists only the assets the connected wallet holds. Synthesized
+ *  on the client from the wallet's balances, not an assetlist category. */
+const MY_ASSETS_CATEGORY = "myAssets";
+
 /** Query filters that depend only on which category is selected.
  *
  *  Top Gainers needs the market-quality gates because a shallow-pool price blip
  *  otherwise fabricates a fake gainer. New only needs variant exclusion: it is
  *  date-ordered, so a liquidity floor would hide legitimately new small
  *  listings, but a newly listed alloy constituent should not appear next to the
- *  alloy it backs. */
+ *  alloy it backs. My assets drops the liquidity floor so a long-tail holding
+ *  still gets a row. */
 export function getCategoryFilters(selectedCategory: string | undefined): {
   excludeVariants: boolean;
   excludeStablecoins: boolean;
@@ -76,7 +82,11 @@ export function getCategoryFilters(selectedCategory: string | undefined): {
   return {
     excludeVariants: isTopGainers || selectedCategory === "new",
     excludeStablecoins: isTopGainers,
-    minLiquidity: isTopGainers ? 5000 : undefined,
+    minLiquidity: isTopGainers
+      ? 5000
+      : selectedCategory === MY_ASSETS_CATEGORY
+        ? 0
+        : undefined,
     minVolume24h: isTopGainers ? 1000 : undefined,
     maxPriceChange24h: isTopGainers ? 1000 : undefined,
   };
@@ -129,7 +139,9 @@ export const AssetsInfoTable: FunctionComponent<{
   }, [selectCategory]);
   const categories = useMemo(
     () =>
-      selectedCategory && selectedCategory !== "topGainers"
+      selectedCategory &&
+      selectedCategory !== "topGainers" &&
+      selectedCategory !== MY_ASSETS_CATEGORY
         ? [selectedCategory]
         : undefined,
     [selectedCategory]
@@ -191,6 +203,30 @@ export const AssetsInfoTable: FunctionComponent<{
 
   const { watchListDenoms, toggleWatchAssetDenom } = useUserWatchlist();
 
+  // my assets: the wallet's held denoms, fetched only once the chip is selected
+  const { address } = useWallet();
+  const isMyAssets = selectedCategory === MY_ASSETS_CATEGORY && !!address;
+  const { data: userBalances } = api.local.balances.getUserBalances.useQuery(
+    { bech32Address: address ?? "" },
+    { enabled: isMyAssets }
+  );
+  const heldBalances = useMemo(
+    () =>
+      userBalances?.filter(
+        ({ denom, coin }) =>
+          !denom.startsWith("gamm") && coin?.toDec().isPositive()
+      ),
+    [userBalances]
+  );
+  const leadingCategories = useMemo(
+    () => (address ? [MY_ASSETS_CATEGORY] : undefined),
+    [address]
+  );
+  const myAssetsDenoms = useMemo(
+    () => heldBalances?.map(({ denom }) => denom),
+    [heldBalances]
+  );
+
   // Query
   const {
     data: assetPagesData,
@@ -208,18 +244,23 @@ export const AssetsInfoTable: FunctionComponent<{
       onlyVerified:
         selectedCategory === "topGainers"
           ? true
-          : showUnverifiedAssets === false && !searchQuery,
+          : // the user's own holdings are listed whether verified or not
+            !isMyAssets && showUnverifiedAssets === false && !searchQuery,
       includePreview,
       sort,
       watchListDenoms,
       categories,
       ...categoryFilters,
-      // variants fold under their canonical asset; search results stay flat
-      groupVariants: !searchQuery,
+      denoms: isMyAssets ? myAssetsDenoms : undefined,
+      // variants fold under their canonical asset; search results and
+      // my assets (what the wallet actually holds) stay flat
+      groupVariants: !searchQuery && !isMyAssets,
       minLiquidity:
         categoryFilters.minLiquidity ?? (searchQuery ? 0 : undefined),
     },
     {
+      // wait for the balances, or my assets would briefly list every asset
+      enabled: !isMyAssets || !!myAssetsDenoms,
       getNextPageParam: (lastPage) => lastPage.nextCursor,
       initialCursor: 0,
       // Don't carry rows over from a query that failed: during an outage they'd show
@@ -256,18 +297,22 @@ export const AssetsInfoTable: FunctionComponent<{
     }
     return assets;
   }, [isMarketDataUnavailable, selectedCategory, assetPagesData]);
-  const clientCategoryImageSamples = useMemo(() => {
-    if (selectedCategory === "topGainers") {
-      const topGainers = assetsData
-        .filter((asset) => asset.isVerified)
-        .slice(undefined, 3);
-      return {
-        topGainers: topGainers
-          .map((asset) => asset.coinImageUrl)
-          .filter((url): url is string => !!url),
-      };
-    } else return { topGainers: [] };
-  }, [assetsData, selectedCategory]);
+  const clientCategoryImageSamples = useMemo((): Record<string, string[]> => {
+    const topGainers =
+      selectedCategory === "topGainers"
+        ? assetsData
+            .filter((asset) => asset.isVerified)
+            .slice(undefined, 3)
+            .map((asset) => asset.coinImageUrl)
+            .filter((url): url is string => !!url)
+        : [];
+    if (!address) return { topGainers };
+    const myAssets = (heldBalances ?? [])
+      .map(({ coin }) => coin?.currency.coinImageUrl)
+      .filter((url): url is string => !!url)
+      .slice(undefined, 3);
+    return { topGainers, [MY_ASSETS_CATEGORY]: myAssets };
+  }, [assetsData, selectedCategory, heldBalances, address]);
   const noSearchResults = Boolean(searchQuery) && !assetsData.length;
 
   // Define columns
@@ -577,6 +622,7 @@ export const AssetsInfoTable: FunctionComponent<{
         <AssetCategoriesSelectors
           selectedCategory={selectedCategory}
           hiddenCategories={useConst(["new", "topGainers"])}
+          leadingCategories={leadingCategories}
           onSelectCategory={selectCategory}
           unselectCategory={unselectCategory}
           clientCategoryImageSamples={clientCategoryImageSamples}

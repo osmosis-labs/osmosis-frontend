@@ -177,6 +177,7 @@
       "reminder": "この設定は、設定モーダルでいつでも無効にできます。"
     },
     "categories": {
+      "myAssets": "保有資産",
       "new": "最新",
       "defi": "DeFi",
       "stablecoin": "ステーブルコイン",

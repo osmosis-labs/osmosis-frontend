@@ -177,6 +177,7 @@
       "reminder": "您始终可以在设置模式中停用此设置。"
     },
     "categories": {
+      "myAssets": "我的资产",
       "new": "最新",
       "defi": "去中心化金融",
       "stablecoin": "稳定币",

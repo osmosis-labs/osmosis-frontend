@@ -177,6 +177,7 @@
       "reminder": "Vous pouvez toujours désactiver ce paramètre dans la modale des paramètres."
     },
     "categories": {
+      "myAssets": "Mes actifs",
       "new": "Le plus récent",
       "defi": "DéFi",
       "stablecoin": "Pièces stables",

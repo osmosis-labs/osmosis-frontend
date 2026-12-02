@@ -177,6 +177,7 @@
       "reminder": "Você sempre pode desativar esta configuração no modal de configurações."
     },
     "categories": {
+      "myAssets": "Meus ativos",
       "new": "O mais novo",
       "defi": "DeFi",
       "stablecoin": "Moedas estáveis",
