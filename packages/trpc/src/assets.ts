@@ -370,8 +370,10 @@ export const assetsRouter = createTRPCRouter({
             // never splits a group. Search results stay flat so a query for a
             // variant's symbol finds its row directly. Lists that exclude variants
             // (Top Gainers, New) stay flat too, or grouping would add them back.
+            // A denoms list stays flat too: grouping would add alloy members
+            // that weren't asked for.
             const isGrouping = Boolean(
-              groupVariants && !search && !excludeVariants
+              groupVariants && !search && !excludeVariants && !denoms
             );
             const alloyMembers = isGrouping
               ? await getAlloyMembers({ ...ctx, listedAssets: assets })

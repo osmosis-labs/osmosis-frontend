@@ -137,18 +137,25 @@ export const AssetsInfoTable: FunctionComponent<{
   const onSelectTopGainers = useCallback(() => {
     selectCategory("topGainers");
   }, [selectCategory]);
+  // my assets needs a wallet: without an address (disconnected, or still
+  // reconnecting) the page shows the normal view instead
+  const { address } = useWallet();
+  const activeCategory =
+    selectedCategory === MY_ASSETS_CATEGORY && !address
+      ? undefined
+      : selectedCategory;
   const categories = useMemo(
     () =>
-      selectedCategory &&
-      selectedCategory !== "topGainers" &&
-      selectedCategory !== MY_ASSETS_CATEGORY
-        ? [selectedCategory]
+      activeCategory &&
+      activeCategory !== "topGainers" &&
+      activeCategory !== MY_ASSETS_CATEGORY
+        ? [activeCategory]
         : undefined,
-    [selectedCategory]
+    [activeCategory]
   );
   const categoryFilters = useMemo(
-    () => getCategoryFilters(selectedCategory),
-    [selectedCategory]
+    () => getCategoryFilters(activeCategory),
+    [activeCategory]
   );
 
   useMount(() => {
@@ -204,8 +211,7 @@ export const AssetsInfoTable: FunctionComponent<{
   const { watchListDenoms, toggleWatchAssetDenom } = useUserWatchlist();
 
   // my assets: the wallet's held denoms, fetched only once the chip is selected
-  const { address } = useWallet();
-  const isMyAssets = selectedCategory === MY_ASSETS_CATEGORY && !!address;
+  const isMyAssets = activeCategory === MY_ASSETS_CATEGORY;
   const { data: userBalances } = api.local.balances.getUserBalances.useQuery(
     { bech32Address: address ?? "" },
     { enabled: isMyAssets }
@@ -226,6 +232,9 @@ export const AssetsInfoTable: FunctionComponent<{
     () => heldBalances?.map(({ denom }) => denom),
     [heldBalances]
   );
+  // the market query is held until the balances arrive; meanwhile show a
+  // spinner, not the previous list's rows
+  const isAwaitingBalances = isMyAssets && !myAssetsDenoms;
 
   // Query
   const {
@@ -286,7 +295,7 @@ export const AssetsInfoTable: FunctionComponent<{
   const assetsData = useMemo(() => {
     // Rows kept from an earlier load (including the persisted cache) would show
     // last-known prices.
-    if (isMarketDataUnavailable) return [];
+    if (isMarketDataUnavailable || isAwaitingBalances) return [];
     const assets = assetPagesData?.pages.flatMap((page) => page?.items) ?? [];
     if (selectedCategory === "topGainers") {
       // The server sort keeps rows with an unknown 24h change (last); they are not
@@ -296,7 +305,12 @@ export const AssetsInfoTable: FunctionComponent<{
         .slice(undefined, 10);
     }
     return assets;
-  }, [isMarketDataUnavailable, selectedCategory, assetPagesData]);
+  }, [
+    isMarketDataUnavailable,
+    isAwaitingBalances,
+    selectedCategory,
+    assetPagesData,
+  ]);
   const clientCategoryImageSamples = useMemo((): Record<string, string[]> => {
     const topGainers =
       selectedCategory === "topGainers"
@@ -614,7 +628,7 @@ export const AssetsInfoTable: FunctionComponent<{
       <section ref={highlightsRef} className="mb-4">
         <HighlightsCategories
           className="lg:-mx-4 lg:px-4"
-          isCategorySelected={!!selectedCategory}
+          isCategorySelected={!!activeCategory}
           onSelectAllTopGainers={onSelectTopGainers}
         />
       </section>
@@ -685,7 +699,7 @@ export const AssetsInfoTable: FunctionComponent<{
               ))}
             </tr>
           )}
-          {isLoading && (
+          {(isLoading || isAwaitingBalances) && (
             <tr>
               <td className="!text-center" colSpan={collapsedColumns.length}>
                 <Spinner />
