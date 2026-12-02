@@ -212,10 +212,11 @@ export const AssetsInfoTable: FunctionComponent<{
 
   // my assets: the wallet's held denoms, fetched only once the chip is selected
   const isMyAssets = activeCategory === MY_ASSETS_CATEGORY;
-  const { data: userBalances } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address: address ?? "" },
-    { enabled: isMyAssets }
-  );
+  const { data: userBalances, isPending: isBalancesPending } =
+    api.local.balances.getUserBalances.useQuery(
+      { bech32Address: address ?? "" },
+      { enabled: isMyAssets }
+    );
   const heldBalances = useMemo(
     () =>
       userBalances?.filter(
@@ -232,9 +233,9 @@ export const AssetsInfoTable: FunctionComponent<{
     () => heldBalances?.map(({ denom }) => denom),
     [heldBalances]
   );
-  // the market query is held until the balances arrive; meanwhile show a
-  // spinner, not the previous list's rows
-  const isAwaitingBalances = isMyAssets && !myAssetsDenoms;
+  // the market query is held until the balances arrive; a failed balance
+  // query ends in an empty table rather than an endless spinner
+  const isAwaitingBalances = isMyAssets && isBalancesPending;
 
   // Query
   const {
@@ -273,9 +274,10 @@ export const AssetsInfoTable: FunctionComponent<{
       getNextPageParam: (lastPage) => lastPage.nextCursor,
       initialCursor: 0,
       // Don't carry rows over from a query that failed: during an outage they'd show
-      // last-known prices while the new filters load.
+      // last-known prices while the new filters load. My assets never shows another
+      // list's (or another wallet's) rows, so it shows the spinner instead.
       placeholderData: (previousData, previousQuery) =>
-        previousQuery?.state.status === "error"
+        isMyAssets || previousQuery?.state.status === "error"
           ? undefined
           : keepPreviousData(previousData),
       // A failing server times out after about 12 s; one retry is enough.
@@ -295,7 +297,7 @@ export const AssetsInfoTable: FunctionComponent<{
   const assetsData = useMemo(() => {
     // Rows kept from an earlier load (including the persisted cache) would show
     // last-known prices.
-    if (isMarketDataUnavailable || isAwaitingBalances) return [];
+    if (isMarketDataUnavailable) return [];
     const assets = assetPagesData?.pages.flatMap((page) => page?.items) ?? [];
     if (selectedCategory === "topGainers") {
       // The server sort keeps rows with an unknown 24h change (last); they are not
@@ -305,12 +307,7 @@ export const AssetsInfoTable: FunctionComponent<{
         .slice(undefined, 10);
     }
     return assets;
-  }, [
-    isMarketDataUnavailable,
-    isAwaitingBalances,
-    selectedCategory,
-    assetPagesData,
-  ]);
+  }, [isMarketDataUnavailable, selectedCategory, assetPagesData]);
   const clientCategoryImageSamples = useMemo((): Record<string, string[]> => {
     const topGainers =
       selectedCategory === "topGainers"
@@ -321,10 +318,14 @@ export const AssetsInfoTable: FunctionComponent<{
             .filter((url): url is string => !!url)
         : [];
     if (!address) return { topGainers };
-    const myAssets = (heldBalances ?? [])
-      .map(({ coin }) => coin?.currency.coinImageUrl)
-      .filter((url): url is string => !!url)
-      .slice(undefined, 3);
+    // variants can share an icon; the images are keyed by url
+    const myAssets = [
+      ...new Set(
+        (heldBalances ?? [])
+          .map(({ coin }) => coin?.currency.coinImageUrl)
+          .filter((url): url is string => !!url)
+      ),
+    ].slice(undefined, 3);
     return { topGainers, [MY_ASSETS_CATEGORY]: myAssets };
   }, [assetsData, selectedCategory, heldBalances, address]);
   const noSearchResults = Boolean(searchQuery) && !assetsData.length;
