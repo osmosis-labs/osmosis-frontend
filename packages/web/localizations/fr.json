@@ -1449,7 +1449,11 @@
     "invalidPrice": "Prix invalide",
     "priceTooLow": "Prix trop bas",
     "priceTooHigh": "Prix trop élevé",
-    "marketPriceUnavailable": "Prix du marché indisponible",
+    "marketPriceUnknownEnterPrice": "Aucun prix du marché. Saisissez un prix limite.",
+    "unknownMarketPrice": {
+      "title": "Aucun prix du marché pour {denom}",
+      "description": "La liquidité est insuffisante pour établir le prix de {denom}, nous ne pouvons donc pas vous avertir si votre prix limite est éloigné du marché. Vérifiez le prix avant de passer l'ordre."
+    },
     "quoteOffPeg": "L'actif de cotation est trop éloigné de 1 $",
     "quoteOffPegWarning": "{denom} s'échange à {price}. Les prix limites supposent 1 {denom} = 1 $.",
     "quotePegUnverified": "Impossible de vérifier {denom} par rapport à 1 $. Les prix limites supposent 1 {denom} = 1 $.",

@@ -1449,7 +1449,11 @@
     "invalidPrice": "अमान्य मूल्य",
     "priceTooLow": "कीमत बहुत कम है",
     "priceTooHigh": "कीमत बहुत अधिक है",
-    "marketPriceUnavailable": "बाज़ार मूल्य उपलब्ध नहीं है",
+    "marketPriceUnknownEnterPrice": "कोई बाज़ार मूल्य नहीं। लिमिट मूल्य दर्ज करें।",
+    "unknownMarketPrice": {
+      "title": "{denom} के लिए कोई बाज़ार मूल्य नहीं",
+      "description": "{denom} का मूल्य तय करने के लिए पर्याप्त तरलता नहीं है, इसलिए अगर आपका लिमिट मूल्य बाज़ार से दूर है तो हम आपको चेतावनी नहीं दे सकते। ऑर्डर देने से पहले मूल्य जाँच लें।"
+    },
     "quoteOffPeg": "कोट एसेट $1 से बहुत दूर है",
     "quoteOffPegWarning": "{denom} {price} पर ट्रेड हो रहा है। लिमिट कीमतें 1 {denom} = $1 मानती हैं।",
     "quotePegUnverified": "{denom} को $1 के सापेक्ष जाँचा नहीं जा सका। लिमिट कीमतें 1 {denom} = $1 मानती हैं।",

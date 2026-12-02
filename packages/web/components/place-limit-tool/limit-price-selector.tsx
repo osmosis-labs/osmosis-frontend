@@ -38,7 +38,11 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
   const [input, setInput] = useState<HTMLInputElement | null>(null);
   const { t } = useTranslation();
   const { priceState } = swapState;
-  const [inputMode, setInputMode] = useState(InputMode.Price);
+  const [selectedInputMode, setInputMode] = useState(InputMode.Price);
+  // A percentage needs a market price to be relative to.
+  const inputMode = priceState.isMarketPriceUnknown
+    ? InputMode.Price
+    : selectedInputMode;
 
   const swapInputMode = useCallback(() => {
     setInputMode(
@@ -153,7 +157,13 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
         className="absolute top-0 h-0.5 w-[512px] -translate-x-5 bg-[#3C356D4A]"
         style={{ width: width + 40 }}
       />
-      {!priceState.priceError ? (
+      {priceState.isMarketPriceUnknown && !priceState.priceError ? (
+        <span className="body2 sm:caption flex min-h-[32px] items-center text-rust-400">
+          {t("limitOrders.unknownMarketPrice.title", {
+            denom: swapState.baseAsset?.coinDenom ?? "",
+          })}
+        </span>
+      ) : !priceState.priceError ? (
         <GenericDisclaimer
           disabled={!swapState.priceState.isBeyondOppositePrice}
           title={
@@ -216,7 +226,10 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
       <label className="flex w-full items-center justify-between">
         <div className="inline-flex items-end gap-1 py-3 text-h6 font-h6">
           <SkeletonLoader
-            isLoaded={priceState.spotPrice && !priceState.isLoading}
+            isLoaded={
+              (priceState.spotPrice || priceState.isMarketPriceUnknown) &&
+              !priceState.isLoading
+            }
           >
             {inputMode === InputMode.Price && (
               <span

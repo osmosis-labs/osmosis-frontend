@@ -1449,7 +1449,11 @@
     "invalidPrice": "价格无效",
     "priceTooLow": "价格太低",
     "priceTooHigh": "价格太高",
-    "marketPriceUnavailable": "市场价格不可用",
+    "marketPriceUnknownEnterPrice": "没有市场价格。请输入限价。",
+    "unknownMarketPrice": {
+      "title": "{denom} 没有市场价格",
+      "description": "{denom} 的流动性不足以定价，因此如果您的限价远离市场，我们无法提醒您。下单前请核实价格。"
+    },
     "quoteOffPeg": "报价资产偏离 $1 过多",
     "quoteOffPegWarning": "{denom} 当前交易价格为 {price}。限价假定 1 {denom} = $1。",
     "quotePegUnverified": "无法核对 {denom} 与 $1 的价格。限价假定 1 {denom} = $1。",

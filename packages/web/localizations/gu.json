@@ -1449,7 +1449,11 @@
     "invalidPrice": "અમાન્ય કિંમત",
     "priceTooLow": "કિંમત ખૂબ ઓછી છે",
     "priceTooHigh": "કિંમત ખૂબ ઊંચી છે",
-    "marketPriceUnavailable": "બજાર કિંમત ઉપલબ્ધ નથી",
+    "marketPriceUnknownEnterPrice": "બજાર કિંમત નથી. લિમિટ કિંમત દાખલ કરો.",
+    "unknownMarketPrice": {
+      "title": "{denom} માટે બજાર કિંમત નથી",
+      "description": "{denom} ની કિંમત નક્કી કરવા માટે પૂરતી તરલતા નથી, તેથી તમારી લિમિટ કિંમત બજારથી દૂર હોય તો અમે તમને ચેતવી શકતા નથી. ઓર્ડર મૂકતા પહેલાં કિંમત તપાસો."
+    },
     "quoteOffPeg": "ક્વોટ એસેટ $1 થી ઘણી દૂર છે",
     "quoteOffPegWarning": "{denom} {price} પર ટ્રેડ થઈ રહ્યું છે. લિમિટ કિંમતો 1 {denom} = $1 માને છે.",
     "quotePegUnverified": "{denom} ને $1 સામે ચકાસી શકાયું નહીં. લિમિટ કિંમતો 1 {denom} = $1 માને છે.",

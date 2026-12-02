@@ -1234,6 +1234,9 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
           fromAsset={swapState.marketState.fromAsset}
           toAsset={swapState.marketState.toAsset}
           isBeyondOppositePrice={swapState.priceState.isBeyondOppositePrice}
+          isMarketPriceUnknown={
+            type === "limit" && swapState.priceState.isMarketPriceUnknown
+          }
           limitQuotePegNote={quotePegNote}
           quoteType={swapState.marketState.quoteType}
           priceImpactTokenOut={swapState.marketState.quote?.priceImpactTokenOut}
