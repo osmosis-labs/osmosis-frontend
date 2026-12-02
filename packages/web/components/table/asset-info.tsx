@@ -261,7 +261,9 @@ export const AssetsInfoTable: FunctionComponent<{
       watchListDenoms,
       categories,
       ...categoryFilters,
-      denoms: isMyAssets ? myAssetsDenoms : undefined,
+      // [] until the balances arrive: a key no other list shares, so a cached
+      // list (such as the same search without the chip) never shows here
+      denoms: isMyAssets ? (myAssetsDenoms ?? []) : undefined,
       // variants fold under their canonical asset; search results and
       // my assets (what the wallet actually holds) stay flat
       groupVariants: !searchQuery && !isMyAssets,
