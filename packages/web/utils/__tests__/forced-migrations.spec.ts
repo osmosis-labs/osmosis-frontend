@@ -1,12 +1,14 @@
 import type {
   AssetVariant,
   ForcedMigrationHolding,
+  OrderHolding,
 } from "@osmosis-labs/server";
 import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
 
 import {
   ForcedMigration,
   getActiveForcedMigrations,
+  getOrderDenomAmount,
   getPositionExitTolerancePercent,
   getShareExitTokenOutMins,
   HeldAssetAmount,
@@ -337,6 +339,32 @@ describe("getActiveForcedMigrations with per-position holdings", () => {
       now: NOW,
     });
     expect(active.positions).toEqual([order]);
+  });
+});
+
+describe("getOrderDenomAmount", () => {
+  it("keeps each side's raw amount when both sides are old denoms", () => {
+    // Ask selling WBTC for USDC.noble, partly filled: `oldDenomAmount` sums
+    // raw WBTC and raw USDC.noble.
+    const ask: OrderHolding = {
+      kind: "order",
+      orderbookAddress: "osmo1book",
+      orderId: 610,
+      tickId: 25126000,
+      direction: "ask",
+      baseDenom: "wbtc",
+      quoteDenom: USDC_NOBLE,
+      percentFilled: "0.5",
+      percentClaimed: "0.25",
+      inDenom: "wbtc",
+      outDenom: USDC_NOBLE,
+      remaining: "223426",
+      unclaimed: "90778186",
+      unfilledOutput: "181556373",
+      oldDenomAmount: "272557985",
+    };
+    expect(getOrderDenomAmount(ask, "wbtc").toString()).toBe("223426");
+    expect(getOrderDenomAmount(ask, USDC_NOBLE).toString()).toBe("272334559");
   });
 });
 

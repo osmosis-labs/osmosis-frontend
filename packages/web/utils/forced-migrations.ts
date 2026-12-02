@@ -1,6 +1,7 @@
 import type {
   AssetVariant,
   ForcedMigrationHolding,
+  OrderHolding,
 } from "@osmosis-labs/server";
 import { Dec, Int } from "@osmosis-labs/unit";
 
@@ -360,11 +361,14 @@ export function getActiveForcedMigrations({
       for (const holding of positions) {
         if (holding.kind === "order") {
           if (migration.fromDenoms.includes(holding.inDenom))
-            addValue(holding.inDenom, new Int(holding.remaining));
+            addValue(
+              holding.inDenom,
+              getOrderDenomAmount(holding, holding.inDenom)
+            );
           if (migration.fromDenoms.includes(holding.outDenom))
             addValue(
               holding.outDenom,
-              new Int(holding.unclaimed).add(new Int(holding.unfilledOutput))
+              getOrderDenomAmount(holding, holding.outDenom)
             );
         } else {
           for (const coin of holding.coins) {
@@ -458,6 +462,23 @@ export function getActiveForcedMigrations({
     .sort(
       (a, b) => deadlineSortValue(a.migration) - deadlineSortValue(b.migration)
     );
+}
+
+/**
+ * What a limit order holds of one old `denom`, raw: the unfilled amount when
+ * the order was placed with it, and the proceeds, filled or not, when the
+ * order fills into it. Read per denom because an order's two sides can belong
+ * to two migrations (WBTC/USDC.noble), and `oldDenomAmount` then sums raw
+ * amounts of both.
+ */
+export function getOrderDenomAmount(holding: OrderHolding, denom: string): Int {
+  let amount = new Int(0);
+  if (holding.inDenom === denom) amount = amount.add(toInt(holding.remaining));
+  if (holding.outDenom === denom)
+    amount = amount
+      .add(toInt(holding.unclaimed))
+      .add(toInt(holding.unfilledOutput));
+  return amount;
 }
 
 /** A held amount or value read from a portfolio that may predate these
