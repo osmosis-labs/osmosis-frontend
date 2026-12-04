@@ -831,6 +831,10 @@ export const useLimitPrice = ({
   // keeps the last one.
   const assetPrice =
     isSpotPriceFetched && !isSpotPriceError ? assetPriceData : undefined;
+  /** The price query has answered and there is no usable price, e.g. a base
+   *  asset whose pools are too thin to price. A typed limit price is then
+   *  allowed, but nothing can be checked against the market. */
+  const isMarketPriceUnknown = isSpotPriceFetched && !assetPrice;
 
   const [orderPrice, setOrderPrice] = useState("");
   const [manualPercentAdjusted, setManualPercentAdjusted] = useState("0");
@@ -893,8 +897,15 @@ export const useLimitPrice = ({
       }
 
       if (!isValidNumericalRawInput(price)) return;
-      // The price field isn't shown until there is a market price.
-      if (!spotPrice) return;
+      // While the price loads the field isn't shown. With no market price the
+      // typed price stands alone: there is no percentage to compare it with.
+      if (!spotPrice) {
+        if (!isMarketPriceUnknown) return;
+        setPriceLock(true);
+        setOrderPrice(price);
+        setManualPercentAdjusted("");
+        return;
+      }
 
       const newPrice = new Dec(price.length > 0 ? price : "0");
 
@@ -928,7 +939,7 @@ export const useLimitPrice = ({
             )
       );
     },
-    [setOrderPrice, spotPrice]
+    [setOrderPrice, spotPrice, isMarketPriceUnknown]
   );
 
   // Adjusts the percentage for placing the order.
@@ -1000,7 +1011,7 @@ export const useLimitPrice = ({
       return new Dec(orderPrice);
     }
 
-    // Placing is blocked without a market price (see `isValidPrice`).
+    // Without a market price only a typed price can be placed (see `isValidPrice`).
     if (!spotPrice) return new Dec(0);
 
     const percent =
@@ -1072,17 +1083,25 @@ export const useLimitPrice = ({
     reset();
   }
 
-  // A market price is required even for a typed price: the beyond-market
-  // warning and the loss acknowledgement depend on it.
-  const isValidPrice =
-    Boolean(spotPrice) &&
-    (isValidInputPrice || !orderPrice || new Dec(orderPrice).isZero());
+  // With a market price, an empty field means "at market". Without one only a
+  // typed price is valid, and the review gates it on `isMarketPriceUnknown`
+  // since the beyond-market warning can't fire.
+  const isValidPrice = spotPrice
+    ? isValidInputPrice || !orderPrice || new Dec(orderPrice).isZero()
+    : isMarketPriceUnknown && isValidInputPrice;
 
   const priceError = useMemo(() => {
     if (!spotPrice) {
-      return isSpotPriceFetched
-        ? "limitOrders.marketPriceUnavailable"
-        : undefined;
+      if (!isMarketPriceUnknown) return;
+      if (!orderPrice || new Dec(orderPrice).isZero()) {
+        return "limitOrders.marketPriceUnknownEnterPrice";
+      }
+      // `price` is zero for an out-of-range input here, so check what was typed.
+      const typedPrice = new Dec(orderPrice);
+      if (typedPrice.lt(minPrice)) return "limitOrders.priceTooLow";
+      if (typedPrice.gt(maxPrice)) return "limitOrders.priceTooHigh";
+      if (!isValidInputPrice) return "limitOrders.invalidPrice";
+      return;
     }
 
     if (price.lt(minPrice)) {
@@ -1108,11 +1127,12 @@ export const useLimitPrice = ({
     isValidInputPrice,
     orderPrice,
     spotPrice,
-    isSpotPriceFetched,
+    isMarketPriceUnknown,
   ]);
 
   return {
     spotPrice,
+    isMarketPriceUnknown,
     orderPrice,
     price,
     priceFiat,

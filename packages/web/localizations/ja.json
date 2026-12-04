@@ -1460,7 +1460,11 @@
     "invalidPrice": "無効な価格",
     "priceTooLow": "価格が低すぎる",
     "priceTooHigh": "価格が高すぎる",
-    "marketPriceUnavailable": "市場価格を取得できません",
+    "marketPriceUnknownEnterPrice": "市場価格がありません。指値を入力してください。",
+    "unknownMarketPrice": {
+      "title": "{denom} の市場価格がありません",
+      "description": "{denom} の価格を算出するのに十分な流動性がないため、指値が市場から大きく離れていても警告できません。注文する前に価格を確認してください。"
+    },
     "quoteOffPeg": "クォート資産が$1から大きく乖離しています",
     "quoteOffPegWarning": "{denom}は{price}で取引されています。指値価格は1 {denom} = $1を前提としています。",
     "quotePegUnverified": "{denom}を$1と照合できませんでした。指値価格は1 {denom} = $1を前提としています。",

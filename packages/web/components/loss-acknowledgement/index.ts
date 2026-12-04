@@ -73,6 +73,12 @@ export interface LossFigures {
    */
   warnValueDisparity?: boolean;
   /**
+   * True limit order on a base asset with no market price, so its price can't
+   * be checked against the market (`warnMarketFill` can't fire). Trade
+   * surfaces only; it has no figure, so it stamps nothing into the memo.
+   */
+  warnUnknownMarketPrice?: boolean;
+  /**
    * Quote bundles an Osmosis swap whose price impact is unknown. Bridge-only —
    * the trade surfaces quote their own impact directly and omit this.
    */
@@ -105,6 +111,7 @@ export function hasActiveWarning(figures: LossFigures): boolean {
     figures.warnPriceImpact ||
     (figures.warnMarketFill ?? false) ||
     (figures.warnValueDisparity ?? false) ||
+    (figures.warnUnknownMarketPrice ?? false) ||
     (figures.swapImpactUnknown ?? false)
   );
 }
@@ -149,6 +156,9 @@ export function shouldResetAcknowledgement(
     return true;
   }
   if (current.swapImpactUnknown && !acknowledged.swapImpactUnknown) return true;
+  if (current.warnUnknownMarketPrice && !acknowledged.warnUnknownMarketPrice) {
+    return true;
+  }
 
   // No tolerance for slippage. On a trade it is a tolerance the user typed, so a
   // tolerated increase would sign a looser bound than the memo claims; on the
