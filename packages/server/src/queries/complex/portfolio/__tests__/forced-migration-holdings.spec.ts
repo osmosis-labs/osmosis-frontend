@@ -171,8 +171,8 @@ describe("getOrderHoldings", () => {
     ...overrides,
   });
 
-  it("counts a bid's unfilled amount and an ask's unclaimed proceeds in the old denom", () => {
-    const [bid, partialBid, ask] = getOrderHoldings({
+  it("counts a bid's unfilled amount and an ask's proceeds, filled or not, in the old denom", () => {
+    const [bid, partialBid, ask, openAsk] = getOrderHoldings({
       orders: [
         order("bid"),
         // Half filled, nothing claimed yet: `quantity` is still the placed
@@ -185,7 +185,7 @@ describe("getOrderHoldings", () => {
           percentFilled: "0.5",
           percentClaimed: "0.25",
         }),
-        // Placed with OSMO and not filled: nothing in USDC.noble yet.
+        // Placed with OSMO and not filled: pays USDC.noble when it fills.
         order("ask"),
       ],
       oldDenoms: new Set([USDC_NOBLE]),
@@ -202,7 +202,13 @@ describe("getOrderHoldings", () => {
     expect(ask).toMatchObject({
       outDenom: USDC_NOBLE,
       unclaimed: "500000",
-      oldDenomAmount: "500000",
+      unfilledOutput: "1000000",
+      oldDenomAmount: "1500000",
+    });
+    expect(openAsk).toMatchObject({
+      unclaimed: "0",
+      unfilledOutput: "500",
+      oldDenomAmount: "500",
     });
   });
 });

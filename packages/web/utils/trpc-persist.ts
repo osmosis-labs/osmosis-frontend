@@ -20,8 +20,10 @@ const PERSIST_EXCLUDED_KEYS = [
  * v7: `local.portfolio.getPortfolioAssets` `heldAssets` gained `amount` and
  * `fiatValue`.
  * v8: `local.portfolio.getPortfolioAssets` gained `unpricedAssets`.
+ * v9: `local.portfolio.getForcedMigrationHoldings` order rows gained
+ * `unfilledOutput`.
  */
-export const PERSIST_BUSTER = "v8";
+export const PERSIST_BUSTER = "v9";
 
 /**
  * Which queries the persisted cache keeps. Only successful queries: v5

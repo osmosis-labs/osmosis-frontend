@@ -100,6 +100,9 @@ export type OrderHolding = {
   remaining: string;
   /** Filled but not yet claimed, raw `outDenom`. */
   unclaimed: string;
+  /** What the unfilled part pays out at the order's tick price once it
+   *  fills, raw `outDenom`. */
+  unfilledOutput: string;
   oldDenomAmount: string;
 };
 
@@ -515,8 +518,10 @@ export function getConcentratedHoldings({
 
 /**
  * Limit orders holding an old denom: the unfilled amount when it was placed
- * with one (a bid on a book quoted in it), and filled but unclaimed proceeds
- * when it fills into one (an ask on such a book).
+ * with one (a bid on a book quoted in it), and the proceeds when it fills into
+ * one (an ask on such a book). An ask's proceeds count both the filled but
+ * unclaimed part and what the unfilled part will pay out, since a fill after
+ * the deadline still pays the old denom.
  */
 export function getOrderHoldings({
   orders,
@@ -545,10 +550,15 @@ export function getOrderHoldings({
     const unclaimed = unfilledClaims.isPositive()
       ? new Dec(order.output).mul(unfilledClaims).truncate()
       : new Int(0);
+    // `output` is what the whole placed quantity pays at the tick price.
+    const unfilledOutput = unfilledFraction.isPositive()
+      ? new Dec(order.output).mul(unfilledFraction).truncate()
+      : new Int(0);
 
     let oldDenomAmount = new Int(0);
     if (oldDenoms.has(inDenom)) oldDenomAmount = oldDenomAmount.add(remaining);
-    if (oldDenoms.has(outDenom)) oldDenomAmount = oldDenomAmount.add(unclaimed);
+    if (oldDenoms.has(outDenom))
+      oldDenomAmount = oldDenomAmount.add(unclaimed).add(unfilledOutput);
     if (!oldDenomAmount.isPositive()) return [];
 
     return [
@@ -566,6 +576,7 @@ export function getOrderHoldings({
         outDenom,
         remaining: remaining.toString(),
         unclaimed: unclaimed.toString(),
+        unfilledOutput: unfilledOutput.toString(),
         oldDenomAmount: oldDenomAmount.toString(),
       },
     ];
