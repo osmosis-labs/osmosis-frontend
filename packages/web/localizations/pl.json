@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Odbiór przesłany do Ethereum.",
       "viewOnEtherscan": "Zobacz na Etherscan",
       "ethereumTxReverted": "Transakcja odbioru nie powiodła się na Ethereum. Sprawdź przyczynę na Etherscan.",
+      "ethereumTxCancelled": "Transakcja odbioru została anulowana w Twoim portfelu. Możesz spróbować odebrać ponownie.",
       "ethereumTxStatusUnknown": "Nie udało się jeszcze potwierdzić transakcji Ethereum. Sprawdź jej status na Etherscan, zanim spróbujesz ponownie.",
       "viewOnSolscan": "Zobacz na Solscan",
       "waitingForWalletSignatureNamed": "Oczekiwanie na podpis z {wallet}...",

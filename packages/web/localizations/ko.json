@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "청구가 Ethereum에 제출되었습니다.",
       "viewOnEtherscan": "Etherscan에서 보기",
       "ethereumTxReverted": "Ethereum에서 청구 트랜잭션이 실패했습니다. Etherscan에서 원인을 확인하세요.",
+      "ethereumTxCancelled": "청구 트랜잭션이 지갑에서 취소되었습니다. 다시 청구를 시도할 수 있습니다.",
       "ethereumTxStatusUnknown": "아직 Ethereum 트랜잭션을 확인하지 못했습니다. 다시 시도하기 전에 Etherscan에서 상태를 확인하세요.",
       "viewOnSolscan": "Solscan에서 보기",
       "waitingForWalletSignatureNamed": "{wallet}의 서명을 기다리는 중...",

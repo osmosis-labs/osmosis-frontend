@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Récupération envoyée à Ethereum.",
       "viewOnEtherscan": "Voir sur Etherscan",
       "ethereumTxReverted": "La transaction de récupération a échoué sur Ethereum. Consultez Etherscan pour en connaître la raison.",
+      "ethereumTxCancelled": "La transaction de récupération a été annulée dans votre portefeuille. Vous pouvez réessayer de la récupérer.",
       "ethereumTxStatusUnknown": "Nous n'avons pas encore pu confirmer la transaction Ethereum. Vérifiez son statut sur Etherscan avant de réessayer.",
       "viewOnSolscan": "Voir sur Solscan",
       "waitingForWalletSignatureNamed": "En attente de la signature de {wallet}...",

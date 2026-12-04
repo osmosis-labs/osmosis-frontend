@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Resgate enviado para a Ethereum.",
       "viewOnEtherscan": "Ver no Etherscan",
       "ethereumTxReverted": "A transação de resgate falhou na Ethereum. Confira o motivo no Etherscan.",
+      "ethereumTxCancelled": "A transação de resgate foi cancelada na sua carteira. Você pode tentar resgatar novamente.",
       "ethereumTxStatusUnknown": "Ainda não conseguimos confirmar a transação na Ethereum. Verifique o status no Etherscan antes de tentar novamente.",
       "viewOnSolscan": "Ver no Solscan",
       "waitingForWalletSignatureNamed": "Aguardando a assinatura da {wallet}...",

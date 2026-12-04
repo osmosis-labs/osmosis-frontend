@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Revendicare trimisă către Ethereum.",
       "viewOnEtherscan": "Vezi pe Etherscan",
       "ethereumTxReverted": "Tranzacția de revendicare a eșuat pe Ethereum. Verifică motivul pe Etherscan.",
+      "ethereumTxCancelled": "Tranzacția de revendicare a fost anulată în portofelul tău. Poți încerca să revendici din nou.",
       "ethereumTxStatusUnknown": "Încă nu am putut confirma tranzacția Ethereum. Verifică starea ei pe Etherscan înainte să încerci din nou.",
       "viewOnSolscan": "Vezi pe Solscan",
       "waitingForWalletSignatureNamed": "Se așteaptă semnătura de la {wallet}...",

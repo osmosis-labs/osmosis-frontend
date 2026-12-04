@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "請求を Ethereum に送信しました。",
       "viewOnEtherscan": "Etherscan で表示",
       "ethereumTxReverted": "Ethereum で請求トランザクションが失敗しました。理由は Etherscan で確認してください。",
+      "ethereumTxCancelled": "請求トランザクションはウォレットでキャンセルされました。もう一度請求をお試しいただけます。",
       "ethereumTxStatusUnknown": "Ethereum トランザクションをまだ確認できませんでした。再試行する前に Etherscan でステータスを確認してください。",
       "viewOnSolscan": "Solscan で表示",
       "waitingForWalletSignatureNamed": "{wallet} の署名を待っています...",

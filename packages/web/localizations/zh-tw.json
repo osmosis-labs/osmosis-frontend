@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "領取請求已提交至 Ethereum。",
       "viewOnEtherscan": "在 Etherscan 上查看",
       "ethereumTxReverted": "領取交易在 Ethereum 上失敗。請在 Etherscan 上查看原因。",
+      "ethereumTxCancelled": "領取交易已在您的錢包中取消。您可以再次嘗試領取。",
       "ethereumTxStatusUnknown": "我們暫時無法確認這筆 Ethereum 交易。請先在 Etherscan 上查看其狀態，再重試。",
       "viewOnSolscan": "在 Solscan 上查看",
       "waitingForWalletSignatureNamed": "正在等待 {wallet} 簽名...",

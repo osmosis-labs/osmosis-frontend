@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Canje enviado a Ethereum.",
       "viewOnEtherscan": "Ver en Etherscan",
       "ethereumTxReverted": "La transacción de canje falló en Ethereum. Consulta Etherscan para ver el motivo.",
+      "ethereumTxCancelled": "La transacción de canje fue cancelada en tu billetera. Puedes intentar canjearla de nuevo.",
       "ethereumTxStatusUnknown": "Aún no pudimos confirmar la transacción de Ethereum. Consulta su estado en Etherscan antes de volver a intentarlo.",
       "viewOnSolscan": "Ver en Solscan",
       "waitingForWalletSignatureNamed": "Esperando la firma de {wallet}...",

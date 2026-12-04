@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Запрос на получение отправлен в Ethereum.",
       "viewOnEtherscan": "Посмотреть в Etherscan",
       "ethereumTxReverted": "Транзакция получения не выполнена в Ethereum. Причину можно посмотреть в Etherscan.",
+      "ethereumTxCancelled": "Транзакция получения была отменена в вашем кошельке. Вы можете попробовать получить средства снова.",
       "ethereumTxStatusUnknown": "Нам пока не удалось подтвердить транзакцию Ethereum. Проверьте её статус в Etherscan, прежде чем пробовать снова.",
       "viewOnSolscan": "Посмотреть в Solscan",
       "waitingForWalletSignatureNamed": "Ожидание подписи от {wallet}...",

@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Redeem submitted to Ethereum.",
       "viewOnEtherscan": "View on Etherscan",
       "ethereumTxReverted": "The redeem transaction failed on Ethereum. Check Etherscan for the reason.",
+      "ethereumTxCancelled": "The redeem transaction was cancelled in your wallet. You can try redeeming again.",
       "ethereumTxStatusUnknown": "We couldn't confirm the Ethereum transaction yet. Check Etherscan for its status before you try again.",
       "viewOnSolscan": "View on Solscan",
       "waitingForWalletSignatureNamed": "Waiting for {wallet} signature...",

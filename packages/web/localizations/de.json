@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Einlösung an Ethereum übermittelt.",
       "viewOnEtherscan": "Auf Etherscan ansehen",
       "ethereumTxReverted": "Die Einlösungstransaktion ist auf Ethereum fehlgeschlagen. Den Grund finden Sie auf Etherscan.",
+      "ethereumTxCancelled": "Die Einlösungstransaktion wurde in Ihrer Wallet abgebrochen. Sie können die Einlösung erneut versuchen.",
       "ethereumTxStatusUnknown": "Wir konnten die Ethereum-Transaktion noch nicht bestätigen. Prüfen Sie ihren Status auf Etherscan, bevor Sie es erneut versuchen.",
       "viewOnSolscan": "Auf Solscan ansehen",
       "waitingForWalletSignatureNamed": "Warten auf Signatur von {wallet}...",

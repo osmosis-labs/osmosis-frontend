@@ -55,16 +55,16 @@ jest.mock("@mysten/wallet-standard", () => ({
 const mockReadContract = jest.fn();
 const mockWaitForTransactionReceipt = jest.fn();
 const mockEncodeFunctionData = jest.fn((..._args: unknown[]) => "0xencoded");
+const mockKeccak256 = jest.fn(
+  (..._args: unknown[]): unknown => new Uint8Array(32)
+);
 jest.mock("viem", () => ({
-  BaseError: class BaseError extends Error {
-    shortMessage = "";
-  },
   createPublicClient: jest.fn(() => ({
     readContract: mockReadContract,
     waitForTransactionReceipt: mockWaitForTransactionReceipt,
   })),
   encodeFunctionData: (...args: unknown[]) => mockEncodeFunctionData(...args),
-  keccak256: jest.fn(() => new Uint8Array(32)),
+  keccak256: (...args: unknown[]) => mockKeccak256(...args),
   parseAbi: jest.fn(() => []),
 }));
 jest.mock("viem/chains", () => ({ mainnet: { id: 1 } }));
@@ -74,9 +74,11 @@ let mockEvmAccount: {
   chainId?: number;
   connector?: { name: string };
 } = {};
+const mockDisconnectEvmWallet = jest.fn();
 const mockSwitchChainAsync = jest.fn();
 const mockSendTransactionAsync = jest.fn();
 jest.mock("~/hooks/evm-wallet", () => ({
+  useDisconnectEvmWallet: () => ({ disconnect: mockDisconnectEvmWallet }),
   useEvmWalletAccount: () => mockEvmAccount,
   useSwitchEvmChain: () => ({ switchChainAsync: mockSwitchChainAsync }),
   useSendEvmTransaction: () => ({
@@ -1244,16 +1246,34 @@ describe("checkIfRedeemedOnEthereum", () => {
     jest.clearAllMocks();
   });
 
-  it("asks the Token Bridge whether the transfer is complete", async () => {
+  it("asks the Token Bridge whether the transfer is complete using the double-keccak VAA body digest", async () => {
+    // 1-byte version + 4-byte guardianSetIndex + 1-byte sigCount (1) + 66-byte sig + body
+    const body = Buffer.from("vaa-body");
+    const vaaBytes = Buffer.concat([
+      Buffer.from([1, 0, 0, 0, 7, 1]),
+      Buffer.alloc(66, 0xaa),
+      body,
+    ]);
+    const innerHash = new Uint8Array(32).fill(0x11);
+    const outerHash = `0x${"22".repeat(32)}`;
+    mockKeccak256.mockReturnValueOnce(innerHash).mockReturnValueOnce(outerHash);
     mockReadContract.mockResolvedValueOnce(true);
 
-    expect(
-      await checkIfRedeemedOnEthereum(makeEthereumOperation() as any)
-    ).toBe(true);
+    const op = makeEthereumOperation();
+    op.vaa.raw = vaaBytes.toString("base64");
+
+    expect(await checkIfRedeemedOnEthereum(op as any)).toBe(true);
+    expect(mockKeccak256).toHaveBeenNthCalledWith(
+      1,
+      new Uint8Array(body),
+      "bytes"
+    );
+    expect(mockKeccak256).toHaveBeenNthCalledWith(2, innerHash);
     expect(mockReadContract).toHaveBeenCalledWith(
       expect.objectContaining({
         address: ETHEREUM_TOKEN_BRIDGE,
         functionName: "isTransferCompleted",
+        args: [outerHash],
       })
     );
   });
@@ -1270,12 +1290,24 @@ describe("checkIfRedeemedOnEthereum", () => {
 describe("WormholeRedeem Ethereum redeem", () => {
   const originalFetch = global.fetch;
 
-  const lookUpEthereumTransfer = ({ completed = false } = {}) => {
+  const lookUpEthereumTransfer = ({
+    completed = false,
+    operation = makeEthereumOperation(),
+  }: {
+    completed?: boolean;
+    operation?: ReturnType<typeof makeEthereumOperation>;
+  } = {}) => {
     mockedApiClient.mockResolvedValueOnce({
-      operations: [makeEthereumOperation()],
+      operations: [operation],
     });
-    // isTransferCompleted on the Token Bridge.
-    mockReadContract.mockResolvedValueOnce(completed);
+    // isTransferCompleted on the Token Bridge (skipped when Wormholescan
+    // already reports targetChain.status === "completed").
+    if (
+      (operation as { targetChain?: { status?: string } }).targetChain
+        ?.status !== "completed"
+    ) {
+      mockReadContract.mockResolvedValueOnce(completed);
+    }
     // The VAA's guardian set is the current one.
     global.fetch = jest.fn(async () => ({
       ok: true,
@@ -1309,6 +1341,20 @@ describe("WormholeRedeem Ethereum redeem", () => {
     expect(
       screen.queryByText("Open on Wormholescan to redeem")
     ).not.toBeInTheDocument();
+  });
+
+  it("allows disconnecting the connected Ethereum wallet", async () => {
+    mockEvmAccount = {
+      address: ETHEREUM_RECIPIENT,
+      chainId: 1,
+      connector: { name: "MetaMask" },
+    };
+
+    lookUpEthereumTransfer();
+
+    fireEvent.click(await screen.findByText("Disconnect"));
+
+    expect(mockDisconnectEvmWallet).toHaveBeenCalledTimes(1);
   });
 
   it("switches to Ethereum, submits the VAA to the Token Bridge and confirms the redeem", async () => {
@@ -1377,6 +1423,236 @@ describe("WormholeRedeem Ethereum redeem", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the broadcast Etherscan link when receipt polling fails and a retry is rejected", async () => {
+    mockEvmAccount = {
+      address: ETHEREUM_RECIPIENT,
+      chainId: 1,
+      connector: { name: "MetaMask" },
+    };
+    mockSendTransactionAsync.mockResolvedValueOnce("0xfirsthash");
+    mockWaitForTransactionReceipt.mockRejectedValueOnce(new Error("timeout"));
+
+    lookUpEthereumTransfer();
+
+    fireEvent.click(await screen.findByText("Redeem on Ethereum"));
+
+    expect(
+      await screen.findByText(/couldn't confirm the Ethereum transaction yet/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("View on Etherscan")).toHaveAttribute(
+      "href",
+      "https://etherscan.io/tx/0xfirsthash"
+    );
+
+    const rejected = Object.assign(
+      new Error("User rejected the request.\n\nDocs: https://viem.sh"),
+      { shortMessage: "User rejected the request." }
+    );
+    mockSendTransactionAsync.mockRejectedValueOnce(rejected);
+
+    fireEvent.click(screen.getByText("Redeem on Ethereum"));
+
+    expect(
+      await screen.findByText("User rejected the request.")
+    ).toBeInTheDocument();
+    expect(screen.getByText("View on Etherscan")).toHaveAttribute(
+      "href",
+      "https://etherscan.io/tx/0xfirsthash"
+    );
+  });
+
+  it("does not report success when a pending Ethereum redeem is cancelled in the wallet", async () => {
+    mockEvmAccount = {
+      address: ETHEREUM_RECIPIENT,
+      chainId: 1,
+      connector: { name: "MetaMask" },
+    };
+    mockSendTransactionAsync.mockResolvedValueOnce("0xoriginalhash");
+    mockWaitForTransactionReceipt.mockImplementationOnce(
+      async ({
+        onReplaced,
+      }: {
+        onReplaced?: (info: {
+          reason: "cancelled" | "replaced" | "repriced";
+          transaction: { hash: string };
+        }) => void;
+      }) => {
+        onReplaced?.({
+          reason: "cancelled",
+          transaction: { hash: "0xcancelhash" },
+        });
+        return { status: "success" };
+      }
+    );
+
+    lookUpEthereumTransfer();
+
+    fireEvent.click(await screen.findByText("Redeem on Ethereum"));
+
+    expect(
+      await screen.findByText(/redeem transaction was cancelled in your wallet/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Transfer redeemed on Ethereum/)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("View on Etherscan")).not.toBeInTheDocument();
+  });
+
+  it("updates the Etherscan link when a pending Ethereum redeem is sped up (repriced)", async () => {
+    mockEvmAccount = {
+      address: ETHEREUM_RECIPIENT,
+      chainId: 1,
+      connector: { name: "MetaMask" },
+    };
+    mockSendTransactionAsync.mockResolvedValueOnce("0xoriginalhash");
+    mockWaitForTransactionReceipt.mockImplementationOnce(
+      async ({
+        onReplaced,
+      }: {
+        onReplaced?: (info: {
+          reason: "cancelled" | "replaced" | "repriced";
+          transaction: { hash: string };
+        }) => void;
+      }) => {
+        onReplaced?.({
+          reason: "repriced",
+          transaction: { hash: "0xspeduphash" },
+        });
+        return { status: "success" };
+      }
+    );
+
+    lookUpEthereumTransfer();
+
+    fireEvent.click(await screen.findByText("Redeem on Ethereum"));
+
+    expect(
+      await screen.findByText(/Transfer redeemed on Ethereum/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("View on Etherscan")).toHaveAttribute(
+      "href",
+      "https://etherscan.io/tx/0xspeduphash"
+    );
+  });
+
+  it("verifies bridge completion before reporting success on a changed-call replacement", async () => {
+    mockEvmAccount = {
+      address: ETHEREUM_RECIPIENT,
+      chainId: 1,
+      connector: { name: "MetaMask" },
+    };
+    mockSendTransactionAsync.mockResolvedValueOnce("0xoriginalhash");
+    mockWaitForTransactionReceipt.mockImplementationOnce(
+      async ({
+        onReplaced,
+      }: {
+        onReplaced?: (info: {
+          reason: "cancelled" | "replaced" | "repriced";
+          transaction: { hash: string };
+        }) => void;
+      }) => {
+        onReplaced?.({
+          reason: "replaced",
+          transaction: { hash: "0xreplacedhash" },
+        });
+        return { status: "success" };
+      }
+    );
+
+    lookUpEthereumTransfer();
+    // Second readContract call is checkIfRedeemedOnEthereum after replacement.
+    mockReadContract.mockResolvedValueOnce(false);
+
+    fireEvent.click(await screen.findByText("Redeem on Ethereum"));
+
+    expect(
+      await screen.findByText(/couldn't confirm the Ethereum transaction yet/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Transfer redeemed on Ethereum/)
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("View on Etherscan")).toHaveAttribute(
+      "href",
+      "https://etherscan.io/tx/0xreplacedhash"
+    );
+  });
+
+  it("reports success on a changed-call replacement when the Token Bridge confirms completion", async () => {
+    mockEvmAccount = {
+      address: ETHEREUM_RECIPIENT,
+      chainId: 1,
+      connector: { name: "MetaMask" },
+    };
+    mockSendTransactionAsync.mockResolvedValueOnce("0xoriginalhash");
+    mockWaitForTransactionReceipt.mockImplementationOnce(
+      async ({
+        onReplaced,
+      }: {
+        onReplaced?: (info: {
+          reason: "cancelled" | "replaced" | "repriced";
+          transaction: { hash: string };
+        }) => void;
+      }) => {
+        onReplaced?.({
+          reason: "replaced",
+          transaction: { hash: "0xreplacedhash" },
+        });
+        return { status: "success" };
+      }
+    );
+
+    lookUpEthereumTransfer();
+    mockReadContract.mockResolvedValueOnce(true);
+
+    fireEvent.click(await screen.findByText("Redeem on Ethereum"));
+
+    expect(
+      await screen.findByText(/Transfer redeemed on Ethereum/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("View on Etherscan")).toHaveAttribute(
+      "href",
+      "https://etherscan.io/tx/0xreplacedhash"
+    );
+  });
+
+  it("falls back to err.message when shortMessage is empty", async () => {
+    mockEvmAccount = {
+      address: ETHEREUM_RECIPIENT,
+      chainId: 1,
+      connector: { name: "MetaMask" },
+    };
+    const emptyShort = Object.assign(new Error("RPC error occurred"), {
+      shortMessage: "",
+    });
+    mockSendTransactionAsync.mockRejectedValueOnce(emptyShort);
+
+    lookUpEthereumTransfer();
+
+    fireEvent.click(await screen.findByText("Redeem on Ethereum"));
+
+    expect(await screen.findByText("RPC error occurred")).toBeInTheDocument();
+  });
+
+  it("falls back to the Wormholescan panel for Ethereum payload type 3 transfers", async () => {
+    const base = makeEthereumOperation();
+    const payloadType3Op = {
+      ...base,
+      content: {
+        ...base.content,
+        payload: { ...base.content.payload, payloadType: 3 },
+      },
+    };
+
+    lookUpEthereumTransfer({ operation: payloadType3Op });
+
+    expect(
+      await screen.findByText("Open on Wormholescan to redeem")
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Connect Ethereum wallet")
+    ).not.toBeInTheDocument();
+  });
+
   it("reports a transfer the Token Bridge already completed", async () => {
     lookUpEthereumTransfer({ completed: true });
 
@@ -1386,6 +1662,28 @@ describe("WormholeRedeem Ethereum redeem", () => {
     expect(
       screen.queryByText("Connect Ethereum wallet")
     ).not.toBeInTheDocument();
+  });
+
+  it("links to Etherscan when Wormholescan reports a completed Ethereum target tx", async () => {
+    const completedOp = {
+      ...makeEthereumOperation(),
+      targetChain: {
+        chainId: 2,
+        timestamp: "2026-05-07T21:29:11Z",
+        transaction: { txHash: "0xcompletedethhash" },
+        status: "completed",
+      },
+    };
+
+    lookUpEthereumTransfer({ operation: completedOp });
+
+    expect(
+      await screen.findByText(/already been redeemed on Ethereum/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("View on Etherscan")).toHaveAttribute(
+      "href",
+      "https://etherscan.io/tx/0xcompletedethhash"
+    );
   });
 });
 

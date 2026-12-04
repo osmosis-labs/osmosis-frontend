@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "بازخرید به Ethereum ارسال شد.",
       "viewOnEtherscan": "مشاهده در Etherscan",
       "ethereumTxReverted": "تراکنش بازخرید در Ethereum ناموفق بود. علت را در Etherscan بررسی کنید.",
+      "ethereumTxCancelled": "تراکنش بازخرید در کیف پول شما لغو شد. می‌توانید دوباره برای بازخرید تلاش کنید.",
       "ethereumTxStatusUnknown": "هنوز نتوانستیم تراکنش Ethereum را تأیید کنیم. پیش از تلاش دوباره، وضعیت آن را در Etherscan بررسی کنید.",
       "viewOnSolscan": "مشاهده در Solscan",
       "waitingForWalletSignatureNamed": "در انتظار امضای {wallet}...",

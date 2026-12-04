@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "રિડીમ Ethereum ને સબમિટ કર્યું.",
       "viewOnEtherscan": "Etherscan પર જુઓ",
       "ethereumTxReverted": "રિડીમ ટ્રાન્ઝેક્શન Ethereum પર નિષ્ફળ થયું. કારણ જાણવા માટે Etherscan તપાસો.",
+      "ethereumTxCancelled": "રિડીમ ટ્રાન્ઝેક્શન તમારા વૉલેટમાં રદ કરવામાં આવ્યું હતું. તમે ફરીથી રિડીમ કરવાનો પ્રયાસ કરી શકો છો.",
       "ethereumTxStatusUnknown": "અમે હજી Ethereum ટ્રાન્ઝેક્શનની પુષ્ટિ કરી શક્યા નથી. ફરી પ્રયાસ કરતા પહેલા Etherscan પર તેની સ્થિતિ તપાસો.",
       "viewOnSolscan": "Solscan પર જુઓ",
       "waitingForWalletSignatureNamed": "{wallet} ની સહીની રાહ જોવાઈ રહી છે...",

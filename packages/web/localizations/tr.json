@@ -1133,6 +1133,7 @@
       "redeemSubmittedToEthereum": "Geri alım Ethereum'a gönderildi.",
       "viewOnEtherscan": "Etherscan'de görüntüle",
       "ethereumTxReverted": "Geri alım işlemi Ethereum üzerinde başarısız oldu. Nedenini Etherscan'de kontrol edin.",
+      "ethereumTxCancelled": "Geri alım işlemi cüzdanınızda iptal edildi. Tekrar geri almayı deneyebilirsiniz.",
       "ethereumTxStatusUnknown": "Ethereum işlemini henüz doğrulayamadık. Tekrar denemeden önce durumunu Etherscan'de kontrol edin.",
       "viewOnSolscan": "Solscan'de görüntüle",
       "waitingForWalletSignatureNamed": "{wallet} imzası bekleniyor...",
