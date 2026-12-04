@@ -3,6 +3,7 @@ import { Dec, PricePretty } from "@osmosis-labs/unit";
 import {
   apiClient,
   EthereumChainInfo,
+  type EvmRpcTransportOptions,
   getSolanaExplorerUrl,
   shorten,
 } from "@osmosis-labs/utils";
@@ -18,12 +19,25 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { createPublicClient, keccak256, parseAbi } from "viem";
+import {
+  createPublicClient,
+  encodeFunctionData,
+  keccak256,
+  parseAbi,
+  type ReplacementReason,
+} from "viem";
 import { mainnet } from "viem/chains";
 
 import { Spinner } from "~/components/loaders";
+import {
+  useDisconnectEvmWallet,
+  useEvmWalletAccount,
+  useSendEvmTransaction,
+  useSwitchEvmChain,
+} from "~/hooks/evm-wallet";
 import { type MultiLanguageT, t, useTranslation } from "~/hooks/language";
 import { getPhantomProvider } from "~/hooks/use-phantom-wallet";
+import { useWalletSelect } from "~/hooks/use-wallet-select";
 import { getClientEvmRpcTransport } from "~/utils/evm-rpc";
 import { formatPretty } from "~/utils/formatter";
 
@@ -114,8 +128,19 @@ const CORE_BRIDGE_PROGRAM_ID = "worm2ZoG2kUd4vFXhvjh93UUH596ayRfgQ2MgjNMTth";
 // https://docs.wormhole.com/wormhole/reference/constants
 const CHAIN_ID = {
   solana: 1,
+  ethereum: 2,
   sui: 21,
 } as const;
+
+// Wormhole Token Bridge on Ethereum. Anyone can submit a plain transfer
+// (payload type 1) VAA here, and the contract always pays the recipient
+// encoded in the VAA, so the connected wallet only pays the gas.
+const ETHEREUM_TOKEN_BRIDGE = "0x3ee18B2214AFF97000D974cf647E7C347E8fa585";
+const TOKEN_BRIDGE_ABI = parseAbi([
+  "function completeTransfer(bytes encodedVm)",
+  "function isTransferCompleted(bytes32 hash) view returns (bool)",
+]);
+const ETHERSCAN_TX_URL = "https://etherscan.io/tx/";
 
 const CHAIN_LABEL: Record<number, string> = {
   1: "Solana",
@@ -803,6 +828,64 @@ interface CurrentGuardianSetResponse {
   guardianSet?: { index?: number };
 }
 
+function createEthereumClient(opts?: EvmRpcTransportOptions) {
+  const ethereum = EthereumChainInfo.find(({ id }) => id === mainnet.id);
+  if (!ethereum) throw new Error("Ethereum chain info is missing");
+  return createPublicClient({
+    chain: ethereum,
+    transport: getClientEvmRpcTransport(ethereum, opts),
+  });
+}
+
+// VAA header: version (1), guardian set index (4), signature count (1),
+// then 66 bytes per signature before the body.
+function getVaaBody(vaaBase64: string): Uint8Array {
+  const vaaBytes = Buffer.from(vaaBase64, "base64");
+  return new Uint8Array(vaaBytes.subarray(6 + 66 * vaaBytes[5]));
+}
+
+/**
+ * Extract a concise message from viem or wagmi errors (both attach
+ * `shortMessage` without the request-args, docs, and version footer).
+ */
+function getEvmErrorMessage(err: unknown, fallback: string): string {
+  if (
+    err instanceof Error &&
+    "shortMessage" in err &&
+    typeof err.shortMessage === "string" &&
+    err.shortMessage
+  ) {
+    return err.shortMessage;
+  }
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+/**
+ * Whether Ethereum's Token Bridge already completed this transfer. It keys
+ * completed transfers by the VAA digest, keccak256(keccak256(body)).
+ * Wormholescan often has no `targetChain` for Ethereum redeems, so this is
+ * the reliable signal. Fails open: a redeem of a completed transfer only
+ * fails the wallet's gas estimate.
+ */
+export async function checkIfRedeemedOnEthereum(
+  op: OperationData
+): Promise<boolean> {
+  try {
+    const client = createEthereumClient({
+      timeout: FETCH_TIMEOUT_MS,
+      retryCount: 0,
+    });
+    return await client.readContract({
+      address: ETHEREUM_TOKEN_BRIDGE,
+      abi: TOKEN_BRIDGE_ABI,
+      functionName: "isTransferCompleted",
+      args: [keccak256(keccak256(getVaaBody(op.vaa.raw), "bytes"))],
+    });
+  } catch {
+    return false;
+  }
+}
+
 export type GuardianSetCheck = "valid" | "expired" | "unknown";
 
 /**
@@ -826,14 +909,9 @@ export async function checkGuardianSet(
     }
     if (vaaSetIndex >= currentIndex) return "valid";
 
-    const ethereum = EthereumChainInfo.find(({ id }) => id === mainnet.id);
-    if (!ethereum) return "unknown";
-    const client = createPublicClient({
-      chain: ethereum,
-      transport: getClientEvmRpcTransport(ethereum, {
-        timeout: FETCH_TIMEOUT_MS,
-        retryCount: 0,
-      }),
+    const client = createEthereumClient({
+      timeout: FETCH_TIMEOUT_MS,
+      retryCount: 0,
     });
     const { expirationTime } = await client.readContract({
       address: ETHEREUM_CORE_BRIDGE,
@@ -891,6 +969,8 @@ function getDestinationExplorerUrl(
   switch (toChain) {
     case CHAIN_ID.solana:
       return getSolanaExplorerUrl({ hash });
+    case CHAIN_ID.ethereum:
+      return `${ETHERSCAN_TX_URL}${encodeURIComponent(hash)}`;
     case CHAIN_ID.sui:
       return `https://suiscan.xyz/mainnet/tx/${encodeURIComponent(hash)}`;
     default:
@@ -1123,6 +1203,122 @@ const SuiRedeemPanel: FunctionComponent<{
   );
 };
 
+/**
+ * Native Ethereum redemption panel. Wormholescan sends Ethereum redeems to
+ * Portal, which can't look up transfers that started on Osmosis, so the
+ * redeem runs here: any connected EVM wallet submits the VAA to the Token
+ * Bridge and pays the gas.
+ */
+const EthereumRedeemPanel: FunctionComponent<{
+  operation: OperationData;
+  onCopy: (value: string, hint: string) => void;
+  copyHint: string | null;
+  walletAddress: string | undefined;
+  walletName: string | undefined;
+  onConnect: () => void;
+  onDisconnect: () => void;
+  onRedeem: () => Promise<void>;
+  isLoading: boolean;
+  status: RedeemStatus;
+}> = ({
+  operation,
+  onCopy,
+  copyHint,
+  walletAddress,
+  walletName,
+  onConnect,
+  onDisconnect,
+  onRedeem,
+  isLoading,
+  status,
+}) => {
+  const { t } = useTranslation();
+  const recipient = operation.content.standarizedProperties.toAddress;
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-lg border border-ammelia-600 bg-ammelia-600/10 p-3 text-sm text-ammelia-200">
+        {t("transfer.wormholeRedeem.ethereumVaaReadyConnect")}
+      </div>
+
+      <div className="rounded-lg bg-osmoverse-900 p-3 text-sm">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-osmoverse-400">
+            {t("transfer.wormholeRedeem.recipientChain", {
+              chain: getChainLabel(CHAIN_ID.ethereum),
+            })}
+          </span>
+          <button
+            onClick={() => onCopy(recipient, "recipient")}
+            className="text-xs text-wosmongton-300 underline"
+          >
+            {copyHint === "recipient"
+              ? t("transfer.wormholeRedeem.copied")
+              : t("transfer.wormholeRedeem.copy")}
+          </button>
+        </div>
+        <div className="break-all font-mono text-xs text-white-full">
+          {recipient}
+        </div>
+      </div>
+
+      {!walletAddress ? (
+        <button
+          onClick={onConnect}
+          className="w-full rounded-lg bg-wosmongton-700 px-4 py-3 text-sm font-medium text-white-full transition-colors hover:bg-wosmongton-600"
+        >
+          {t("transfer.wormholeRedeem.connectEthereumWallet")}
+        </button>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between rounded-lg bg-osmoverse-900 p-3 text-sm">
+            <span className="text-osmoverse-400">
+              {walletName
+                ? t("transfer.wormholeRedeem.connectedNamedAccount", {
+                    wallet: walletName,
+                  })
+                : t("transfer.wormholeRedeem.connectedWallet")}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs text-white-full">
+                {shorten(walletAddress)}
+              </span>
+              <button
+                type="button"
+                onClick={onDisconnect}
+                disabled={isLoading}
+                className="text-xs text-wosmongton-300 underline disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {t("walletSelect.disconnect")}
+              </button>
+            </div>
+          </div>
+          {walletAddress.toLowerCase() !== recipient.toLowerCase() && (
+            <div className="rounded-lg border border-osmoverse-600 bg-osmoverse-900 p-3 text-sm text-osmoverse-200">
+              {t("transfer.wormholeRedeem.ethereumWalletNotRecipient")}
+            </div>
+          )}
+          <button
+            onClick={onRedeem}
+            disabled={isLoading}
+            className="w-full rounded-lg bg-wosmongton-700 px-4 py-3 text-sm font-medium text-white-full transition-colors hover:bg-wosmongton-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {status === "signing"
+              ? walletName
+                ? t("transfer.wormholeRedeem.confirmInNamed", {
+                    wallet: walletName,
+                  })
+                : t("transfer.wormholeRedeem.waitingForWalletSignature")
+              : status === "submitting"
+                ? t("transfer.wormholeRedeem.submittingToEthereum")
+                : t("transfer.wormholeRedeem.redeemOnEthereum")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const WormholeRedeem: FunctionComponent = () => {
   const { t } = useTranslation();
   const [txHash, setTxHash] = useState("");
@@ -1162,6 +1358,19 @@ export const WormholeRedeem: FunctionComponent = () => {
     null
   );
 
+  const {
+    address: evmAddress,
+    chainId: evmChainId,
+    connector: evmConnector,
+  } = useEvmWalletAccount();
+  const { disconnect: disconnectEvmWallet } = useDisconnectEvmWallet();
+  const { switchChainAsync: switchEvmChainAsync } = useSwitchEvmChain();
+  const { sendTransactionAsync } = useSendEvmTransaction();
+  const { onOpenWalletSelect } = useWalletSelect();
+  const [ethereumRedeemTxHash, setEthereumRedeemTxHash] = useState<
+    string | null
+  >(null);
+
   // Wallet Standard registers asynchronously; subscribe so wallets that
   // load after this component mounts are picked up without a refresh.
   useEffect(() => subscribeToAvailableSuiWallets(setAvailableSuiWallets), []);
@@ -1185,6 +1394,7 @@ export const WormholeRedeem: FunctionComponent = () => {
     setError(null);
     setRedeemTxHashes([]);
     setSuiRedeemTxDigest(null);
+    setEthereumRedeemTxHash(null);
     setLookedUpTxHash(hash);
     setResolvedTxHash(null);
     setDerivedFromOsmosis(false);
@@ -1226,8 +1436,15 @@ export const WormholeRedeem: FunctionComponent = () => {
         return;
       }
 
-      // The on-chain claim-PDA check is Solana-specific. For other chains
-      // we rely on Wormholescan's targetChain status above.
+      if (
+        op.content.payload.toChain === CHAIN_ID.ethereum &&
+        (await checkIfRedeemedOnEthereum(op))
+      ) {
+        setStatus("already_redeemed");
+        return;
+      }
+
+      // The on-chain claim-PDA check is Solana-specific.
       if (op.content.payload.toChain === CHAIN_ID.solana) {
         setStatus("checking_solana");
         if (await checkIfRedeemed(op)) {
@@ -1376,6 +1593,101 @@ export const WormholeRedeem: FunctionComponent = () => {
     }
   }, [operation, suiConnection, t]);
 
+  const connectEthereumWallet = useCallback(() => {
+    setError(null);
+    onOpenWalletSelect({
+      walletOptions: [{ walletType: "evm", chainId: mainnet.id }],
+      layout: "list",
+    });
+  }, [onOpenWalletSelect]);
+
+  const disconnectEthereumWallet = useCallback(() => {
+    setError(null);
+    disconnectEvmWallet();
+  }, [disconnectEvmWallet]);
+
+  const executeEthereumRedeem = useCallback(async () => {
+    if (!operation || !evmAddress) return;
+    setError(null);
+
+    try {
+      setStatus("signing");
+      if (evmChainId !== mainnet.id) {
+        await switchEvmChainAsync({ chainId: mainnet.id });
+      }
+      const hash = await sendTransactionAsync({
+        account: evmAddress,
+        chainId: mainnet.id,
+        to: ETHEREUM_TOKEN_BRIDGE,
+        data: encodeFunctionData({
+          abi: TOKEN_BRIDGE_ABI,
+          functionName: "completeTransfer",
+          args: [
+            `0x${Buffer.from(operation.vaa.raw, "base64").toString("hex")}`,
+          ],
+        }),
+      });
+      setEthereumRedeemTxHash(hash);
+      setStatus("submitting");
+
+      // viem returns (not throws) a reverted receipt and also resolves with
+      // the replacement receipt on speed-up/cancel, so inspect `onReplaced`
+      // before treating a mined receipt as redemption success.
+      const replacement: {
+        reason?: ReplacementReason;
+        hash?: string;
+      } = {};
+      const receipt = await createEthereumClient()
+        .waitForTransactionReceipt({
+          hash,
+          onReplaced: (info) => {
+            replacement.reason = info.reason;
+            replacement.hash = info.transaction.hash;
+            if (info.reason === "repriced") {
+              setEthereumRedeemTxHash(info.transaction.hash);
+            }
+          },
+        })
+        .catch(() => {
+          throw new Error(t("transfer.wormholeRedeem.ethereumTxStatusUnknown"));
+        });
+      if (replacement.reason === "cancelled") {
+        setEthereumRedeemTxHash(null);
+        throw new Error(t("transfer.wormholeRedeem.ethereumTxCancelled"));
+      }
+      if (replacement.reason === "replaced") {
+        if (replacement.hash) {
+          setEthereumRedeemTxHash(replacement.hash);
+        }
+        if (await checkIfRedeemedOnEthereum(operation)) {
+          setStatus("success");
+          return;
+        }
+        throw new Error(t("transfer.wormholeRedeem.ethereumTxStatusUnknown"));
+      }
+      if (receipt.status === "reverted") {
+        throw new Error(t("transfer.wormholeRedeem.ethereumTxReverted"));
+      }
+      setStatus("success");
+    } catch (err) {
+      setError({
+        type: "generic",
+        message: getEvmErrorMessage(
+          err,
+          t("transfer.wormholeRedeem.redeemFailed")
+        ),
+      });
+      setStatus("error");
+    }
+  }, [
+    operation,
+    evmAddress,
+    evmChainId,
+    switchEvmChainAsync,
+    sendTransactionAsync,
+    t,
+  ]);
+
   const executeRedeem = useCallback(async () => {
     if (!operation || !solanaWallet || !phantom) return;
 
@@ -1512,6 +1824,12 @@ export const WormholeRedeem: FunctionComponent = () => {
     "signing",
     "submitting",
   ].includes(status);
+
+  // A transfer with a payload (type 3) can only be completed by the
+  // recipient contract itself, so only plain transfers redeem here.
+  const redeemsOnEthereum =
+    operation?.content.payload.toChain === CHAIN_ID.ethereum &&
+    operation.content.payload.payloadType === 1;
 
   return (
     <div>
@@ -1792,7 +2110,9 @@ export const WormholeRedeem: FunctionComponent = () => {
                       >
                         {toChainId === CHAIN_ID.solana
                           ? t("transfer.wormholeRedeem.viewOnSolscan")
-                          : t("transfer.wormholeRedeem.viewOnSuiscan")}
+                          : toChainId === CHAIN_ID.ethereum
+                            ? t("transfer.wormholeRedeem.viewOnEtherscan")
+                            : t("transfer.wormholeRedeem.viewOnSuiscan")}
                       </a>
                     ) : (
                       <a
@@ -1872,9 +2192,29 @@ export const WormholeRedeem: FunctionComponent = () => {
                 />
               )}
 
+            {redeemsOnEthereum &&
+              (status === "ready" ||
+                status === "signing" ||
+                status === "submitting" ||
+                status === "error") && (
+                <EthereumRedeemPanel
+                  operation={operation}
+                  onCopy={copyToClipboard}
+                  copyHint={copyHint}
+                  walletAddress={evmAddress}
+                  walletName={evmConnector?.name}
+                  onConnect={connectEthereumWallet}
+                  onDisconnect={disconnectEthereumWallet}
+                  onRedeem={executeEthereumRedeem}
+                  isLoading={isLoading}
+                  status={status}
+                />
+              )}
+
             {status === "ready" &&
               operation.content.payload.toChain !== CHAIN_ID.solana &&
               operation.content.payload.toChain !== CHAIN_ID.sui &&
+              !redeemsOnEthereum &&
               resolvedTxHash && (
                 <NonSolanaRedeemPanel
                   operation={operation}
@@ -1883,6 +2223,30 @@ export const WormholeRedeem: FunctionComponent = () => {
                   copyHint={copyHint}
                 />
               )}
+
+            {ethereumRedeemTxHash && (
+              <div
+                className={`rounded-lg border p-3 text-sm ${
+                  status === "success"
+                    ? "border-bullish-600 bg-bullish-600/10 text-bullish-200"
+                    : "border-ammelia-600 bg-ammelia-600/10 text-ammelia-200"
+                }`}
+              >
+                {status === "success"
+                  ? t("transfer.wormholeRedeem.transferRedeemedOnEthereum")
+                  : t("transfer.wormholeRedeem.redeemSubmittedToEthereum")}
+                <a
+                  href={`${ETHERSCAN_TX_URL}${encodeURIComponent(
+                    ethereumRedeemTxHash
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-1 underline"
+                >
+                  {t("transfer.wormholeRedeem.viewOnEtherscan")}
+                </a>
+              </div>
+            )}
 
             {suiRedeemTxDigest && (
               <div
@@ -1925,12 +2289,21 @@ export const WormholeRedeem: FunctionComponent = () => {
                             "transfer.wormholeRedeem.waitingForSuiWalletSignature"
                           );
                     }
+                    if (redeemsOnEthereum && evmConnector?.name) {
+                      return t(
+                        "transfer.wormholeRedeem.waitingForWalletSignatureNamed",
+                        { wallet: evmConnector.name }
+                      );
+                    }
                     return t(
                       "transfer.wormholeRedeem.waitingForWalletSignature"
                     );
                   }
-                  return isSui
-                    ? t("transfer.wormholeRedeem.submittingToSui")
+                  if (isSui) {
+                    return t("transfer.wormholeRedeem.submittingToSui");
+                  }
+                  return redeemsOnEthereum
+                    ? t("transfer.wormholeRedeem.submittingToEthereum")
                     : t("transfer.wormholeRedeem.submittingToSolana");
                 })()}
               </div>
@@ -2008,13 +2381,8 @@ export async function checkIfVaaPosted(
   try {
     const { PublicKey } = await import("@solana/web3.js");
 
-    // VAA header: version (1), guardian set index (4), signature count (1),
-    // then 66 bytes per signature before the body.
-    const vaaBytes = Buffer.from(op.vaa.raw, "base64");
-    const body = vaaBytes.subarray(6 + 66 * vaaBytes[5]);
-
     const [postedVaaKey] = PublicKey.findProgramAddressSync(
-      [Buffer.from("PostedVAA"), keccak256(new Uint8Array(body), "bytes")],
+      [Buffer.from("PostedVAA"), keccak256(getVaaBody(op.vaa.raw), "bytes")],
       new PublicKey(CORE_BRIDGE_PROGRAM_ID)
     );
 
