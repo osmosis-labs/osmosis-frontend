@@ -53,18 +53,48 @@ jest.mock("@mysten/wallet-standard", () => ({
 }));
 
 const mockReadContract = jest.fn();
+const mockWaitForTransactionReceipt = jest.fn();
+const mockEncodeFunctionData = jest.fn((..._args: unknown[]) => "0xencoded");
 jest.mock("viem", () => ({
-  createPublicClient: jest.fn(() => ({ readContract: mockReadContract })),
+  BaseError: class BaseError extends Error {
+    shortMessage = "";
+  },
+  createPublicClient: jest.fn(() => ({
+    readContract: mockReadContract,
+    waitForTransactionReceipt: mockWaitForTransactionReceipt,
+  })),
+  encodeFunctionData: (...args: unknown[]) => mockEncodeFunctionData(...args),
   keccak256: jest.fn(() => new Uint8Array(32)),
   parseAbi: jest.fn(() => []),
 }));
 jest.mock("viem/chains", () => ({ mainnet: { id: 1 } }));
+
+let mockEvmAccount: {
+  address?: string;
+  chainId?: number;
+  connector?: { name: string };
+} = {};
+const mockSwitchChainAsync = jest.fn();
+const mockSendTransactionAsync = jest.fn();
+jest.mock("~/hooks/evm-wallet", () => ({
+  useEvmWalletAccount: () => mockEvmAccount,
+  useSwitchEvmChain: () => ({ switchChainAsync: mockSwitchChainAsync }),
+  useSendEvmTransaction: () => ({
+    sendTransactionAsync: mockSendTransactionAsync,
+  }),
+}));
+
+const mockOnOpenWalletSelect = jest.fn();
+jest.mock("~/hooks/use-wallet-select", () => ({
+  useWalletSelect: () => ({ onOpenWalletSelect: mockOnOpenWalletSelect }),
+}));
 
 import { MultiLanguageProvider, t } from "~/hooks/language";
 
 import {
   checkGuardianSet,
   checkIfRedeemed,
+  checkIfRedeemedOnEthereum,
   checkOsmosisPacketFate,
   fetchGovernorDelay,
   findWormchainRecvTx,
@@ -1169,6 +1199,193 @@ describe("WormholeRedeem guardian_set_expired render guard", () => {
         ).toBeInTheDocument();
       }
     );
+  });
+});
+
+const ETHEREUM_RECIPIENT = "0xC544A94905e4fc2d14B1f0ae356e9A99Ceb4Ee91";
+const ETHEREUM_TOKEN_BRIDGE = "0x3ee18B2214AFF97000D974cf647E7C347E8fa585";
+const SUI_TOKEN_ADDRESS =
+  "0x9258181f5ceac8dbffb7030890243caed69a9599d2886d957a9cb7656af3bdb3";
+
+// Shaped like the Osmosis -> Ethereum SUI transfer from a support ticket:
+// Wormholescan's own redeem points at Portal, which can't find it.
+const makeEthereumOperation = () =>
+  makeOperation({
+    emitterChain: 3104,
+    vaa: { raw: btoa("eth-vaa"), guardianSetIndex: 7 },
+    content: {
+      payload: {
+        payloadType: 1,
+        amount: "107333000000",
+        tokenAddress: SUI_TOKEN_ADDRESS,
+        tokenChain: 21,
+        toAddress:
+          "0x000000000000000000000000c544a94905e4fc2d14b1f0ae356e9a99ceb4ee91",
+        toChain: 2,
+        fee: "0",
+      },
+      standarizedProperties: {
+        appIds: ["PORTAL_TOKEN_BRIDGE"],
+        fromChain: 3104,
+        fromAddress: "",
+        toChain: 2,
+        toAddress: ETHEREUM_RECIPIENT,
+        tokenChain: 21,
+        tokenAddress: SUI_TOKEN_ADDRESS,
+        amount: "107333000000",
+        fee: "0",
+      },
+    },
+    data: { symbol: "SUI", tokenAmount: "1073.33", usdAmount: "682.20" },
+  });
+
+describe("checkIfRedeemedOnEthereum", () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("asks the Token Bridge whether the transfer is complete", async () => {
+    mockReadContract.mockResolvedValueOnce(true);
+
+    expect(
+      await checkIfRedeemedOnEthereum(makeEthereumOperation() as any)
+    ).toBe(true);
+    expect(mockReadContract).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: ETHEREUM_TOKEN_BRIDGE,
+        functionName: "isTransferCompleted",
+      })
+    );
+  });
+
+  it("fails open as not redeemed when the Ethereum read fails", async () => {
+    mockReadContract.mockRejectedValueOnce(new Error("rpc down"));
+
+    expect(
+      await checkIfRedeemedOnEthereum(makeEthereumOperation() as any)
+    ).toBe(false);
+  });
+});
+
+describe("WormholeRedeem Ethereum redeem", () => {
+  const originalFetch = global.fetch;
+
+  const lookUpEthereumTransfer = ({ completed = false } = {}) => {
+    mockedApiClient.mockResolvedValueOnce({
+      operations: [makeEthereumOperation()],
+    });
+    // isTransferCompleted on the Token Bridge.
+    mockReadContract.mockResolvedValueOnce(completed);
+    // The VAA's guardian set is the current one.
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      json: async () => ({ guardianSet: { index: 7 } }),
+    })) as unknown as typeof fetch;
+
+    renderWithI18n(<WormholeRedeem />);
+    fireEvent.change(
+      screen.getByPlaceholderText("Osmosis transaction hash..."),
+      { target: { value: WORMCHAIN_HASH } }
+    );
+    fireEvent.click(screen.getByText("Lookup"));
+  };
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    mockEvmAccount = {};
+    jest.clearAllMocks();
+  });
+
+  it("opens the EVM wallet picker on Ethereum mainnet", async () => {
+    lookUpEthereumTransfer();
+
+    fireEvent.click(await screen.findByText("Connect Ethereum wallet"));
+
+    expect(mockOnOpenWalletSelect).toHaveBeenCalledWith(
+      expect.objectContaining({
+        walletOptions: [{ walletType: "evm", chainId: 1 }],
+      })
+    );
+    expect(
+      screen.queryByText("Open on Wormholescan to redeem")
+    ).not.toBeInTheDocument();
+  });
+
+  it("switches to Ethereum, submits the VAA to the Token Bridge and confirms the redeem", async () => {
+    mockEvmAccount = {
+      address: "0x1111111111111111111111111111111111111111",
+      chainId: 8453,
+      connector: { name: "MetaMask" },
+    };
+    mockSendTransactionAsync.mockResolvedValueOnce("0xredeemhash");
+    mockWaitForTransactionReceipt.mockResolvedValueOnce({ status: "success" });
+
+    lookUpEthereumTransfer();
+
+    // Any wallet can pay the gas, but the user should know the tokens
+    // don't come to it.
+    expect(
+      await screen.findByText(/This wallet is not the recipient/)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Redeem on Ethereum"));
+
+    expect(
+      await screen.findByText(/Transfer redeemed on Ethereum/)
+    ).toBeInTheDocument();
+    expect(mockSwitchChainAsync).toHaveBeenCalledWith({ chainId: 1 });
+    expect(mockEncodeFunctionData).toHaveBeenCalledWith(
+      expect.objectContaining({
+        functionName: "completeTransfer",
+        args: [`0x${Buffer.from("eth-vaa").toString("hex")}`],
+      })
+    );
+    expect(mockSendTransactionAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ETHEREUM_TOKEN_BRIDGE,
+        chainId: 1,
+        data: "0xencoded",
+      })
+    );
+    expect(screen.getByText("View on Etherscan")).toHaveAttribute(
+      "href",
+      "https://etherscan.io/tx/0xredeemhash"
+    );
+  });
+
+  it("reports a reverted redeem and keeps the Etherscan link", async () => {
+    mockEvmAccount = {
+      address: ETHEREUM_RECIPIENT,
+      chainId: 1,
+      connector: { name: "MetaMask" },
+    };
+    mockSendTransactionAsync.mockResolvedValueOnce("0xredeemhash");
+    mockWaitForTransactionReceipt.mockResolvedValueOnce({ status: "reverted" });
+
+    lookUpEthereumTransfer();
+
+    fireEvent.click(await screen.findByText("Redeem on Ethereum"));
+
+    expect(
+      await screen.findByText(/redeem transaction failed on Ethereum/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Redeem submitted to Ethereum/)
+    ).toBeInTheDocument();
+    expect(mockSwitchChainAsync).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText(/This wallet is not the recipient/)
+    ).not.toBeInTheDocument();
+  });
+
+  it("reports a transfer the Token Bridge already completed", async () => {
+    lookUpEthereumTransfer({ completed: true });
+
+    expect(
+      await screen.findByText(/already been redeemed on Ethereum/)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Connect Ethereum wallet")
+    ).not.toBeInTheDocument();
   });
 });
 
