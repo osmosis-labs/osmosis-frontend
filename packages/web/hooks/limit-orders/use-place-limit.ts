@@ -831,9 +831,10 @@ export const useLimitPrice = ({
   // keeps the last one.
   const assetPrice =
     isSpotPriceFetched && !isSpotPriceError ? assetPriceData : undefined;
-  /** The price query has answered and there is no usable price, e.g. a base
-   *  asset whose pools are too thin to price. A typed limit price is then
-   *  allowed, but nothing can be checked against the market. */
+  /** The price query has answered and there is no usable price: a base asset
+   *  whose only pool is an orderbook (SQS doesn't price through orderbooks),
+   *  or a failed price query. A typed limit price is then allowed, but nothing
+   *  can be checked against the market. */
   const isMarketPriceUnknown = isSpotPriceFetched && !assetPrice;
 
   const [orderPrice, setOrderPrice] = useState("");
