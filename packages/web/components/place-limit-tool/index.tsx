@@ -941,7 +941,9 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
               </AssetFieldsetHeaderLabel>
               <AssetFieldsetHeaderBalance
                 availableBalance={
-                  focused === "fiat" || tab === "buy"
+                  // An unpriced base asset has no fiat balance to sell: show
+                  // the token balance rather than $0.
+                  tab === "buy" || (focused === "fiat" && fiatBalance)
                     ? formatFiatPrice(
                         fiatBalance ?? new PricePretty(DEFAULT_VS_CURRENCY, "0")
                       )
