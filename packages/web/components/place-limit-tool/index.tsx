@@ -360,11 +360,14 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
       quoteType,
     });
 
-    // Adjust price to base price if the type changes to "market"
+    // Adjust price to base price if the type changes to "market". A typed price
+    // on an unpriced asset has no percentage, so a lock carried over from the
+    // limit tab also resets it.
     useEffect(() => {
       if (
         type === "market" &&
-        swapState.priceState.percentAdjusted.abs().gt(new Dec(0))
+        (swapState.priceState.percentAdjusted.abs().gt(new Dec(0)) ||
+          swapState.priceState.priceLocked)
       ) {
         swapState.priceState.reset();
       }
