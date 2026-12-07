@@ -340,6 +340,38 @@ describe("getActiveForcedMigrations with per-position holdings", () => {
     });
     expect(active.positions).toEqual([order]);
   });
+
+  it("leaves an order out of a migration whose denom it no longer holds", () => {
+    // Filled, unclaimed ask selling WBTC for USDC.noble: no WBTC left.
+    const filledAsk: ForcedMigrationHolding = {
+      kind: "order",
+      orderbookAddress: "osmo1book",
+      orderId: 4,
+      tickId: 2,
+      direction: "ask",
+      baseDenom: "wbtc",
+      quoteDenom: USDC_NOBLE,
+      percentFilled: "1",
+      percentClaimed: "0",
+      inDenom: "wbtc",
+      outDenom: USDC_NOBLE,
+      remaining: "0",
+      unclaimed: "363110000",
+      unfilledOutput: "0",
+      oldDenomAmount: "363110000",
+    };
+    const active = getActiveForcedMigrations({
+      migrations: [
+        makeMigration(),
+        makeMigration({ id: "wbtc", fromDenoms: ["wbtc"], toDenom: "allbtc" }),
+      ],
+      heldAssets: [],
+      assetVariants: [],
+      holdings: [filledAsk],
+      now: NOW,
+    });
+    expect(active.map(({ migration }) => migration.id)).toEqual(["usdc-noble"]);
+  });
 });
 
 describe("getOrderDenomAmount", () => {

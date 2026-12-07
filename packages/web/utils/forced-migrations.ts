@@ -347,10 +347,16 @@ export function getActiveForcedMigrations({
         );
       };
 
+      // An order only belongs to a migration whose denom it still holds: a
+      // filled ask on a WBTC/USDC.noble book holds no WBTC, only proceeds.
       const migrationHoldings = (holdings ?? []).filter((holding) =>
-        getHoldingDenoms(holding).some((denom) =>
-          migration.fromDenoms.includes(denom)
-        )
+        holding.kind === "order"
+          ? migration.fromDenoms.some((denom) =>
+              getOrderDenomAmount(holding, denom).isPositive()
+            )
+          : getHoldingDenoms(holding).some((denom) =>
+              migration.fromDenoms.includes(denom)
+            )
       );
       const isUnlocking = (holding: ForcedMigrationHolding) =>
         holding.kind !== "order" && holding.state === "unlocking";
