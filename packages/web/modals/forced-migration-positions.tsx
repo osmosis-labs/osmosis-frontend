@@ -35,6 +35,7 @@ import {
 import { useWallet } from "~/hooks/use-wallet";
 import {
   ForcedMigration,
+  getOrderDenomAmount,
   getShareExitTokenOutMins,
   isWithdrawWithinTolerance,
 } from "~/utils/forced-migrations";
@@ -133,8 +134,14 @@ export const ForcedMigrationPositionRow: FunctionComponent<{
             migration.fromDenoms.includes(denom)
           )
         )?.denom;
+  // An order's `oldDenomAmount` can sum both sides when each is an old denom,
+  // so show only this migration's denom.
+  const oldAmount =
+    holding.kind === "order" && oldDenom
+      ? getOrderDenomAmount(holding, oldDenom).toString()
+      : holding.oldDenomAmount;
   const oldAmountText = oldDenom
-    ? formatHoldingCoin(oldDenom, holding.oldDenomAmount)
+    ? formatHoldingCoin(oldDenom, oldAmount)
     : undefined;
 
   const unlockEndsAfterDeadline = getUnlockEndsAfterDeadline(
@@ -156,7 +163,7 @@ export const ForcedMigrationPositionRow: FunctionComponent<{
                 <span className="body2 text-osmoverse-300">
                   <OrderAmount
                     denom={oldDenom}
-                    amount={holding.oldDenomAmount}
+                    amount={oldAmount}
                     text={oldAmountText}
                   />
                 </span>
