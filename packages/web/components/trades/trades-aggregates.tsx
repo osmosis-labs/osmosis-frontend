@@ -74,7 +74,7 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
     : WINDOWS.filter((window) => windows?.[window]);
 
   return (
-    <section className={classNames("flex flex-col gap-6", className)}>
+    <section className={classNames("flex flex-col gap-3", className)}>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h5>{t("tradesAggregates.title")}</h5>
         {visibleWindows.length > 1 && (

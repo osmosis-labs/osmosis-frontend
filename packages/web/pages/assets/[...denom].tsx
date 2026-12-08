@@ -272,7 +272,7 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
             ) : null}
           </div>
 
-          <div className="flex flex-col gap-11 sm:gap-10">
+          <div className="flex flex-col gap-6">
             <div className="xl:hidden">
               {/* The balance sits in the widget's stack, at its spacing. */}
               {showWideTradeTool && (
