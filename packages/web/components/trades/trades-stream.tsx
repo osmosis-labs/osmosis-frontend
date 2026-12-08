@@ -197,7 +197,7 @@ const TradeRow: FunctionComponent<{
           <button
             type="button"
             className="text-wosmongton-300 hover:text-wosmongton-200"
-            title={t("tradesStream.filterByWallet")}
+            title={t("tradesStream.filterByWallet", { wallet: trade.wallet })}
             onClick={(e) => {
               e.stopPropagation();
               onSelectWallet(trade.wallet);

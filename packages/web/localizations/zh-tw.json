@@ -1282,7 +1282,7 @@
       "sell": "Sell"
     },
     "unlistedAsset": "Unlisted asset",
-    "filterByWallet": "Show trades by this wallet",
+    "filterByWallet": "Show trades by {wallet}",
     "copyAddress": "Copy address",
     "viewTx": "View transaction"
   },
