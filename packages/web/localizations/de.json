@@ -1264,13 +1264,13 @@
   "tradesStream": {
     "title": "Recent trades",
     "since": "Since {time}",
+    "secondsAgo": "seconds ago",
     "empty": "No trades yet",
     "walletEmpty": "No trades by this wallet yet",
     "valueAtIngest": "USD value captured when the trade was indexed, not at the time of the trade",
     "columns": {
       "time": "Time",
       "type": "Type",
-      "pool": "Pool",
       "sold": "Sold",
       "received": "Received",
       "value": "Value",
@@ -1281,7 +1281,6 @@
       "buy": "Buy",
       "sell": "Sell"
     },
-    "orderbook": "Orderbook",
     "unlistedAsset": "Unlisted asset",
     "filterByWallet": "Show trades by this wallet",
     "copyAddress": "Copy address",
