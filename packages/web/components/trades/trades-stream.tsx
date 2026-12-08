@@ -77,9 +77,13 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
         </p>
       ) : (
         <div className="max-h-[36rem] overflow-auto rounded-2xl border border-osmoverse-700">
-          <table className="w-full min-w-[44rem] border-collapse">
+          {/* The global table style is fixed-layout with a header row that
+              sticks below the page navbar. This table scrolls in its own box,
+              so it sizes columns to content and sticks its header at the
+              box's top. */}
+          <table className="w-full min-w-[44rem] table-auto border-collapse">
             <thead className="sticky top-0 z-10 bg-osmoverse-900">
-              <tr className="caption text-left text-osmoverse-300">
+              <tr className="caption !top-0 !z-10 bg-osmoverse-900 text-left text-osmoverse-300">
                 <th className="px-4 py-3 font-normal">
                   {t("tradesStream.columns.time")}
                 </th>
