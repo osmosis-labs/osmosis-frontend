@@ -282,12 +282,12 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
                 </TradeTool>
               )}
             </div>
-            <AssetStats className="xl:hidden" />
             <TradesAggregatesPanel
               scope="asset"
               coinMinimalDenom={asset.coinMinimalDenom}
               className="xl:hidden"
             />
+            <AssetStats className="xl:hidden" />
             {!asset.areTransfersDisabled && asset.contract ? (
               <AlloyedAssetsSection
                 className="xl:hidden"

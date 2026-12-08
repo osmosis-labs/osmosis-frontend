@@ -5,7 +5,6 @@ import dayjs from "dayjs";
 import { FunctionComponent, useState } from "react";
 
 import { Icon } from "~/components/assets";
-import { Tooltip } from "~/components/tooltip";
 import { AggregateStatCard } from "~/components/trades/aggregate-stat-card";
 import type { TradesScope } from "~/components/trades/types";
 import { ChartButton, IconButton } from "~/components/ui/button";
@@ -77,12 +76,7 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
   return (
     <section className={classNames("flex flex-col gap-6", className)}>
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h5>{t("tradesAggregates.title")}</h5>
-          <Tooltip content={t("tradesAggregates.coverage")}>
-            <Icon id="info" className="h-4 w-4 text-osmoverse-300" />
-          </Tooltip>
-        </div>
+        <h5>{t("tradesAggregates.title")}</h5>
         {visibleWindows.length > 1 && (
           <div
             className={classNames("gap-1", compact ? "flex" : "hidden sm:flex")}

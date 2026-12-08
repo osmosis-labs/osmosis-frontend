@@ -1260,7 +1260,6 @@
   },
   "tradesAggregates": {
     "title": "Trading activity",
-    "coverage": "Covers trades indexed since the data service last started. Volume sums the USD value captured when each trade was indexed; trades that could not be priced count as buys or sells but add no volume.",
     "window24h": "24h",
     "window7d": "7d",
     "since": "Since {time}",

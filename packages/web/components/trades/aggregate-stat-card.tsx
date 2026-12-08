@@ -77,7 +77,7 @@ export const AggregateStatCard: FunctionComponent<{
   return (
     <div
       className={classNames(
-        "flex flex-col gap-3 rounded-2xl border border-osmoverse-700 p-4",
+        "flex flex-col gap-3 rounded-2xl border border-osmoverse-700 px-4 py-2",
         className
       )}
     >
