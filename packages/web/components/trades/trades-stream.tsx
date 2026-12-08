@@ -99,20 +99,16 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
                 <th className="px-1.5 py-3 font-normal">
                   {t("tradesStream.columns.type")}
                 </th>
+                {/* On phones, Value moves up beside Type so the key numbers
+                    show before the table scrolls sideways. */}
+                <ValueHeader className="hidden md:table-cell" />
                 <th className="px-1.5 py-3 text-right font-normal">
                   {t("tradesStream.columns.sold")}
                 </th>
                 <th className="px-1.5 py-3 text-right font-normal">
                   {t("tradesStream.columns.received")}
                 </th>
-                <th className="px-1.5 py-3 text-right font-normal">
-                  <Tooltip content={t("tradesStream.valueAtIngest")}>
-                    <span className="flex items-center justify-end gap-1">
-                      {t("tradesStream.columns.value")}
-                      <Icon id="info" className="h-3 w-3" />
-                    </span>
-                  </Tooltip>
-                </th>
+                <ValueHeader className="md:hidden" />
                 <th className="px-1.5 py-3 font-normal">
                   {t("tradesStream.columns.wallet")}
                 </th>
@@ -182,6 +178,7 @@ const TradeRow: FunctionComponent<{
           </span>
         )}
       </td>
+      <ValueCell trade={trade} className="hidden md:table-cell" />
       <td className="whitespace-nowrap px-1.5 py-3">
         <TradeAmount
           coin={trade.tokenIn}
@@ -194,9 +191,7 @@ const TradeRow: FunctionComponent<{
           coinMinimalDenom={trade.coinMinimalDenomOut}
         />
       </td>
-      <td className="whitespace-nowrap px-1.5 py-3">
-        {trade.usdValueAtIngest ? formatFiatPrice(trade.usdValueAtIngest) : "-"}
-      </td>
+      <ValueCell trade={trade} className="md:hidden" />
       <td className="whitespace-nowrap px-1.5 py-3 text-left">
         <div className="flex items-center gap-2">
           <button
@@ -227,6 +222,31 @@ const TradeRow: FunctionComponent<{
     </tr>
   );
 };
+
+const ValueHeader: FunctionComponent<{ className: string }> = ({
+  className,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <th className={classNames("px-1.5 py-3 text-right font-normal", className)}>
+      <Tooltip content={t("tradesStream.valueAtIngest")}>
+        <span className="flex items-center justify-end gap-1">
+          {t("tradesStream.columns.value")}
+          <Icon id="info" className="h-3 w-3" />
+        </span>
+      </Tooltip>
+    </th>
+  );
+};
+
+const ValueCell: FunctionComponent<{
+  trade: MappedTrade;
+  className: string;
+}> = ({ trade, className }) => (
+  <td className={classNames("whitespace-nowrap px-1.5 py-3", className)}>
+    {trade.usdValueAtIngest ? formatFiatPrice(trade.usdValueAtIngest) : "-"}
+  </td>
+);
 
 /** Amount in the asset's own decimals. An unlisted denom has unknown
  *  decimals, so no amount is shown rather than a misleading one. */
