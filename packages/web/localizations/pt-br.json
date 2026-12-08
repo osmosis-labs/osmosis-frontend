@@ -1268,12 +1268,14 @@
     "window7d": "7d",
     "since": "Since {time}",
     "stat": {
-      "buys": "Buys",
-      "sells": "Sells",
-      "buyVolume": "Buy volume",
-      "sellVolume": "Sell volume",
-      "distinctBuyers": "Distinct buyers",
-      "distinctSellers": "Distinct sellers"
+      "totalVolume": "total volume",
+      "volume": "Volume",
+      "trades": "Trades",
+      "wallets": "Wallets"
+    },
+    "side": {
+      "buy": "Buy",
+      "sell": "Sell"
     },
     "filter": {
       "activeWallet": "Trades by {wallet}",

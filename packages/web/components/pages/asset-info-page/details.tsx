@@ -519,7 +519,7 @@ type Stat = {
   slotRight?: ReactNode;
 };
 
-export const Stat: FunctionComponent<Stat> = ({
+const Stat: FunctionComponent<Stat> = ({
   title,
   value,
   slotLeft,

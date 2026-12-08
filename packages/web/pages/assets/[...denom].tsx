@@ -32,7 +32,10 @@ import {
 } from "~/components/place-limit-tool/defaults";
 import { SwapToolProps } from "~/components/swap-tool";
 import { TradeTool } from "~/components/trade-tool";
-import { TradesSection } from "~/components/trades/trades-section";
+import {
+  TradesAggregatesPanel,
+  TradesSection,
+} from "~/components/trades/trades-section";
 import {
   useAssetInfoConfig,
   useFeatureFlags,
@@ -252,9 +255,11 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
               coinMinimalDenom={asset.coinMinimalDenom}
               coinDenom={asset.coinDenom}
             />
+            {/* Trading activity sits in the sidebar on wide screens. */}
             <TradesSection
               scope="asset"
               coinMinimalDenom={asset.coinMinimalDenom}
+              aggregatesClassName="hidden xl:flex"
             />
             {!asset.areTransfersDisabled && asset.contract ? (
               <AlloyedAssetsSection
@@ -278,6 +283,11 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
               )}
             </div>
             <AssetStats className="xl:hidden" />
+            <TradesAggregatesPanel
+              scope="asset"
+              coinMinimalDenom={asset.coinMinimalDenom}
+              className="xl:hidden"
+            />
             {!asset.areTransfersDisabled && asset.contract ? (
               <AlloyedAssetsSection
                 className="xl:hidden"

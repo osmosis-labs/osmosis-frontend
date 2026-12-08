@@ -1,8 +1,4 @@
-import type {
-  MappedTradeWindowAggregates,
-  SQSTradeWindow,
-} from "@osmosis-labs/server";
-import { Dec, IntPretty, PricePretty } from "@osmosis-labs/unit";
+import type { SQSTradeWindow } from "@osmosis-labs/server";
 import { shorten } from "@osmosis-labs/utils";
 import classNames from "classnames";
 import dayjs from "dayjs";
@@ -15,7 +11,6 @@ import type { TradesScope } from "~/components/trades/types";
 import { ChartButton, IconButton } from "~/components/ui/button";
 import { useTranslation } from "~/hooks";
 import { useTradesAggregates } from "~/hooks/queries/trades/use-trades-aggregates";
-import { formatFiatPrice } from "~/utils/formatter";
 
 type TradesAggregatesProps = TradesScope & {
   /** Active wallet filter, read from the URL by the parent. */
@@ -23,6 +18,9 @@ type TradesAggregatesProps = TradesScope & {
   /** Clears the wallet filter. The parent removes it from the URL. */
   onClearWallet: () => void;
   refetchInterval: number;
+  /** One window at a time with a 24h/7d toggle at every width, for narrow
+   *  columns such as the asset page sidebar. */
+  compact?: boolean;
   className?: string;
 };
 
@@ -33,20 +31,13 @@ const WINDOW_SECONDS: Record<SQSTradeWindow, number> = {
   "7d": 7 * 24 * 60 * 60,
 };
 
-const formatCount = (count: number) =>
-  new IntPretty(new Dec(count)).maxDecimals(0).toString();
-
-/** USD volume, or "-" when no trade on that side was priced. Never "$0". */
-const formatVolume = (volume: PricePretty | undefined) =>
-  volume ? formatFiatPrice(volume) : "-";
-
 /** Rolling 24h / 7d buy and sell activity for a pool or an asset, optionally
  *  scoped to one wallet. Hidden entirely while SQS trades are unavailable, so
  *  that state never renders as zero counts. */
 export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
   props
 ) => {
-  const { wallet, onClearWallet, refetchInterval, className } = props;
+  const { wallet, onClearWallet, refetchInterval, compact, className } = props;
   const tradesScope: TradesScope =
     props.scope === "pool"
       ? { scope: "pool", poolId: props.poolId }
@@ -79,48 +70,6 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
       ? t("tradesAggregates.window24h")
       : t("tradesAggregates.window7d");
 
-  const getStats = (aggregates: MappedTradeWindowAggregates | undefined) => {
-    const stats = [
-      {
-        key: "buys",
-        title: t("tradesAggregates.stat.buys"),
-        value: aggregates ? formatCount(aggregates.buys) : "",
-      },
-      {
-        key: "sells",
-        title: t("tradesAggregates.stat.sells"),
-        value: aggregates ? formatCount(aggregates.sells) : "",
-      },
-      {
-        key: "buyVolume",
-        title: t("tradesAggregates.stat.buyVolume"),
-        value: aggregates ? formatVolume(aggregates.buyVolumeUsd) : "",
-      },
-      {
-        key: "sellVolume",
-        title: t("tradesAggregates.stat.sellVolume"),
-        value: aggregates ? formatVolume(aggregates.sellVolumeUsd) : "",
-      },
-    ];
-    // With a wallet filter the distinct counts are always 0 or 1, so they are
-    // left out rather than shown as degenerate numbers.
-    if (!wallet) {
-      stats.push(
-        {
-          key: "distinctBuyers",
-          title: t("tradesAggregates.stat.distinctBuyers"),
-          value: aggregates ? formatCount(aggregates.distinctBuyers) : "",
-        },
-        {
-          key: "distinctSellers",
-          title: t("tradesAggregates.stat.distinctSellers"),
-          value: aggregates ? formatCount(aggregates.distinctSellers) : "",
-        }
-      );
-    }
-    return stats;
-  };
-
   const visibleWindows = isLoading
     ? WINDOWS
     : WINDOWS.filter((window) => windows?.[window]);
@@ -135,7 +84,9 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
           </Tooltip>
         </div>
         {visibleWindows.length > 1 && (
-          <div className="hidden gap-1 sm:flex">
+          <div
+            className={classNames("gap-1", compact ? "flex" : "hidden sm:flex")}
+          >
             {visibleWindows.map((window) => (
               <ChartButton
                 key={window}
@@ -171,17 +122,24 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
           {t("tradesAggregates.empty")}
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-1">
+        <div
+          className={classNames(
+            "grid gap-4",
+            compact ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-1"
+          )}
+        >
           {visibleWindows.map((window) => (
             <AggregateStatCard
               key={window}
-              className={classNames({
-                "sm:hidden":
-                  visibleWindows.length > 1 && window !== mobileWindow,
-              })}
+              className={classNames(
+                visibleWindows.length > 1 &&
+                  window !== mobileWindow &&
+                  (compact ? "hidden" : "sm:hidden")
+              )}
               title={windowTitle(window)}
               subtitle={coverageLabel(window)}
-              stats={getStats(windows?.[window])}
+              aggregates={windows?.[window]}
+              showWallets={!wallet}
               isLoading={isLoading}
             />
           ))}

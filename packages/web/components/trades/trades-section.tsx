@@ -27,16 +27,10 @@ const walletParser = createParser({
   serialize: (value: string) => value,
 });
 
-/** Trading activity and trades for a pool or an asset. Owns the `wallet` URL
- *  param once and passes it to both children, so the filtered view is
- *  deep-linkable and both sections always show the same filter. */
-export const TradesSection: FunctionComponent<
-  TradesScope & { className?: string }
-> = (props) => {
-  const tradesScope: TradesScope =
-    props.scope === "pool"
-      ? { scope: "pool", poolId: props.poolId }
-      : { scope: "asset", coinMinimalDenom: props.coinMinimalDenom };
+/** The `wallet` URL param, so the filtered view is deep-linkable. Every
+ *  trades component on a page reads the same param, so they always show the
+ *  same filter. */
+function useTradesWalletFilter() {
   const [wallet, setWallet] = useQueryState("wallet", walletParser);
 
   const onSelectWallet = useCallback(
@@ -49,22 +43,61 @@ export const TradesSection: FunctionComponent<
     setWallet(null);
   }, [setWallet]);
 
+  return { wallet: wallet ?? undefined, onSelectWallet, onClearWallet };
+}
+
+function toTradesScope(props: TradesScope): TradesScope {
+  return props.scope === "pool"
+    ? { scope: "pool", poolId: props.poolId }
+    : { scope: "asset", coinMinimalDenom: props.coinMinimalDenom };
+}
+
+/** Trading activity and trades for a pool or an asset. */
+export const TradesSection: FunctionComponent<
+  TradesScope & {
+    /** Lets a page show the trading activity elsewhere at some widths. */
+    aggregatesClassName?: string;
+    className?: string;
+  }
+> = (props) => {
+  const tradesScope = toTradesScope(props);
+  const { wallet, onSelectWallet, onClearWallet } = useTradesWalletFilter();
   const refetchInterval = TRADES_REFETCH_INTERVAL_MS[tradesScope.scope];
 
   return (
     <div className={classNames("flex flex-col gap-8", props.className)}>
       <TradesAggregates
         {...tradesScope}
-        wallet={wallet ?? undefined}
+        wallet={wallet}
         onClearWallet={onClearWallet}
         refetchInterval={refetchInterval}
+        className={props.aggregatesClassName}
       />
       <TradesStream
         {...tradesScope}
-        wallet={wallet ?? undefined}
+        wallet={wallet}
         onSelectWallet={onSelectWallet}
         refetchInterval={refetchInterval}
       />
     </div>
+  );
+};
+
+/** Trading activity on its own, for a page sidebar. */
+export const TradesAggregatesPanel: FunctionComponent<
+  TradesScope & { className?: string }
+> = (props) => {
+  const tradesScope = toTradesScope(props);
+  const { wallet, onClearWallet } = useTradesWalletFilter();
+
+  return (
+    <TradesAggregates
+      {...tradesScope}
+      wallet={wallet}
+      onClearWallet={onClearWallet}
+      refetchInterval={TRADES_REFETCH_INTERVAL_MS[tradesScope.scope]}
+      compact
+      className={props.className}
+    />
   );
 };
