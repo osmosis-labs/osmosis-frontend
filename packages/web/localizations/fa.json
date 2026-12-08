@@ -1261,6 +1261,26 @@
       "viewBackingHistory": "مشاهده تاریخچه پشتوانه"
     }
   },
+  "tradesAggregates": {
+    "title": "Trading activity",
+    "coverage": "Covers trades indexed since the data service last started. Volume sums the USD value captured when each trade was indexed; trades that could not be priced count as buys or sells but add no volume.",
+    "window24h": "24h",
+    "window7d": "7d",
+    "since": "Since {time}",
+    "stat": {
+      "buys": "Buys",
+      "sells": "Sells",
+      "buyVolume": "Buy volume",
+      "sellVolume": "Sell volume",
+      "distinctBuyers": "Distinct buyers",
+      "distinctSellers": "Distinct sellers"
+    },
+    "filter": {
+      "activeWallet": "Trades by {wallet}",
+      "clear": "Clear filter"
+    },
+    "empty": "No trading activity yet"
+  },
   "tradesStream": {
     "title": "Recent trades",
     "since": "Since {time}",

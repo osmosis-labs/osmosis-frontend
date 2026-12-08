@@ -1,7 +1,9 @@
 import { fromBech32 } from "@cosmjs/encoding";
+import classNames from "classnames";
 import { createParser, useQueryState } from "nuqs";
 import { FunctionComponent, useCallback } from "react";
 
+import { TradesAggregates } from "~/components/trades/trades-aggregates";
 import { TradesStream } from "~/components/trades/trades-stream";
 import {
   TRADES_REFETCH_INTERVAL_MS,
@@ -25,8 +27,9 @@ const walletParser = createParser({
   serialize: (value: string) => value,
 });
 
-/** Trades for a pool or an asset. Owns the `wallet` URL param once and passes
- *  it to its children, so the filtered view is deep-linkable. */
+/** Trading activity and trades for a pool or an asset. Owns the `wallet` URL
+ *  param once and passes it to both children, so the filtered view is
+ *  deep-linkable and both sections always show the same filter. */
 export const TradesSection: FunctionComponent<
   TradesScope & { className?: string }
 > = (props) => {
@@ -42,16 +45,26 @@ export const TradesSection: FunctionComponent<
     },
     [setWallet]
   );
+  const onClearWallet = useCallback(() => {
+    setWallet(null);
+  }, [setWallet]);
 
   const refetchInterval = TRADES_REFETCH_INTERVAL_MS[tradesScope.scope];
 
   return (
-    <TradesStream
-      {...tradesScope}
-      className={props.className}
-      wallet={wallet ?? undefined}
-      onSelectWallet={onSelectWallet}
-      refetchInterval={refetchInterval}
-    />
+    <div className={classNames("flex flex-col gap-8", props.className)}>
+      <TradesAggregates
+        {...tradesScope}
+        wallet={wallet ?? undefined}
+        onClearWallet={onClearWallet}
+        refetchInterval={refetchInterval}
+      />
+      <TradesStream
+        {...tradesScope}
+        wallet={wallet ?? undefined}
+        onSelectWallet={onSelectWallet}
+        refetchInterval={refetchInterval}
+      />
+    </div>
   );
 };

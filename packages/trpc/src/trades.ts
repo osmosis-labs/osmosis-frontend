@@ -1,4 +1,8 @@
-import { getTrades } from "@osmosis-labs/server";
+import {
+  getTrades,
+  getTradesAggregates,
+  SQS_TRADE_WINDOWS,
+} from "@osmosis-labs/server";
 import { z } from "zod";
 
 import { createTRPCRouter, publicProcedure } from "./api";
@@ -36,4 +40,14 @@ export const tradesRouter = createTRPCRouter({
         assetLists: ctx.assetLists,
       })
     ),
+  getTradesAggregates: publicProcedure
+    .input(
+      TradesScopeSchema.extend({
+        windows: z
+          .array(z.enum(SQS_TRADE_WINDOWS))
+          .min(1)
+          .default([...SQS_TRADE_WINDOWS]),
+      }).refine(requireScope, requireScopeMessage)
+    )
+    .query(({ input }) => getTradesAggregates(input)),
 });
