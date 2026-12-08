@@ -2,7 +2,6 @@ import type { MappedTrade } from "@osmosis-labs/server";
 import { shorten } from "@osmosis-labs/utils";
 import classNames from "classnames";
 import dayjs from "dayjs";
-import Link from "next/link";
 import { FunctionComponent, useState } from "react";
 import { useCopyToClipboard, useTimeoutFn } from "react-use";
 
@@ -44,10 +43,10 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
     fetchNextPage,
     isFetchingNextPage,
   } = useTradesStream({ tradesScope, wallet, refetchInterval });
+  // The scrollbar stays hidden until the reader scrolls the list.
+  const [hasScrolled, setHasScrolled] = useState(false);
 
   if (isUnavailable) return null;
-
-  const showPoolColumn = tradesScope.scope === "asset";
 
   return (
     <section className={classNames("flex flex-col gap-6", className)}>
@@ -76,43 +75,48 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
           {wallet ? t("tradesStream.walletEmpty") : t("tradesStream.empty")}
         </p>
       ) : (
-        <div className="max-h-[36rem] overflow-auto rounded-2xl border border-osmoverse-700">
+        <div
+          className={classNames(
+            "max-h-[36rem] overflow-auto rounded-2xl border border-osmoverse-700",
+            !hasScrolled && "no-scrollbar"
+          )}
+          onScroll={() => {
+            if (!hasScrolled) setHasScrolled(true);
+          }}
+        >
           {/* The global table style is fixed-layout with a header row that
               sticks below the page navbar. This table scrolls in its own box,
               so it sizes columns to content and sticks its header at the
-              box's top. */}
+              box's top. The global style also right-aligns body cells and
+              zeroes the first header cell's padding, so alignment is set per
+              column here to keep headers over their values. */}
           <table className="w-full min-w-[44rem] table-auto border-collapse">
             <thead className="sticky top-0 z-10 bg-osmoverse-900">
               <tr className="caption !top-0 !z-10 bg-osmoverse-900 text-left text-osmoverse-300">
-                <th className="px-4 py-3 font-normal">
+                <th className="py-3 !pl-4 pr-1.5 font-normal">
                   {t("tradesStream.columns.time")}
                 </th>
-                <th className="px-4 py-3 font-normal">
+                <th className="px-1.5 py-3 font-normal">
                   {t("tradesStream.columns.type")}
                 </th>
-                {showPoolColumn && (
-                  <th className="px-4 py-3 font-normal">
-                    {t("tradesStream.columns.pool")}
-                  </th>
-                )}
-                <th className="px-4 py-3 font-normal">
+                <th className="px-1.5 py-3 text-right font-normal">
                   {t("tradesStream.columns.sold")}
                 </th>
-                <th className="px-4 py-3 font-normal">
+                <th className="px-1.5 py-3 text-right font-normal">
                   {t("tradesStream.columns.received")}
                 </th>
-                <th className="px-4 py-3 font-normal">
+                <th className="px-1.5 py-3 text-right font-normal">
                   <Tooltip content={t("tradesStream.valueAtIngest")}>
-                    <span className="flex items-center gap-1">
+                    <span className="flex items-center justify-end gap-1">
                       {t("tradesStream.columns.value")}
                       <Icon id="info" className="h-3 w-3" />
                     </span>
                   </Tooltip>
                 </th>
-                <th className="px-4 py-3 font-normal">
+                <th className="px-1.5 py-3 font-normal">
                   {t("tradesStream.columns.wallet")}
                 </th>
-                <th className="px-4 py-3 font-normal">
+                <th className="px-1.5 py-3 font-normal">
                   <span className="sr-only">
                     {t("tradesStream.columns.tx")}
                   </span>
@@ -124,7 +128,6 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
                 <TradeRow
                   key={trade.key}
                   trade={trade}
-                  showPoolColumn={showPoolColumn}
                   onSelectWallet={onSelectWallet}
                 />
               ))}
@@ -148,21 +151,26 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
 
 const TradeRow: FunctionComponent<{
   trade: MappedTrade;
-  showPoolColumn: boolean;
   onSelectWallet: (address: string) => void;
-}> = ({ trade, showPoolColumn, onSelectWallet }) => {
+}> = ({ trade, onSelectWallet }) => {
   const { t } = useTranslation();
   const time = dayjs.unix(trade.timestamp);
+  // dayjs reads anything under 45s as "a few seconds ago"; the shorter
+  // label keeps the time column narrow.
+  const relativeTime =
+    dayjs().diff(time, "second") < 45
+      ? t("tradesStream.secondsAgo")
+      : time.fromNow();
 
   return (
     <tr className="body2 border-t border-osmoverse-700 text-osmoverse-100">
       <td
-        className="whitespace-nowrap px-4 py-3 text-osmoverse-300"
+        className="whitespace-nowrap py-3 pl-4 pr-1.5 text-osmoverse-300"
         title={time.format("YYYY-MM-DD HH:mm:ss")}
       >
-        {time.fromNow()}
+        {relativeTime}
       </td>
-      <td className="px-4 py-3">
+      <td className="px-1.5 py-3 text-left">
         {trade.direction === "buy" && (
           <span className="caption rounded-md bg-bullish-500/10 px-2 py-1 text-bullish-400">
             {t("tradesStream.direction.buy")}
@@ -174,37 +182,22 @@ const TradeRow: FunctionComponent<{
           </span>
         )}
       </td>
-      {showPoolColumn && (
-        <td className="whitespace-nowrap px-4 py-3">
-          <Link
-            href={`/pool/${trade.poolId}`}
-            className="text-wosmongton-300 hover:text-wosmongton-200"
-          >
-            #{trade.poolId}
-          </Link>
-          {trade.source === "orderbookFill" && (
-            <span className="caption ml-2 text-osmoverse-300">
-              {t("tradesStream.orderbook")}
-            </span>
-          )}
-        </td>
-      )}
-      <td className="whitespace-nowrap px-4 py-3">
+      <td className="whitespace-nowrap px-1.5 py-3">
         <TradeAmount
           coin={trade.tokenIn}
           coinMinimalDenom={trade.coinMinimalDenomIn}
         />
       </td>
-      <td className="whitespace-nowrap px-4 py-3">
+      <td className="whitespace-nowrap px-1.5 py-3">
         <TradeAmount
           coin={trade.tokenOut}
           coinMinimalDenom={trade.coinMinimalDenomOut}
         />
       </td>
-      <td className="whitespace-nowrap px-4 py-3">
+      <td className="whitespace-nowrap px-1.5 py-3">
         {trade.usdValueAtIngest ? formatFiatPrice(trade.usdValueAtIngest) : "-"}
       </td>
-      <td className="whitespace-nowrap px-4 py-3">
+      <td className="whitespace-nowrap px-1.5 py-3 text-left">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -215,12 +208,12 @@ const TradeRow: FunctionComponent<{
               onSelectWallet(trade.wallet);
             }}
           >
-            {shorten(trade.wallet, { prefixLength: 9, suffixLength: 5 })}
+            {shorten(trade.wallet, { prefixLength: 0, suffixLength: 5 })}
           </button>
           <CopyAddressButton address={trade.wallet} />
         </div>
       </td>
-      <td className="px-4 py-3">
+      <td className="px-1.5 py-3 text-left">
         <a
           href={`https://www.mintscan.io/osmosis/txs/${trade.txHash}`}
           target="_blank"
