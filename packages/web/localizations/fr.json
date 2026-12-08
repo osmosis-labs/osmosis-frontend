@@ -1229,10 +1229,7 @@
     "ariaViewOn": "Afficher sur {name}",
     "collapse": "Effondrement",
     "info": {
-      "title": "Info",
-      "show": "Montrer",
-      "collapse": "Effondrement",
-      "moreStats": "Plus de statistiques"
+      "title": "Info"
     },
     "chart": {
       "xHour": "{h} H",

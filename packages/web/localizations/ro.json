@@ -1229,10 +1229,7 @@
     "ariaViewOn": "Vedeți pe {name}",
     "collapse": "Colaps",
     "info": {
-      "title": "Info",
-      "show": "Spectacol",
-      "collapse": "Colaps",
-      "moreStats": "Mai multe statistici"
+      "title": "Info"
     },
     "chart": {
       "xHour": "{h} H",

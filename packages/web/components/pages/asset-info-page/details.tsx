@@ -381,7 +381,6 @@ const formatCompact = (value: PricePretty | Dec | number) => {
 export const AssetStats = (props: CustomClasses) => {
   const { className } = props;
   const { t } = useTranslation();
-  const [isExpanded, setIsExpanded] = useState(false);
 
   const {
     coinGeckoId,
@@ -459,13 +458,12 @@ export const AssetStats = (props: CustomClasses) => {
       },
     ];
 
-    return isExpanded ? data : data.slice(0, 4);
+    return data;
   }, [
     market,
     coingeckoCoin,
     isLoadingCoingeckoCoin,
     coinGeckoId,
-    isExpanded,
     isLoadingMarket,
     t,
   ]);
@@ -479,33 +477,6 @@ export const AssetStats = (props: CustomClasses) => {
         {stats.map((stat) => (
           <Stat key={stat.title} {...stat} />
         ))}
-
-        <Stat
-          title={t("tokenInfos.info.moreStats")}
-          value={
-            <Button
-              variant="link"
-              size="sm"
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="flex gap-2 px-0 !text-subtitle1 font-subtitle1 text-wosmongton-300 hover:no-underline"
-            >
-              <div>
-                {isExpanded
-                  ? t("tokenInfos.info.collapse")
-                  : t("tokenInfos.info.show")}
-              </div>
-
-              <div className={`${isExpanded && "rotate-180"}`}>
-                <Icon
-                  id="caret-down"
-                  className="text-wosmongton-300"
-                  height={16}
-                  width={16}
-                />
-              </div>
-            </Button>
-          }
-        />
       </ul>
     </section>
   );

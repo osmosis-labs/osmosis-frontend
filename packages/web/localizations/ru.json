@@ -1229,10 +1229,7 @@
     "ariaViewOn": "Просмотр {name}",
     "collapse": "Крах",
     "info": {
-      "title": "Информация",
-      "show": "Показывать",
-      "collapse": "Крах",
-      "moreStats": "Больше статистики"
+      "title": "Информация"
     },
     "chart": {
       "xHour": "{h} H",

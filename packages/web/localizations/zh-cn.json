@@ -1229,10 +1229,7 @@
     "ariaViewOn": "查看{name}",
     "collapse": "坍塌",
     "info": {
-      "title": "信息",
-      "show": "展示",
-      "collapse": "坍塌",
-      "moreStats": "更多统计数据"
+      "title": "信息"
     },
     "chart": {
       "xHour": "{h} H",

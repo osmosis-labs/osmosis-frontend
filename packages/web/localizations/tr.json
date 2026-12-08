@@ -1229,10 +1229,7 @@
     "ariaViewOn": "{name} üzerinde görüntüle",
     "collapse": "Yıkılmak",
     "info": {
-      "title": "Bilgi",
-      "show": "Göstermek",
-      "collapse": "Yıkılmak",
-      "moreStats": "Daha fazla istatistik"
+      "title": "Bilgi"
     },
     "chart": {
       "xHour": "{h} H",

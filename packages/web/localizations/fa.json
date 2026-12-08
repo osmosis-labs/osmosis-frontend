@@ -1229,10 +1229,7 @@
     "ariaViewOn": "مشاهده در {name}",
     "collapse": "سقوط - فروپاشی",
     "info": {
-      "title": "اطلاعات",
-      "show": "نمایش دهید",
-      "collapse": "سقوط - فروپاشی",
-      "moreStats": "آمار بیشتر"
+      "title": "اطلاعات"
     },
     "chart": {
       "xHour": "{h} H",

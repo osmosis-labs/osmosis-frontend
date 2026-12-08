@@ -1229,10 +1229,7 @@
     "ariaViewOn": "{name}で表示する",
     "collapse": "崩壊",
     "info": {
-      "title": "情報",
-      "show": "見せる",
-      "collapse": "崩壊",
-      "moreStats": "詳しい統計"
+      "title": "情報"
     },
     "chart": {
       "xHour": "{h} H",

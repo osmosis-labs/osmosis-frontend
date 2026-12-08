@@ -1229,10 +1229,7 @@
     "ariaViewOn": "{name} पर देखें",
     "collapse": "गिर जाना",
     "info": {
-      "title": "जानकारी",
-      "show": "दिखाओ",
-      "collapse": "गिर जाना",
-      "moreStats": "अधिक आँकड़े"
+      "title": "जानकारी"
     },
     "chart": {
       "xHour": "{h} एच",
