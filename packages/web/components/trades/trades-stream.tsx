@@ -229,8 +229,11 @@ const ValueHeader: FunctionComponent<{ className: string }> = ({
   const { t } = useTranslation();
   return (
     <th className={classNames("px-1.5 py-3 text-right font-normal", className)}>
-      <Tooltip content={t("tradesStream.valueAtIngest")}>
-        <span className="flex items-center justify-end gap-1">
+      <Tooltip
+        className="justify-end"
+        content={t("tradesStream.valueAtIngest")}
+      >
+        <span className="flex items-center gap-1">
           {t("tradesStream.columns.value")}
           <Icon id="info" className="h-3 w-3" />
         </span>
