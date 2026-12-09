@@ -9,10 +9,31 @@ import { CopyIcon, Icon } from "~/components/assets";
 import { Intersection } from "~/components/intersection";
 import { Spinner } from "~/components/loaders";
 import { Tooltip } from "~/components/tooltip";
+import {
+  filterTrades,
+  isFiltering,
+  periodCutoff,
+  TRADE_PERIODS,
+  type TradePeriod,
+  type TradeSideFilter,
+  useTradesStreamFilters,
+} from "~/components/trades/trades-filters";
 import type { TradesScope } from "~/components/trades/types";
+import { ChartButton } from "~/components/ui/button";
 import { useTranslation } from "~/hooks";
 import { useTradesStream } from "~/hooks/queries/trades/use-trades-stream";
 import { formatFiatPrice, formatPretty } from "~/utils/formatter";
+
+/** Most pages loaded automatically to fill a filtered list. Every loaded page
+ *  is refetched on each poll, so past this the reader loads more by hand. */
+const MAX_AUTO_PAGES = 5;
+
+/** Type header cycles all, buy only, sell only. */
+const NEXT_SIDE: Record<"all" | TradeSideFilter, TradeSideFilter | null> = {
+  all: "buy",
+  buy: "sell",
+  sell: null,
+};
 
 type TradesStreamProps = TradesScope & {
   /** Active wallet filter, read from the URL by the parent. */
@@ -39,14 +60,27 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
     coverageSince,
     isLoading,
     isUnavailable,
+    pageCount,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
   } = useTradesStream({ tradesScope, wallet, refetchInterval });
   // The scrollbar stays hidden until the reader scrolls the list.
   const [hasScrolled, setHasScrolled] = useState(false);
+  const { filters, setFilters } = useTradesStreamFilters();
 
   if (isUnavailable) return null;
+
+  const cutoff = periodCutoff(filters.period, dayjs().unix());
+  const visibleTrades = filterTrades(trades, filters, cutoff);
+  const filtering = isFiltering(filters);
+  // Trades come newest first, so once the oldest loaded trade is before the
+  // period, older pages can't add matches.
+  const oldestLoaded = trades[trades.length - 1];
+  const reachedCutoff =
+    cutoff !== undefined && !!oldestLoaded && oldestLoaded.timestamp < cutoff;
+  const canLoadMore = hasNextPage && !reachedCutoff;
+  const autoLoad = !filtering || pageCount < MAX_AUTO_PAGES;
 
   return (
     <section className={classNames("flex flex-col gap-6", className)}>
@@ -66,6 +100,45 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
         )}
       </header>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <ChartButton
+          label={t("tradesStream.filters.allTime")}
+          selected={filters.period === null}
+          onClick={() => setFilters({ period: null })}
+        />
+        {TRADE_PERIODS.map((period: TradePeriod) => (
+          <ChartButton
+            key={period}
+            label={t(`tradesStream.filters.period.${period}`)}
+            selected={filters.period === period}
+            onClick={() => setFilters({ period })}
+          />
+        ))}
+        <label className="caption ml-auto flex items-center gap-2 text-osmoverse-300">
+          {t("tradesStream.filters.minValue")}
+          <span className="flex items-center rounded-lg border border-osmoverse-700 bg-osmoverse-900 px-2 focus-within:border-wosmongton-300">
+            <span>$</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min={0}
+              placeholder="0"
+              className="w-20 bg-transparent py-1 pl-1 text-osmoverse-100 outline-none"
+              value={filters.minUsd ?? ""}
+              onChange={(e) => {
+                const value = Number(e.target.value);
+                setFilters({
+                  minUsd:
+                    e.target.value !== "" && Number.isFinite(value) && value > 0
+                      ? value
+                      : null,
+                });
+              }}
+            />
+          </span>
+        </label>
+      </div>
+
       {isLoading ? (
         <div className="flex justify-center py-6">
           <Spinner className="!h-6 !w-6" />
@@ -73,6 +146,10 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
       ) : trades.length === 0 ? (
         <p className="body2 py-6 text-center text-osmoverse-300">
           {wallet ? t("tradesStream.walletEmpty") : t("tradesStream.empty")}
+        </p>
+      ) : visibleTrades.length === 0 && !canLoadMore ? (
+        <p className="body2 py-6 text-center text-osmoverse-300">
+          {t("tradesStream.filters.noMatches")}
         </p>
       ) : (
         <div
@@ -97,7 +174,25 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
                   {t("tradesStream.columns.time")}
                 </th>
                 <th className="px-1.5 py-3 font-normal">
-                  {t("tradesStream.columns.type")}
+                  <button
+                    type="button"
+                    className={classNames(
+                      "flex items-center gap-1 hover:text-osmoverse-100",
+                      filters.side === "buy" && "text-bullish-400",
+                      filters.side === "sell" && "text-rust-400"
+                    )}
+                    title={t("tradesStream.filters.cycleType")}
+                    onClick={() =>
+                      setFilters({ side: NEXT_SIDE[filters.side ?? "all"] })
+                    }
+                  >
+                    {filters.side === "buy"
+                      ? t("tradesStream.direction.buy")
+                      : filters.side === "sell"
+                        ? t("tradesStream.direction.sell")
+                        : t("tradesStream.columns.type")}
+                    <Icon id="caret-down" className="h-3 w-3" />
+                  </button>
                 </th>
                 {/* On phones, Value moves up beside Type so the key numbers
                     show before the table scrolls sideways. */}
@@ -120,7 +215,7 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
               </tr>
             </thead>
             <tbody>
-              {trades.map((trade) => (
+              {visibleTrades.map((trade) => (
                 <TradeRow
                   key={trade.key}
                   trade={trade}
@@ -129,16 +224,36 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
               ))}
             </tbody>
           </table>
-          {hasNextPage && (
-            <Intersection
-              className="flex h-10 items-center justify-center"
-              onVisible={() => {
-                if (!isFetchingNextPage) fetchNextPage();
-              }}
-            >
-              {isFetchingNextPage && <Spinner className="!h-4 !w-4" />}
-            </Intersection>
-          )}
+          {canLoadMore &&
+            (autoLoad ? (
+              // Remounted per page, so a short filtered list keeps loading
+              // while the end of the list is still in view.
+              <Intersection
+                key={pageCount}
+                className="flex h-10 items-center justify-center"
+                onVisible={() => {
+                  if (!isFetchingNextPage) fetchNextPage();
+                }}
+              >
+                {isFetchingNextPage && <Spinner className="!h-4 !w-4" />}
+              </Intersection>
+            ) : (
+              <div className="caption flex flex-col items-center justify-center gap-1 py-3 text-osmoverse-300">
+                {visibleTrades.length === 0 &&
+                  t("tradesStream.filters.noMatches")}
+                {isFetchingNextPage ? (
+                  <Spinner className="!h-4 !w-4" />
+                ) : (
+                  <button
+                    type="button"
+                    className="text-wosmongton-300 hover:text-wosmongton-200"
+                    onClick={() => fetchNextPage()}
+                  >
+                    {t("tradesStream.filters.loadMore")}
+                  </button>
+                )}
+              </div>
+            ))}
         </div>
       )}
     </section>

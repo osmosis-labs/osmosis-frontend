@@ -1283,6 +1283,18 @@
     "title": "Recent trades",
     "since": "Since {time}",
     "secondsAgo": "seconds ago",
+    "filters": {
+      "allTime": "All",
+      "period": {
+        "1h": "1h",
+        "6h": "6h",
+        "24h": "24h"
+      },
+      "minValue": "Min value",
+      "cycleType": "Show all, buys only or sells only",
+      "noMatches": "No loaded trades match these filters",
+      "loadMore": "Load older trades"
+    },
     "empty": "No trades yet",
     "walletEmpty": "No trades by this wallet yet",
     "valueAtIngest": "USD value captured when the trade was indexed, not at the time of the trade",
