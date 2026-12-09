@@ -43,7 +43,6 @@
       "includeEntryExports": false,
       "entry": [
         "api-worker/worker.ts",
-        "router/worker.ts",
         "config/*.server.ts",
         "localizations/dayjs-locale-*.js",
         "localizations/scripts/*.{js,mjs}",
