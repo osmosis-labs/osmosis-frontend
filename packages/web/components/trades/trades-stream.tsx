@@ -35,6 +35,13 @@ const NEXT_SIDE: Record<"all" | TradeSideFilter, TradeSideFilter | null> = {
   sell: null,
 };
 
+/** Literal keys so the localization spec can find each one in source. */
+const PERIOD_LABEL_KEYS: Record<TradePeriod, string> = {
+  "1h": "tradesStream.filters.period.1h",
+  "6h": "tradesStream.filters.period.6h",
+  "24h": "tradesStream.filters.period.24h",
+};
+
 type TradesStreamProps = TradesScope & {
   /** Active wallet filter, read from the URL by the parent. */
   wallet?: string;
@@ -109,7 +116,7 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
         {TRADE_PERIODS.map((period: TradePeriod) => (
           <ChartButton
             key={period}
-            label={t(`tradesStream.filters.period.${period}`)}
+            label={t(PERIOD_LABEL_KEYS[period])}
             selected={filters.period === period}
             onClick={() => setFilters({ period })}
           />
