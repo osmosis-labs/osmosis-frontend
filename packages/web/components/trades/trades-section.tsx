@@ -21,7 +21,8 @@ function isOsmoAddress(value: string) {
 }
 
 const walletParser = createParser({
-  parse: (value: string) => (isOsmoAddress(value) ? value : null),
+  // Bech32 also allows all-uppercase; the API only takes lowercase.
+  parse: (value: string) => (isOsmoAddress(value) ? value.toLowerCase() : null),
   serialize: (value: string) => value,
 });
 
