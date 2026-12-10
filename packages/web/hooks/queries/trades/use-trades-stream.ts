@@ -5,9 +5,9 @@ import { useCallback, useMemo, useState } from "react";
 import type { TradesScope } from "~/components/trades/types";
 import { api } from "~/utils/trpc";
 
-/** Where older pages start: the newest page as it was when the reader first
- *  asked for more, and its cursor. Trades that later drop off the polled
- *  newest page stay listed from this snapshot. */
+/** Where older pages start: the newest page's cursor when the reader first
+ *  asked for more, and every trade polled since, so trades that drop off the
+ *  polled newest page stay listed. */
 type OlderAnchor = {
   inputKey: string;
   cursor: string;
@@ -82,21 +82,22 @@ export function useTradesStream({
     refetchOnWindowFocus: false,
   });
 
-  // Once more trades have arrived than a page holds (e.g. the tab was
-  // hidden, or SQS restarted), the newest page no longer meets the snapshot.
-  // Start again from the current newest page rather than show a list with a
-  // hole in it. Set while rendering, as React suggests for state derived
-  // from new props, so the stale older pages never render.
-  const isDetached = useMemo(() => {
-    if (!anchor || newest.length === 0) return false;
+  // Each poll that still overlaps the snapshot adds its new trades to it, so
+  // the list stays continuous however long the tab stays open. A poll that
+  // no longer overlaps (more than a page of trades while the tab was hidden,
+  // or an SQS restart, which can also leave the page empty) drops the older
+  // pages and starts over from the newest page. Set while rendering, as React
+  // suggests for state derived from new props, so stale rows never render.
+  const snapshotSync = useMemo(() => {
+    if (!anchor || !latestPage?.available) return undefined;
     const snapshotKeys = new Set(anchor.trades.map((trade) => trade.key));
-    return !newest.some((trade) => snapshotKeys.has(trade.key));
-  }, [anchor, newest]);
-  if (isDetached) {
-    setAnchor(
-      latestCursor ? { inputKey, cursor: latestCursor, trades: newest } : null
-    );
-  }
+    if (!newest.some((trade) => snapshotKeys.has(trade.key))) return null;
+    const added = newest.filter((trade) => !snapshotKeys.has(trade.key));
+    return added.length > 0
+      ? { ...anchor, trades: [...added, ...anchor.trades] }
+      : undefined;
+  }, [anchor, latestPage, newest]);
+  if (snapshotSync !== undefined) setAnchor(snapshotSync);
 
   const trades = useMemo(() => {
     if (!anchor) return newest;
