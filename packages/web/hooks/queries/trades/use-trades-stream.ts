@@ -1,12 +1,18 @@
+import type { MappedTrade } from "@osmosis-labs/server";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 
 import type { TradesScope } from "~/components/trades/types";
 import { api } from "~/utils/trpc";
 
-/** Where older pages start: the newest page's cursor when the reader first
- *  asked for more, and the key of the trade just above it. */
-type OlderAnchor = { inputKey: string; cursor: string; afterKey: string };
+/** Where older pages start: the newest page as it was when the reader first
+ *  asked for more, and its cursor. Trades that later drop off the polled
+ *  newest page stay listed from this snapshot. */
+type OlderAnchor = {
+  inputKey: string;
+  cursor: string;
+  trades: MappedTrade[];
+};
 
 /** Paginated trades for a pool or an asset, newest first.
  *
@@ -77,34 +83,33 @@ export function useTradesStream({
   });
 
   // Once more trades have arrived than a page holds (e.g. the tab was
-  // hidden, or SQS restarted), the newest page no longer reaches the older
-  // ones. Start them again below the current newest page rather than show a
-  // list with a hole in it. Set while rendering, as React suggests for state
-  // derived from new props, so the stale older pages never render.
-  if (
-    anchor &&
-    newest.length > 0 &&
-    !newest.some((trade) => trade.key === anchor.afterKey)
-  ) {
+  // hidden, or SQS restarted), the newest page no longer meets the snapshot.
+  // Start again from the current newest page rather than show a list with a
+  // hole in it. Set while rendering, as React suggests for state derived
+  // from new props, so the stale older pages never render.
+  const isDetached = useMemo(() => {
+    if (!anchor || newest.length === 0) return false;
+    const snapshotKeys = new Set(anchor.trades.map((trade) => trade.key));
+    return !newest.some((trade) => snapshotKeys.has(trade.key));
+  }, [anchor, newest]);
+  if (isDetached) {
     setAnchor(
-      latestCursor
-        ? {
-            inputKey,
-            cursor: latestCursor,
-            afterKey: newest[newest.length - 1].key,
-          }
-        : null
+      latestCursor ? { inputKey, cursor: latestCursor, trades: newest } : null
     );
   }
 
   const trades = useMemo(() => {
     if (!anchor) return newest;
-    const keys = new Set(newest.map((trade) => trade.key));
     const olderTrades =
       older.data?.pages.flatMap((page) =>
         page.available ? page.trades : []
       ) ?? [];
-    return [...newest, ...olderTrades.filter((trade) => !keys.has(trade.key))];
+    const keys = new Set<string>();
+    return [...newest, ...anchor.trades, ...olderTrades].filter((trade) => {
+      if (keys.has(trade.key)) return false;
+      keys.add(trade.key);
+      return true;
+    });
   }, [anchor, newest, older.data]);
 
   const { fetchNextPage: fetchOlderPage } = older;
@@ -112,11 +117,7 @@ export function useTradesStream({
     if (anchor) {
       fetchOlderPage();
     } else if (latestCursor && newest.length > 0) {
-      setAnchor({
-        inputKey,
-        cursor: latestCursor,
-        afterKey: newest[newest.length - 1].key,
-      });
+      setAnchor({ inputKey, cursor: latestCursor, trades: newest });
     }
   }, [anchor, fetchOlderPage, latestCursor, newest, inputKey]);
 
