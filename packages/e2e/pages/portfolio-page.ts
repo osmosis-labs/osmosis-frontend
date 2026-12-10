@@ -1,14 +1,12 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { BasePage } from "./base-page";
-import { TransactionsPage } from "./transactions-page";
 
-/** Page object for the /portfolio view -- token balances, search, and navigation to transactions. */
+/** Page object for the /portfolio view -- token balances and search. */
 export class PortfolioPage extends BasePage {
   readonly hideZeros: Locator;
   readonly viewMore: Locator;
   readonly portfolioLink: Locator;
-  readonly viewTransactions: Locator;
   readonly searchInput: Locator;
 
   constructor(page: Page) {
@@ -20,7 +18,6 @@ export class PortfolioPage extends BasePage {
     this.portfolioLink = page.locator(
       '//a//div[contains(text(), "Portfolio")]'
     );
-    this.viewTransactions = page.locator('//div/a[.="View all"]');
     this.searchInput = page.locator('//input[@id="search-input"]');
   }
 
@@ -49,12 +46,6 @@ export class PortfolioPage extends BasePage {
     const tokenBalance: string = await bal.innerText();
     console.log(`Balance for ${name}: ${tokenBalance}`);
     return tokenBalance;
-  }
-
-  async viewTransactionsPage() {
-    await this.viewTransactions.click();
-    await this.page.waitForURL(/\/transactions/, { waitUntil: "commit" });
-    return new TransactionsPage(this.page);
   }
 
   async hideZeroBalances() {
