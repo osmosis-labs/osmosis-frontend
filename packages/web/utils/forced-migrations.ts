@@ -335,6 +335,7 @@ export function getActiveForcedMigrations({
        *  values a coin it can't price at zero, which is unknown, not
        *  worthless. */
       const addValue = (denom: string, amount: Int) => {
+        if (!amount.isPositive()) return;
         const held = heldByDenom.get(denom);
         const heldAmount = toInt(held?.amount);
         const heldFiat = toDec(held?.fiatValue);
@@ -347,10 +348,19 @@ export function getActiveForcedMigrations({
         );
       };
 
+      // A holding only belongs to a migration whose denom it still holds: a
+      // filled ask on a WBTC/USDC.noble book holds no WBTC, only proceeds,
+      // and an out-of-range position in that pool can hold none either.
       const migrationHoldings = (holdings ?? []).filter((holding) =>
-        getHoldingDenoms(holding).some((denom) =>
-          migration.fromDenoms.includes(denom)
-        )
+        holding.kind === "order"
+          ? migration.fromDenoms.some((denom) =>
+              getOrderDenomAmount(holding, denom).isPositive()
+            )
+          : holding.coins.some(
+              ({ denom, amount }) =>
+                migration.fromDenoms.includes(denom) &&
+                toInt(amount).isPositive()
+            )
       );
       const isUnlocking = (holding: ForcedMigrationHolding) =>
         holding.kind !== "order" && holding.state === "unlocking";

@@ -340,6 +340,68 @@ describe("getActiveForcedMigrations with per-position holdings", () => {
     });
     expect(active.positions).toEqual([order]);
   });
+
+  it("leaves a holding out of a migration whose denom it no longer holds", () => {
+    // Filled, unclaimed ask selling WBTC for USDC.noble: no WBTC left.
+    const filledAsk: ForcedMigrationHolding = {
+      kind: "order",
+      orderbookAddress: "osmo1book",
+      orderId: 4,
+      tickId: 2,
+      direction: "ask",
+      baseDenom: "wbtc",
+      quoteDenom: USDC_NOBLE,
+      percentFilled: "1",
+      percentClaimed: "0",
+      inDenom: "wbtc",
+      outDenom: USDC_NOBLE,
+      remaining: "0",
+      unclaimed: "363110000",
+      unfilledOutput: "0",
+      oldDenomAmount: "363110000",
+    };
+    const active = getActiveForcedMigrations({
+      migrations: [
+        makeMigration(),
+        makeMigration({ id: "wbtc", fromDenoms: ["wbtc"], toDenom: "allbtc" }),
+      ],
+      heldAssets: [],
+      assetVariants: [],
+      holdings: [filledAsk],
+      now: NOW,
+    });
+    expect(active.map(({ migration }) => migration.id)).toEqual(["usdc-noble"]);
+
+    // Pool position in the same pair holding no WBTC (e.g. out of range).
+    const position: ForcedMigrationHolding = {
+      kind: "share",
+      poolId: "1435",
+      state: "available",
+      shares: "1000",
+      locks: [],
+      oldDenomAmount: "5000000",
+      coins: [
+        { denom: "wbtc", amount: "0" },
+        { denom: USDC_NOBLE, amount: "5000000" },
+      ],
+    };
+    expect(
+      getActiveForcedMigrations({
+        migrations: [
+          makeMigration(),
+          makeMigration({
+            id: "wbtc",
+            fromDenoms: ["wbtc"],
+            toDenom: "allbtc",
+          }),
+        ],
+        heldAssets: [],
+        assetVariants: [],
+        holdings: [position],
+        now: NOW,
+      }).map(({ migration }) => migration.id)
+    ).toEqual(["usdc-noble"]);
+  });
 });
 
 describe("getOrderDenomAmount", () => {
