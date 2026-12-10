@@ -1,14 +1,20 @@
-import { useEffect, useMemo } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
 
 import type { TradesScope } from "~/components/trades/types";
 import { api } from "~/utils/trpc";
 
+/** Where older pages start: the newest page's cursor when the reader first
+ *  asked for more, and the key of the trade just above it. */
+type OlderAnchor = { inputKey: string; cursor: string; afterKey: string };
+
 /** Paginated trades for a pool or an asset, newest first.
  *
- *  Only the newest page is polled, on `refetchInterval`; older pages are
- *  fetched once as the reader scrolls, since an indexed trade never changes.
- *  React Query pauses interval polling while the tab is hidden
- *  (`refetchIntervalInBackground` defaults to false).
+ *  Only the newest page is polled, on `refetchInterval`. Older pages are
+ *  fetched once, as the reader scrolls, from the newest page's cursor at that
+ *  moment, since an indexed trade never changes. React Query pauses interval
+ *  polling while the tab is hidden (`refetchIntervalInBackground` defaults to
+ *  false).
  *
  *  `isUnavailable` is true when SQS has not ingested trades yet or has them
  *  disabled, or the query failed. Callers should hide the section then, not
@@ -31,6 +37,7 @@ export function useTradesStream({
     wallet,
     limit: pageSize,
   };
+  const inputKey = JSON.stringify(input);
 
   const latest = api.local.trades.getTrades.useQuery(input, {
     refetchInterval: (query) => {
@@ -42,45 +49,79 @@ export function useTradesStream({
     },
     trpc: { context: { skipBatch: true } },
   });
+  const latestPage = latest.data;
+  const newest = useMemo(
+    () => (latestPage?.available ? latestPage.trades : []),
+    [latestPage]
+  );
+  const latestCursor = latestPage?.available ? latestPage.nextCursor : null;
 
-  const history = api.local.trades.getTrades.useInfiniteQuery(input, {
+  const [anchorState, setAnchor] = useState<OlderAnchor | null>(null);
+  // A scope or wallet change starts over from the newest page.
+  const anchor = anchorState?.inputKey === inputKey ? anchorState : null;
+
+  const apiUtils = api.useUtils();
+  const older = useInfiniteQuery({
+    queryKey: [["trades", "olderPages"], { input, cursor: anchor?.cursor }],
+    queryFn: ({ pageParam }) =>
+      apiUtils.client.local.trades.getTrades.query(
+        { ...input, cursor: pageParam },
+        { context: { skipBatch: true } }
+      ),
+    initialPageParam: anchor?.cursor ?? "",
     getNextPageParam: (lastPage) =>
       lastPage.available ? (lastPage.nextCursor ?? undefined) : undefined,
+    enabled: Boolean(anchor),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
-    trpc: { context: { skipBatch: true } },
   });
 
-  const latestPage = latest.data;
-  const isUnavailable =
-    latest.isError || (!!latestPage && !latestPage.available);
+  // Once more trades have arrived than a page holds (e.g. the tab was
+  // hidden, or SQS restarted), the newest page no longer reaches the older
+  // ones. Start them again below the current newest page rather than show a
+  // list with a hole in it. Set while rendering, as React suggests for state
+  // derived from new props, so the stale older pages never render.
+  if (
+    anchor &&
+    newest.length > 0 &&
+    !newest.some((trade) => trade.key === anchor.afterKey)
+  ) {
+    setAnchor(
+      latestCursor
+        ? {
+            inputKey,
+            cursor: latestCursor,
+            afterKey: newest[newest.length - 1].key,
+          }
+        : null
+    );
+  }
 
-  const { trades, hasGap } = useMemo(() => {
-    const newest = latestPage?.available ? latestPage.trades : [];
-    const older =
-      history.data?.pages.flatMap((page) =>
+  const trades = useMemo(() => {
+    if (!anchor) return newest;
+    const keys = new Set(newest.map((trade) => trade.key));
+    const olderTrades =
+      older.data?.pages.flatMap((page) =>
         page.available ? page.trades : []
       ) ?? [];
-    const keys = new Set(newest.map((trade) => trade.key));
-    // When more than a page of trades arrived since the history was fetched
-    // (e.g. the tab was hidden), the newest page no longer meets it.
-    const hasGap =
-      newest.length > 0 &&
-      older.length > 0 &&
-      !older.some((trade) => keys.has(trade.key)) &&
-      older[0].timestamp < newest[newest.length - 1].timestamp;
-    return {
-      trades: [...newest, ...older.filter((trade) => !keys.has(trade.key))],
-      hasGap,
-    };
-  }, [latestPage, history.data]);
+    return [...newest, ...olderTrades.filter((trade) => !keys.has(trade.key))];
+  }, [anchor, newest, older.data]);
 
-  // Refetch the history from the newest trade rather than show a list with
-  // a hole in it.
-  const { refetch: refetchHistory } = history;
-  useEffect(() => {
-    if (hasGap) refetchHistory();
-  }, [hasGap, refetchHistory]);
+  const { fetchNextPage: fetchOlderPage } = older;
+  const fetchNextPage = useCallback(() => {
+    if (anchor) {
+      fetchOlderPage();
+    } else if (latestCursor && newest.length > 0) {
+      setAnchor({
+        inputKey,
+        cursor: latestCursor,
+        afterKey: newest[newest.length - 1].key,
+      });
+    }
+  }, [anchor, fetchOlderPage, latestCursor, newest, inputKey]);
+
+  const isUnavailable =
+    latest.isError || (!!latestPage && !latestPage.available);
 
   // The newest page carries SQS's current coverage start.
   const coverageSince =
@@ -91,8 +132,10 @@ export function useTradesStream({
     coverageSince,
     isLoading: latest.isLoading,
     isUnavailable,
-    hasNextPage: Boolean(history.hasNextPage),
-    fetchNextPage: history.fetchNextPage,
-    isFetchingNextPage: history.isFetchingNextPage,
+    hasNextPage: anchor
+      ? older.isPending || older.hasNextPage
+      : Boolean(latestCursor),
+    fetchNextPage,
+    isFetchingNextPage: anchor ? older.isFetching : false,
   };
 }
