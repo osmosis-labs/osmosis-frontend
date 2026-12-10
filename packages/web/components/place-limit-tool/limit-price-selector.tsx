@@ -38,7 +38,19 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
   const [input, setInput] = useState<HTMLInputElement | null>(null);
   const { t } = useTranslation();
   const { priceState } = swapState;
-  const [inputMode, setInputMode] = useState(InputMode.Price);
+  const [selectedInputMode, setInputMode] = useState(InputMode.Price);
+  // A percentage needs a market price to be relative to. Losing the price
+  // drops back to price mode for good, so a price typed meanwhile isn't
+  // recomputed from spot when the price comes back.
+  if (
+    priceState.isMarketPriceUnknown &&
+    selectedInputMode !== InputMode.Price
+  ) {
+    setInputMode(InputMode.Price);
+  }
+  const inputMode = priceState.isMarketPriceUnknown
+    ? InputMode.Price
+    : selectedInputMode;
 
   const swapInputMode = useCallback(() => {
     setInputMode(
@@ -62,7 +74,15 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
 
   // Adjust order price as spot price changes until user inputs a price
   useEffect(() => {
-    if (!priceState.spotPrice) return;
+    if (!priceState.spotPrice) {
+      // A price filled in from a market price that is now gone was never
+      // chosen by the user, so it can't stand as a typed one.
+      if (priceState.isMarketPriceUnknown && !priceState.priceLocked) {
+        priceState._setPriceUnsafe("");
+        priceState._setPercentAdjustedUnsafe("");
+      }
+      return;
+    }
 
     if (inputMode === InputMode.Price && !priceState.priceLocked) {
       const formattedPrice = formatPretty(
@@ -153,7 +173,13 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
         className="absolute top-0 h-0.5 w-[512px] -translate-x-5 bg-[#3C356D4A]"
         style={{ width: width + 40 }}
       />
-      {!priceState.priceError ? (
+      {priceState.isMarketPriceUnknown && !priceState.priceError ? (
+        <span className="body2 sm:caption flex min-h-[32px] items-center text-rust-400">
+          {t("limitOrders.unknownMarketPrice.title", {
+            denom: swapState.baseAsset?.coinDenom ?? "",
+          })}
+        </span>
+      ) : !priceState.priceError ? (
         <GenericDisclaimer
           disabled={!swapState.priceState.isBeyondOppositePrice}
           title={
@@ -216,7 +242,12 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
       <label className="flex w-full items-center justify-between">
         <div className="inline-flex items-end gap-1 py-3 text-h6 font-h6">
           <SkeletonLoader
-            isLoaded={priceState.spotPrice && !priceState.isLoading}
+            // An unpriced asset's query goes back to loading on every poll;
+            // keep the field up once the price is known to be missing.
+            isLoaded={
+              priceState.isMarketPriceUnknown ||
+              (Boolean(priceState.spotPrice) && !priceState.isLoading)
+            }
           >
             {inputMode === InputMode.Price && (
               <span

@@ -360,11 +360,14 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
       quoteType,
     });
 
-    // Adjust price to base price if the type changes to "market"
+    // Adjust price to base price if the type changes to "market". A typed price
+    // on an unpriced asset has no percentage, so a lock carried over from the
+    // limit tab also resets it.
     useEffect(() => {
       if (
         type === "market" &&
-        swapState.priceState.percentAdjusted.abs().gt(new Dec(0))
+        (swapState.priceState.percentAdjusted.abs().gt(new Dec(0)) ||
+          swapState.priceState.priceLocked)
       ) {
         swapState.priceState.reset();
       }
@@ -941,7 +944,9 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
               </AssetFieldsetHeaderLabel>
               <AssetFieldsetHeaderBalance
                 availableBalance={
-                  focused === "fiat" || tab === "buy"
+                  // An unpriced base asset has no fiat balance to sell: show
+                  // the token balance rather than $0.
+                  tab === "buy" || (focused === "fiat" && fiatBalance)
                     ? formatFiatPrice(
                         fiatBalance ?? new PricePretty(DEFAULT_VS_CURRENCY, "0")
                       )
@@ -1234,6 +1239,9 @@ export const PlaceLimitTool: FunctionComponent<PlaceLimitToolProps> = memo(
           fromAsset={swapState.marketState.fromAsset}
           toAsset={swapState.marketState.toAsset}
           isBeyondOppositePrice={swapState.priceState.isBeyondOppositePrice}
+          isMarketPriceUnknown={
+            type === "limit" && swapState.priceState.isMarketPriceUnknown
+          }
           limitQuotePegNote={quotePegNote}
           quoteType={swapState.marketState.quoteType}
           priceImpactTokenOut={swapState.marketState.quote?.priceImpactTokenOut}
