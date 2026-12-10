@@ -98,3 +98,49 @@ export async function queryTradesSQS({
 
   return await apiClient<SQSTradesListResponse>(url.toString());
 }
+
+/** Rolling windows ending now. */
+export const SQS_TRADE_WINDOWS = ["24h", "7d"] as const;
+export type SQSTradeWindow = (typeof SQS_TRADE_WINDOWS)[number];
+
+/**
+ * Aggregates for one window. With a `coinMinimalDenom` scope a buy is a trade
+ * that received that denom and a sell one that gave it up; with only a
+ * `poolId`, buys and sells follow each trade's direction and trades without
+ * one count towards neither.
+ */
+export interface SQSTradeWindowAggregates {
+  buys: number;
+  sells: number;
+  /** Sum of `usdValueAtIngest` over priced buys. Null when no buy in the
+   *  window was priced. */
+  buyVolumeUsd: string | null;
+  sellVolumeUsd: string | null;
+  /** Buys with a USD value; the rest are missing from `buyVolumeUsd`. */
+  pricedBuys: number;
+  pricedSells: number;
+  distinctBuyers: number;
+  distinctSellers: number;
+}
+
+export type SQSTradesAggregatesResponse = Partial<
+  Record<SQSTradeWindow, SQSTradeWindowAggregates>
+> & {
+  /** Oldest block SQS holds trades for. A window that starts before it only
+   *  covers the time since then. */
+  coverage_since?: SQSTradesCoverage | null;
+};
+
+/** Rolling trade aggregates for a pool and/or denom.
+ *  @throws ApiClientError, including 503 before first ingest and 404 when
+ *  trades are disabled. See `getTradesUnavailableReason`. */
+export async function queryTradesAggregatesSQS({
+  windows,
+  ...scope
+}: SQSTradesScope & { windows?: SQSTradeWindow[] }) {
+  const url = new URL("/trades/aggregates", SIDECAR_BASE_URL);
+  setScopeParams(url, scope);
+  if (windows?.length) url.searchParams.set("windows", windows.join(","));
+
+  return await apiClient<SQSTradesAggregatesResponse>(url.toString());
+}

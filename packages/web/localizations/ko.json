@@ -1229,10 +1229,7 @@
     "ariaViewOn": "{name} 에 대한 보기",
     "collapse": "무너지다",
     "info": {
-      "title": "정보",
-      "show": "보여주다",
-      "collapse": "무너지다",
-      "moreStats": "더 많은 통계"
+      "title": "정보"
     },
     "chart": {
       "xHour": "{h} H",
@@ -1260,6 +1257,28 @@
       "of": "{denom} 의",
       "viewBackingHistory": "담보 자산 내역 보기"
     }
+  },
+  "tradesAggregates": {
+    "title": "Trading activity",
+    "window24h": "24h",
+    "window7d": "7d",
+    "since": "Since {time}",
+    "stat": {
+      "totalVolume": "total volume",
+      "pricedVolume": "priced volume",
+      "volume": "Volume",
+      "trades": "Trades",
+      "wallets": "Wallets"
+    },
+    "side": {
+      "buy": "Buy",
+      "sell": "Sell"
+    },
+    "filter": {
+      "activeWallet": "Trades by {wallet}",
+      "clear": "Clear filter"
+    },
+    "empty": "No trading activity yet"
   },
   "tradesStream": {
     "title": "Recent trades",
