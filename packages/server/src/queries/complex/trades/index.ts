@@ -163,6 +163,9 @@ export interface MappedTradeWindowAggregates {
   /** Undefined when no buy in the window was priced. Never zero-filled. */
   buyVolumeUsd: PricePretty | undefined;
   sellVolumeUsd: PricePretty | undefined;
+  /** Buys with a USD value; the rest are missing from `buyVolumeUsd`. */
+  pricedBuys: number;
+  pricedSells: number;
   distinctBuyers: number;
   distinctSellers: number;
 }
@@ -188,7 +191,14 @@ const isCount = (value: unknown): value is number =>
 function mapWindowAggregates(
   raw: SQSTradeWindowAggregates
 ): MappedTradeWindowAggregates {
-  const counts = [raw.buys, raw.sells, raw.distinctBuyers, raw.distinctSellers];
+  const counts = [
+    raw.buys,
+    raw.sells,
+    raw.pricedBuys,
+    raw.pricedSells,
+    raw.distinctBuyers,
+    raw.distinctSellers,
+  ];
   if (!counts.every(isCount)) {
     throw new Error("Invalid trade aggregates counts from SQS");
   }
@@ -197,6 +207,8 @@ function mapWindowAggregates(
     sells: raw.sells,
     buyVolumeUsd: toUsd(raw.buyVolumeUsd),
     sellVolumeUsd: toUsd(raw.sellVolumeUsd),
+    pricedBuys: raw.pricedBuys,
+    pricedSells: raw.pricedSells,
     distinctBuyers: raw.distinctBuyers,
     distinctSellers: raw.distinctSellers,
   };

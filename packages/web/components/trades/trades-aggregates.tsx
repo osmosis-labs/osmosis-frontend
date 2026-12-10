@@ -53,6 +53,20 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
 
   if (isUnavailable) return null;
 
+  // SQS gives no buy or sell side to trades in pools it can't orient
+  // (stableswap, transmuter, or no quote asset), so a pool's counts are all
+  // zero even while it trades. Hide the panel rather than show zeros above a
+  // list of trades. A wallet filter keeps it, for its clear button.
+  const hasNoSides =
+    props.scope === "pool" &&
+    !wallet &&
+    !isLoading &&
+    WINDOWS.every((window) => {
+      const aggregates = windows?.[window];
+      return !aggregates || aggregates.buys + aggregates.sells === 0;
+    });
+  if (hasNoSides) return null;
+
   /** SQS only holds trades since its last restart, so a window that starts
    *  earlier is labelled with where its data really starts. */
   const coverageLabel = (window: SQSTradeWindow) => {

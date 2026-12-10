@@ -1265,6 +1265,7 @@
     "since": "Since {time}",
     "stat": {
       "totalVolume": "total volume",
+      "pricedVolume": "priced volume",
       "volume": "Volume",
       "trades": "Trades",
       "wallets": "Wallets"

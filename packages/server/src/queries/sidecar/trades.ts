@@ -116,6 +116,9 @@ export interface SQSTradeWindowAggregates {
    *  window was priced. */
   buyVolumeUsd: string | null;
   sellVolumeUsd: string | null;
+  /** Buys with a USD value; the rest are missing from `buyVolumeUsd`. */
+  pricedBuys: number;
+  pricedSells: number;
   distinctBuyers: number;
   distinctSellers: number;
 }

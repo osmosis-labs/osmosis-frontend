@@ -42,19 +42,26 @@ export const AggregateStatCard: FunctionComponent<{
       ? buyVolume.add(sellVolume)
       : (buyVolume ?? sellVolume);
 
-  // The split is only drawn when both sides were priced, so an unpriced side
-  // never reads as a 0% share.
+  // Trades without a USD value are missing from the volumes, so the total is
+  // labelled as priced volume and the split is not drawn unless every trade
+  // was priced.
+  const isFullyPriced =
+    !!aggregates &&
+    aggregates.pricedBuys === aggregates.buys &&
+    aggregates.pricedSells === aggregates.sells;
   const buyShare =
-    buyVolume && sellVolume && totalVolume && totalVolume.toDec().isPositive()
-      ? Number(buyVolume.toDec().quo(totalVolume.toDec()).toString())
+    isFullyPriced && totalVolume && totalVolume.toDec().isPositive()
+      ? Number(
+          (buyVolume?.toDec() ?? new Dec(0)).quo(totalVolume.toDec()).toString()
+        )
       : undefined;
 
   const rows = [
     {
       key: "volume",
       title: t("tradesAggregates.stat.volume"),
-      buy: formatVolume(buyVolume),
-      sell: formatVolume(sellVolume),
+      buy: aggregates ? formatVolume(buyVolume) : "",
+      sell: aggregates ? formatVolume(sellVolume) : "",
     },
     {
       key: "trades",
@@ -91,10 +98,12 @@ export const AggregateStatCard: FunctionComponent<{
       <SkeletonLoader className="flex flex-col gap-2" isLoaded={!isLoading}>
         <div className="flex items-baseline gap-2">
           <span className="text-h5 font-h5 text-osmoverse-100">
-            {formatVolume(totalVolume)}
+            {aggregates ? formatVolume(totalVolume) : ""}
           </span>
           <span className="body2 text-osmoverse-300">
-            {t("tradesAggregates.stat.totalVolume")}
+            {isFullyPriced || !aggregates
+              ? t("tradesAggregates.stat.totalVolume")
+              : t("tradesAggregates.stat.pricedVolume")}
           </span>
         </div>
         <div className="flex h-1.5 overflow-hidden rounded-full bg-osmoverse-700">

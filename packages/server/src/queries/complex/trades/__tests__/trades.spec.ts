@@ -154,6 +154,8 @@ describe("getTradesAggregates", () => {
     sells: 53,
     buyVolumeUsd: "1234.5",
     sellVolumeUsd: null,
+    pricedBuys: 40,
+    pricedSells: 0,
     distinctBuyers: 12,
     distinctSellers: 20,
   };
