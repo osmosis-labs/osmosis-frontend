@@ -13,4 +13,5 @@ export * from "./portfolio";
 export * from "./staking";
 export * from "./swap";
 export * from "./tokenfactory";
+export * from "./trades";
 export * from "./transactions";

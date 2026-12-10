@@ -25,6 +25,7 @@ import { AssetBreakdownChart, PriceBreakdownChart } from "~/components/chart";
 import { PoolComposition } from "~/components/chart/pool-composition";
 import { Spinner } from "~/components/loaders";
 import { PrivateText } from "~/components/privacy";
+import { TradesSection } from "~/components/trades/trades-section";
 import { Disableable } from "~/components/types";
 import { Button } from "~/components/ui/button";
 import {
@@ -753,6 +754,7 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
           </div>
         </div>
       </section>
+      <TradesSection scope="pool" poolId={pool.id} />
     </main>
   );
 };
