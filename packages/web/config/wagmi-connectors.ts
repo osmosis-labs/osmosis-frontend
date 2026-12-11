@@ -46,7 +46,7 @@ export function createWagmiConnectors(): CreateConnectorFn[] {
         themeMode: "dark",
         themeVariables: {
           "--wcm-accent-color": theme.colors.wosmongton[300],
-          "--wcm-font-family": "Inter, ui-sans-serif, system-ui",
+          "--wcm-font-family": "var(--font-inter), ui-sans-serif, system-ui",
           "--wcm-z-index": "9999",
         },
       },
