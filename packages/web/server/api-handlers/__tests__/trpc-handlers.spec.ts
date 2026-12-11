@@ -58,9 +58,7 @@ describe("tRPC endpoints", () => {
       expect(options.req).toBe(request);
       expect(options.createContext).toBe(createTrpcContext);
       expect(options.onError).toBe(onTrpcError);
-      expect(options.responseMeta === undefined).toBe(
-        handler !== edgeTrpcAssetsHandler && handler !== edgeTrpcLocalHandler
-      );
+      expect(options.responseMeta === undefined).toBe(handler === trpcHandler);
     }
   );
 });
@@ -89,7 +87,7 @@ describe("edgeTrpcAssetsHandler responseMeta", () => {
   it("sets Cache-Control and Vary together on a public cacheable query", async () => {
     expect(await metaFor({ findMinDenomOrSymbol: "OSMO" })).toEqual({
       headers: {
-        "Cache-Control": "public, s-maxage=10",
+        "Cache-Control": "public, s-maxage=10, stale-while-revalidate=60",
         Vary: "trpc-batch-mode",
       },
     });

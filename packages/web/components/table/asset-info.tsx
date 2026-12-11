@@ -270,6 +270,63 @@ export const AssetsInfoTable: FunctionComponent<{
   }, [assetsData, selectedCategory]);
   const noSearchResults = Boolean(searchQuery) && !assetsData.length;
 
+  // Batch 1W sparklines per loaded page into a single CDN-cacheable request
+  // instead of firing one HTTP request per visible row.
+  const isSparklineColumnVisible = width >= Breakpoint.md;
+  const sparklineDenomBatches = useMemo(() => {
+    if (!isSparklineColumnVisible || isMarketDataUnavailable) return [];
+    return (assetPagesData?.pages ?? [])
+      .map((page) =>
+        [
+          ...new Set(
+            (page?.items ?? [])
+              .filter(
+                (asset) => asset.isVerified || Boolean(showUnverifiedAssets)
+              )
+              .map((asset) => asset.coinMinimalDenom)
+          ),
+        ].sort()
+      )
+      .filter((batch) => batch.length > 0);
+  }, [
+    isSparklineColumnVisible,
+    isMarketDataUnavailable,
+    assetPagesData?.pages,
+    showUnverifiedAssets,
+  ]);
+
+  const sparklineBatchQueries = api.useQueries((t) =>
+    sparklineDenomBatches.map((coinMinimalDenoms) =>
+      t.edge.assets.getAssetsHistoricalPrices(
+        { coinMinimalDenoms, timeFrame: "1W" },
+        { placeholderData: keepPreviousData }
+      )
+    )
+  );
+
+  const sparklineBatchVersion = sparklineBatchQueries
+    .map((query) => `${query.dataUpdatedAt}:${Number(query.isLoading)}`)
+    .join(",");
+
+  const sparklineClosesByDenom = useMemo(() => {
+    const map = new Map<string, { closes?: number[]; isLoading: boolean }>();
+    sparklineDenomBatches.forEach((denoms, index) => {
+      const query = sparklineBatchQueries[index];
+      const data = query?.data;
+      const isBatchLoading = Boolean(query?.isLoading);
+      for (const denom of denoms) {
+        map.set(denom, {
+          closes: data?.[denom],
+          isLoading: isBatchLoading && data?.[denom] === undefined,
+        });
+      }
+    });
+    return map;
+    // Keyed on `sparklineBatchVersion` so the map stays referentially stable
+    // across unrelated renders while `api.useQueries` returns a new array each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sparklineDenomBatches, sparklineBatchVersion]);
+
   // Define columns
   const columns = useMemo(() => {
     const columnHelper = createColumnHelper<AssetRow>();
@@ -453,6 +510,9 @@ export const AssetsInfoTable: FunctionComponent<{
             {...original}
             showUnverifiedAssetsSetting={showUnverifiedAssets}
             confirmUnverifiedAsset={setVerifiedAsset}
+            prefetchedSparkline={sparklineClosesByDenom.get(
+              original.coinMinimalDenom
+            )}
           />
         ),
       }),
@@ -464,6 +524,7 @@ export const AssetsInfoTable: FunctionComponent<{
     watchListDenoms,
     toggleWatchAssetDenom,
     setSortKey,
+    sparklineClosesByDenom,
     t,
   ]);
 
@@ -733,6 +794,10 @@ const AssetActionsCell: AssetCellComponent<{
     coinDenom: string;
     coinImageUrl?: string;
   }) => void;
+  prefetchedSparkline?: {
+    closes?: number[];
+    isLoading?: boolean;
+  };
 }> = ({
   coinDenom,
   coinMinimalDenom,
@@ -740,6 +805,7 @@ const AssetActionsCell: AssetCellComponent<{
   isVerified,
   showUnverifiedAssetsSetting,
   confirmUnverifiedAsset,
+  prefetchedSparkline,
 }) => {
   const { t } = useTranslation();
 
@@ -763,6 +829,7 @@ const AssetActionsCell: AssetCellComponent<{
         <HistoricalPriceSparkline
           coinMinimalDenom={coinMinimalDenom}
           timeFrame="1W"
+          prefetchedPrices={prefetchedSparkline}
         />
       )}
     </div>

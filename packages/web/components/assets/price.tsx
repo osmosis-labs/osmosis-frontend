@@ -84,24 +84,44 @@ export const HistoricalPriceSparkline: FunctionComponent<{
   timeFrame: CommonPriceChartTimeFrame;
   height?: number;
   width?: number;
-}> = ({ coinMinimalDenom, timeFrame, height, width }) => {
+  /**
+   * Pre-fetched close prices from a page-level batch query (e.g. AssetsInfoTable).
+   * When provided, skips the per-row `getAssetHistoricalPrice` request.
+   */
+  prefetchedPrices?: {
+    closes?: number[];
+    isLoading?: boolean;
+  };
+}> = ({ coinMinimalDenom, timeFrame, height, width, prefetchedPrices }) => {
   const { t } = useTranslation();
 
-  const { data: recentPrices, isLoading } =
+  const usePrefetched = prefetchedPrices !== undefined;
+  const { data: recentPrices, isLoading: isQueryLoading } =
     api.edge.assets.getAssetHistoricalPrice.useQuery(
       {
         coinMinimalDenom,
         timeFrame,
       },
       {
+        enabled: !usePrefetched,
         staleTime: 1000 * 30, // 30 secs
         placeholderData: keepPreviousData,
       }
     );
 
+  const isLoading = usePrefetched
+    ? Boolean(prefetchedPrices.isLoading)
+    : isQueryLoading;
+
+  const prefetchedCloses = prefetchedPrices?.closes;
   const recentPriceCloses = useMemo(
-    () => (recentPrices ? recentPrices.map((p) => p.close) : []),
-    [recentPrices]
+    () =>
+      usePrefetched
+        ? (prefetchedCloses ?? [])
+        : recentPrices
+          ? recentPrices.map((p) => p.close)
+          : [],
+    [usePrefetched, prefetchedCloses, recentPrices]
   );
 
   const firstPrice = recentPriceCloses.length > 0 ? recentPriceCloses[0] : null;

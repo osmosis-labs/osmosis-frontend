@@ -106,6 +106,25 @@ interface PoolsTableProps {
   minLiquidityUsd?: number;
 }
 
+const DEFAULT_POOLS_PAGE_LIMIT = 30;
+
+/** Default `edge.pools.getPools` input used by `/pools` on initial load and ISR prefetching. */
+export const DEFAULT_ALL_POOLS_QUERY_INPUT = {
+  limit: DEFAULT_POOLS_PAGE_LIMIT,
+  search: undefined,
+  denoms: undefined,
+  types: [
+    ...poolFilterTypes.filter((type) => type !== "cosmwasm-transmuter"),
+    "cosmwasm" as const,
+  ],
+  incentiveTypes,
+  sort: {
+    keyPath: "market.volume24hUsd" as const,
+    direction: "desc" as const,
+  },
+  minLiquidityUsd: 1_000,
+};
+
 export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
   const { t } = useTranslation();
   const { width } = useWindowSize();
@@ -113,7 +132,7 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
   const {
     topOffset,
     quickAddLiquidity,
-    limit = 100,
+    limit = DEFAULT_POOLS_PAGE_LIMIT,
     disablePagination = false,
     filters = {
       searchQuery: undefined,
@@ -182,7 +201,7 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = api.local.pools.getPools.useInfiniteQuery(
+  } = api.edge.pools.getPools.useInfiniteQuery(
     {
       limit,
       search: filters.searchQuery

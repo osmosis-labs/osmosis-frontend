@@ -2,8 +2,15 @@ import { QueryClient } from "@tanstack/react-query";
 
 import {
   getAssetsCdnCacheControl,
+  getLocalCdnCacheControl,
+  getMainCdnCacheControl,
+  getPoolsCdnCacheControl,
   isCdnCacheableAssetsQuery,
+  isCdnCacheableLocalQuery,
+  isCdnCacheableMainQuery,
+  isCdnCacheablePoolsQuery,
   setAssetsQueryDefaults,
+  setTrpcQueryDefaults,
 } from "~/utils/trpc-cdn-cache";
 
 const base = "https://app.osmosis.zone/api/edge-trpc-assets";
@@ -34,7 +41,7 @@ describe("getAssetsCdnCacheControl", () => {
         ["assets.getMarketAsset"],
         [{ findMinDenomOrSymbol: "OSMO" }]
       )
-    ).toBe("public, s-maxage=10");
+    ).toBe("public, s-maxage=10, stale-while-revalidate=60");
   });
 
   it("uses the shortest max age in a batch", () => {
@@ -44,7 +51,7 @@ describe("getAssetsCdnCacheControl", () => {
         [{ coinGeckoId: "osmosis" }, { findMinDenomOrSymbol: "OSMO" }],
         true
       )
-    ).toBe("public, s-maxage=10");
+    ).toBe("public, s-maxage=10, stale-while-revalidate=60");
   });
 
   it("does not cache a batch containing a procedure off the allowlist", () => {
@@ -84,7 +91,7 @@ describe("getAssetsCdnCacheControl", () => {
         ["assets.getAssetHistoricalPrice"],
         [{ coinMinimalDenom: "uosmo", timeFrame: "1D" }]
       )
-    ).toBe("public, s-maxage=60");
+    ).toBe("public, s-maxage=60, stale-while-revalidate=180");
   });
 
   it("does not cache errors, mutations or unparseable inputs", () => {
@@ -153,6 +160,18 @@ describe("getAssetsCdnCacheControl guards", () => {
         results: [ok({ prices: [], min: 0, max: 0 })],
       })
     ).toBeUndefined();
+    expect(
+      getAssetsCdnCacheControl({
+        url: queryUrl(
+          ["assets.getAssetsHistoricalPrices"],
+          [{ coinMinimalDenoms: ["uosmo", "uatom"], timeFrame: "1W" }]
+        ),
+        paths: ["assets.getAssetsHistoricalPrices"],
+        type: "query",
+        errorCount: 0,
+        results: [ok({ uosmo: [], uatom: [] })],
+      })
+    ).toBeUndefined();
   });
 
   it("caches non-empty results", () => {
@@ -164,7 +183,7 @@ describe("getAssetsCdnCacheControl guards", () => {
         errorCount: 0,
         results: [ok([{ time: 1, close: 1 }])],
       })
-    ).toBe("public, s-maxage=60");
+    ).toBe("public, s-maxage=60, stale-while-revalidate=180");
   });
 
   it("does not cache inputs with any user address key", () => {
@@ -239,5 +258,127 @@ describe("setAssetsQueryDefaults", () => {
     expect(
       optionsFor("edge.assets.getMarketAsset", { staleTime: 0 }).staleTime
     ).toBe(0);
+  });
+});
+
+describe("pools, main, and local CDN cache policies", () => {
+  it("caches public pools queries and excludes user/depth queries", () => {
+    expect(
+      getPoolsCdnCacheControl({
+        url: queryUrl(["pools.getPools"], [{ limit: 30 }]),
+        paths: ["pools.getPools"],
+        type: "query",
+        errorCount: 0,
+        results: [{ result: { data: { items: [{ id: "1" }] } } }],
+      })
+    ).toBe("public, s-maxage=10, stale-while-revalidate=60");
+
+    expect(
+      getPoolsCdnCacheControl({
+        url: queryUrl(["pools.getPools"], [{ limit: 30 }]),
+        paths: ["pools.getPools"],
+        type: "query",
+        errorCount: 0,
+        results: [{ result: { data: { items: [] } } }],
+      })
+    ).toBeUndefined();
+
+    expect(
+      isCdnCacheablePoolsQuery({
+        type: "query",
+        path: "pools.getPools",
+        input: { limit: 30 },
+      })
+    ).toBe(true);
+    expect(
+      isCdnCacheablePoolsQuery({
+        type: "query",
+        path: "pools.getUserPools",
+        input: { userOsmoAddress: "osmo1abc" },
+      })
+    ).toBe(false);
+    expect(
+      isCdnCacheablePoolsQuery({
+        type: "query",
+        path: "pools.getPairDepth",
+        input: { poolId: "1" },
+      })
+    ).toBe(false);
+  });
+
+  it("caches public staking and chain queries on edge-trpc-main", () => {
+    expect(
+      getMainCdnCacheControl({
+        url: queryUrl(["staking.getValidators"], [{ status: "Bonded" }]),
+        paths: ["staking.getValidators"],
+        type: "query",
+        errorCount: 0,
+      })
+    ).toBe("public, s-maxage=60, stale-while-revalidate=300");
+
+    expect(
+      isCdnCacheableMainQuery({
+        type: "query",
+        path: "staking.getApr",
+        input: { startDate: "2026-01-01", endDate: "2026-01-02" },
+      })
+    ).toBe(true);
+    expect(
+      isCdnCacheableMainQuery({
+        type: "query",
+        path: "staking.getUserDelegations",
+        input: { userOsmoAddress: "osmo1abc" },
+      })
+    ).toBe(false);
+  });
+
+  it("caches CMS and epochs on edge-trpc-local while keeping local.pools fresh", () => {
+    expect(
+      getLocalCdnCacheControl({
+        url: queryUrl(["params.getEpochs"], [undefined]),
+        paths: ["params.getEpochs"],
+        type: "query",
+        errorCount: 0,
+      })
+    ).toBe("public, s-maxage=60, stale-while-revalidate=300");
+
+    expect(
+      isCdnCacheableLocalQuery({
+        type: "query",
+        path: "cms.getTokenInfos",
+        input: undefined,
+      })
+    ).toBe(true);
+    expect(
+      isCdnCacheableLocalQuery({
+        type: "query",
+        path: "pools.getPools",
+        input: { limit: 100 },
+      })
+    ).toBe(false);
+  });
+
+  it("configures React Query staleTime defaults for all CDN-cached routers", () => {
+    const client = new QueryClient();
+    setTrpcQueryDefaults(client);
+
+    const opts = (path: string) =>
+      client.defaultQueryOptions({
+        queryKey: [path.split("."), { input: {}, type: "query" }],
+      });
+
+    expect(opts("edge.pools.getPools")).toMatchObject({
+      staleTime: 10_000,
+      refetchOnWindowFocus: false,
+    });
+    expect(opts("edge.staking.getValidators")).toMatchObject({
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+    });
+    expect(opts("local.params.getEpochs")).toMatchObject({
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+    });
+    expect(opts("local.pools.getPools").staleTime).toBeUndefined();
   });
 });

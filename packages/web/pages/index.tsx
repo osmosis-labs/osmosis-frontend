@@ -1,5 +1,8 @@
+import { dehydrate, QueryClient } from "@tanstack/react-query";
+import { getQueryKey } from "@trpc/react-query";
 import classNames from "classnames";
 import dayjs from "dayjs";
+import type { GetStaticProps } from "next";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import { CSSProperties } from "react";
@@ -144,6 +147,69 @@ const SwapAdsBanner = () => {
       <AdBanners ads={data.banners} localization={data.localization} />
     </ErrorBoundary>
   );
+};
+
+const ISR_PREFETCH_TIMEOUT_MS = 3_000;
+
+export const getStaticProps: GetStaticProps = async () => {
+  try {
+    const [
+      { getAsset, getAssetWithUserBalance, getMarketAsset, superjson },
+      { timeout },
+      { AssetLists },
+      { ChainList },
+    ] = await Promise.all([
+      import("@osmosis-labs/server"),
+      import("@osmosis-labs/utils"),
+      import("~/config/generated/asset-lists"),
+      import("~/config/generated/chain-list"),
+    ]);
+
+    const osmo = await timeout(
+      async () => {
+        const asset = getAsset({
+          assetLists: AssetLists,
+          anyDenom: "OSMO",
+        });
+        const userAsset = await getAssetWithUserBalance({
+          assetLists: AssetLists,
+          chainList: ChainList,
+          asset,
+        });
+        const marketAsset = await getMarketAsset({
+          assetLists: AssetLists,
+          chainList: ChainList,
+          includeTotalSupply: true,
+          asset: userAsset,
+        });
+        return { ...userAsset, ...marketAsset };
+      },
+      ISR_PREFETCH_TIMEOUT_MS,
+      "homeIsrOsmoMarketAsset"
+    )();
+
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      getQueryKey(
+        api.edge.assets.getMarketAsset,
+        { findMinDenomOrSymbol: "OSMO" },
+        "query"
+      ),
+      osmo
+    );
+
+    return {
+      props: {
+        trpcState: superjson.serialize(dehydrate(queryClient)),
+      },
+      revalidate: 60,
+    };
+  } catch {
+    return {
+      props: {},
+      revalidate: 60,
+    };
+  }
 };
 
 export default Home;

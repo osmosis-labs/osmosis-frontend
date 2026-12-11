@@ -1,24 +1,22 @@
-import {
-  type FetchHandlerRequestOptions,
-  fetchRequestHandler,
-} from "@trpc/server/adapters/fetch";
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 
 import { edgeRouter } from "~/server/api/edge-router";
 import { localRouter } from "~/server/api/local-router";
 import { nodeRouter } from "~/server/api/node-router";
 import { createTrpcContext } from "~/server/api/trpc";
 import { readBodyText } from "~/server/api-handlers/request-body";
-import { getAssetsCdnCacheControl } from "~/utils/trpc-cdn-cache";
+import {
+  getAssetsCdnCacheControl,
+  getLocalCdnCacheControl,
+  getMainCdnCacheControl,
+  getPoolsCdnCacheControl,
+} from "~/utils/trpc-cdn-cache";
 import { constructEdgeUrlPathname } from "~/utils/trpc-edge";
 
 import { onTrpcError } from "./trpc-error-log";
 
 type TrpcRouter = typeof nodeRouter | typeof edgeRouter | typeof localRouter;
-
-const LOCAL_PUBLIC_CDN_MAX_AGE_SECONDS: Record<string, number> = {
-  "cms.getSwapAdBanners": 300,
-  "cms.getTokenInfos": 300,
-};
+type CacheControlResolver = typeof getAssetsCdnCacheControl;
 
 /**
  * Serves `router` at `endpoint` with the shared context and error logging.
@@ -30,12 +28,12 @@ async function serveTrpc<TRouter extends TrpcRouter>({
   endpoint,
   router,
   req,
-  responseMeta,
+  resolveCacheControl,
 }: {
   endpoint: string;
   router: TRouter;
   req: Request;
-  responseMeta?: FetchHandlerRequestOptions<TRouter>["responseMeta"];
+  resolveCacheControl?: CacheControlResolver;
 }): Promise<Response> {
   if (req.method !== "GET" && req.method !== "HEAD") {
     const body = await readBodyText(req);
@@ -49,7 +47,29 @@ async function serveTrpc<TRouter extends TrpcRouter>({
     endpoint,
     router,
     req,
-    responseMeta,
+    responseMeta: resolveCacheControl
+      ? ({ paths, type, errors, data, eagerGeneration }) => {
+          const cacheControl = resolveCacheControl({
+            url: req.url,
+            paths,
+            type,
+            errorCount: errors.length,
+            results: data,
+            eagerGeneration,
+          });
+          // tRPC only sends `Vary: trpc-batch-mode` on streamed responses, so add
+          // it here to keep a cached JSON batch from being served to a stream
+          // request for the same URL.
+          return cacheControl
+            ? {
+                headers: {
+                  "Cache-Control": cacheControl,
+                  Vary: "trpc-batch-mode",
+                },
+              }
+            : {};
+        }
+      : undefined,
     createContext: createTrpcContext,
     onError: onTrpcError,
   });
@@ -65,6 +85,7 @@ export function edgeTrpcMainHandler(req: Request): Promise<Response> {
     endpoint: constructEdgeUrlPathname("main"),
     router: edgeRouter,
     req,
+    resolveCacheControl: getMainCdnCacheControl,
   });
 }
 
@@ -77,6 +98,7 @@ export function edgeTrpcPoolsHandler(req: Request): Promise<Response> {
     endpoint: constructEdgeUrlPathname("pools"),
     router: edgeRouter,
     req,
+    resolveCacheControl: getPoolsCdnCacheControl,
   });
 }
 
@@ -89,27 +111,7 @@ export function edgeTrpcAssetsHandler(req: Request): Promise<Response> {
     endpoint: constructEdgeUrlPathname("assets"),
     router: edgeRouter,
     req,
-    responseMeta: ({ paths, type, errors, data, eagerGeneration }) => {
-      const cacheControl = getAssetsCdnCacheControl({
-        url: req.url,
-        paths,
-        type,
-        errorCount: errors.length,
-        results: data,
-        eagerGeneration,
-      });
-      // tRPC only sends `Vary: trpc-batch-mode` on streamed responses, so add
-      // it here to keep a cached JSON batch from being served to a stream
-      // request for the same URL.
-      return cacheControl
-        ? {
-            headers: {
-              "Cache-Control": cacheControl,
-              Vary: "trpc-batch-mode",
-            },
-          }
-        : {};
-    },
+    resolveCacheControl: getAssetsCdnCacheControl,
   });
 }
 
@@ -122,23 +124,6 @@ export function edgeTrpcLocalHandler(req: Request): Promise<Response> {
     endpoint: "/api/edge-trpc-local",
     router: localRouter,
     req,
-    responseMeta: ({ paths, type, errors, eagerGeneration }) => {
-      if (
-        eagerGeneration ||
-        type !== "query" ||
-        errors.length > 0 ||
-        !paths?.length
-      ) {
-        return {};
-      }
-      const maxAges = paths.map((p) => LOCAL_PUBLIC_CDN_MAX_AGE_SECONDS[p]);
-      if (maxAges.some((age) => age === undefined)) return {};
-      return {
-        headers: {
-          "Cache-Control": `public, s-maxage=${Math.min(...(maxAges as number[]))}`,
-          Vary: "trpc-batch-mode",
-        },
-      };
-    },
+    resolveCacheControl: getLocalCdnCacheControl,
   });
 }

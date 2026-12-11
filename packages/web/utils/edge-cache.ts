@@ -6,6 +6,12 @@ type WaitUntil = (promise: Promise<unknown>) => void;
 /** Debug header naming whether the edge cache served the response. */
 export const EDGE_CACHE_STATUS_HEADER = "x-edge-cache";
 
+/** Internal header stored in the Workers Cache API marking when a cached entry becomes stale. */
+const EDGE_CACHE_STALE_AT_HEADER = "x-edge-cache-stale-at";
+
+/** Deduplicates background stale-while-revalidate refreshes within a single Worker isolate. */
+const inFlightRevalidations = new Set<string>();
+
 /**
  * How long optimized images stay at the edge, and in browsers. Token logos can
  * change in place upstream, so avoid caching them for a full year.
@@ -16,11 +22,18 @@ export const IMAGE_BROWSER_TTL_SECONDS = 24 * 60 * 60;
 /** The image formats Next can negotiate from `Accept` (`images.formats`). */
 const NEGOTIATED_IMAGE_FORMATS = ["image/avif", "image/webp"];
 
+type EdgeCacheTtl = {
+  /** Freshness window in seconds (`s-maxage`). */
+  maxAge: number;
+  /** Additional seconds to serve stale while refreshing in the background. */
+  swr: number;
+};
+
 type CachePolicy = {
   /** The cache key, which must identify the response exactly. */
   key: string;
-  /** Seconds to keep `response` at the edge, or undefined to leave it uncached. */
-  edgeTtl(response: Response): number | undefined;
+  /** Freshness + optional stale-while-revalidate window, or undefined to leave uncached. */
+  edgeTtl(response: Response): EdgeCacheTtl | undefined;
   /** Adjusts a copy of the response headers for browsers. */
   toClientHeaders(headers: Headers): void;
 };
@@ -80,7 +93,7 @@ function apiCachePolicy(request: Request): CachePolicy | undefined {
   if (batchMode && batchMode.toLowerCase() !== "json") return undefined;
   return {
     key: apiCacheKey(url),
-    edgeTtl: sharedMaxAge,
+    edgeTtl: sharedCacheControl,
     toClientHeaders: (headers) => {
       const cacheControl = withoutSharedDirectives(
         headers.get("cache-control")
@@ -98,7 +111,9 @@ function imageCachePolicy(request: Request): CachePolicy | undefined {
   return {
     key: imageCacheKey(url, request.headers.get("accept")),
     edgeTtl: (response) =>
-      isImage(response) ? IMAGE_EDGE_TTL_SECONDS : undefined,
+      isImage(response)
+        ? { maxAge: IMAGE_EDGE_TTL_SECONDS, swr: 0 }
+        : undefined,
     toClientHeaders: (headers) => {
       headers.set(
         "cache-control",
@@ -124,7 +139,46 @@ function applyEdgeCache(
       console.error("Edge cache read failed", policy.key, error);
       return undefined;
     });
-    if (hit) return toClientResponse(hit, request, policy, "HIT");
+    if (hit) {
+      const staleAtHeader = hit.headers.get(EDGE_CACHE_STALE_AT_HEADER);
+      const staleAt = staleAtHeader ? Number(staleAtHeader) : undefined;
+      if (
+        staleAt !== undefined &&
+        Number.isFinite(staleAt) &&
+        Date.now() >= staleAt
+      ) {
+        if (!inFlightRevalidations.has(policy.key)) {
+          inFlightRevalidations.add(policy.key);
+          const revalidateReq =
+            request.method === "GET"
+              ? request
+              : new Request(request.url, {
+                  method: "GET",
+                  headers: request.headers,
+                });
+          waitUntil(
+            handler(revalidateReq)
+              .then(async (fresh) => {
+                const freshTtl = policy.edgeTtl(fresh);
+                if (freshTtl === undefined) return;
+                await cache.put(key, toStoredResponse(fresh.clone(), freshTtl));
+              })
+              .catch((error: unknown) => {
+                console.error(
+                  "Edge cache revalidation failed",
+                  policy.key,
+                  error
+                );
+              })
+              .finally(() => {
+                inFlightRevalidations.delete(policy.key);
+              })
+          );
+        }
+        return toClientResponse(hit, request, policy, "STALE");
+      }
+      return toClientResponse(hit, request, policy, "HIT");
+    }
 
     const response = await handler(request);
     // Never write a HEAD miss into the GET cache key: handlers may return an
@@ -170,8 +224,8 @@ export function withImageEdgeCache(
   return applyEdgeCache(handler, cache, waitUntil, imageCachePolicy);
 }
 
-/** The response's `s-maxage` in seconds, or undefined if it must not be shared. */
-export function sharedMaxAge(response: Response): number | undefined {
+/** The response's `s-maxage` and optional numeric `stale-while-revalidate` in seconds, or undefined if it must not be shared. */
+function sharedCacheControl(response: Response): EdgeCacheTtl | undefined {
   if (response.status !== 200) return undefined;
   if (response.headers.has("set-cookie")) return undefined;
   if (response.headers.get("vary")?.includes("*")) return undefined;
@@ -181,7 +235,22 @@ export function sharedMaxAge(response: Response): number | undefined {
     return undefined;
   }
   const sMaxAge = Number(directives.get("s-maxage"));
-  return Number.isInteger(sMaxAge) && sMaxAge > 0 ? sMaxAge : undefined;
+  if (!Number.isInteger(sMaxAge) || sMaxAge <= 0) return undefined;
+
+  const rawSwr = directives.get("stale-while-revalidate");
+  const swr =
+    rawSwr &&
+    rawSwr !== "" &&
+    Number.isInteger(Number(rawSwr)) &&
+    Number(rawSwr) > 0
+      ? Number(rawSwr)
+      : 0;
+  return { maxAge: sMaxAge, swr };
+}
+
+/** The response's `s-maxage` in seconds, or undefined if it must not be shared. */
+export function sharedMaxAge(response: Response): number | undefined {
+  return sharedCacheControl(response)?.maxAge;
 }
 
 function isImage(response: Response): boolean {
@@ -227,10 +296,18 @@ function withoutSharedDirectives(header: string | null): string {
     .join(", ");
 }
 
-/** The copy kept at the edge: lives for `ttl` and, being keyed already, does not vary. */
-function toStoredResponse(response: Response, ttl: number): Response {
+/** The copy kept at the edge: lives for `maxAge + swr` and, being keyed already, does not vary. */
+function toStoredResponse(response: Response, ttl: EdgeCacheTtl): Response {
   const headers = new Headers(response.headers);
-  headers.set("cache-control", `public, s-maxage=${ttl}`);
+  headers.set("cache-control", `public, s-maxage=${ttl.maxAge + ttl.swr}`);
+  if (ttl.swr > 0) {
+    headers.set(
+      EDGE_CACHE_STALE_AT_HEADER,
+      String(Date.now() + ttl.maxAge * 1000)
+    );
+  } else {
+    headers.delete(EDGE_CACHE_STALE_AT_HEADER);
+  }
   headers.delete("vary");
   return new Response(response.body, {
     status: response.status,
@@ -243,9 +320,10 @@ function toClientResponse(
   response: Response,
   request: Request,
   policy: CachePolicy,
-  status: "HIT" | "MISS"
+  status: "HIT" | "MISS" | "STALE"
 ): Response {
   const headers = new Headers(response.headers);
+  headers.delete(EDGE_CACHE_STALE_AT_HEADER);
   policy.toClientHeaders(headers);
   headers.set(EDGE_CACHE_STATUS_HEADER, status);
 

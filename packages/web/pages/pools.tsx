@@ -3,7 +3,9 @@ import {
   prepareCreateStableswapPoolMsg,
 } from "@osmosis-labs/tx";
 import { Dec, DecUtils } from "@osmosis-labs/unit";
-import type { NextPage } from "next";
+import { dehydrate, QueryClient } from "@tanstack/react-query";
+import { getQueryKey } from "@trpc/react-query";
+import type { GetStaticProps, NextPage } from "next";
 import { NextSeo } from "next-seo";
 import { memo, useCallback, useState } from "react";
 
@@ -11,7 +13,10 @@ import { AllPoolsTable } from "~/components/complex/all-pools-table";
 import { CollectAllRewardsButton } from "~/components/complex/collect-all-rewards-button";
 import { MyPoolsCardsGrid } from "~/components/complex/my-pools-card-grid";
 import { MyPositionsSection } from "~/components/complex/my-positions-section";
-import { PoolType } from "~/components/complex/pools-table";
+import {
+  DEFAULT_ALL_POOLS_QUERY_INPUT,
+  PoolType,
+} from "~/components/complex/pools-table";
 import { OsmosisChainInfo } from "~/config/chain";
 import {
   useCreatePoolConfig,
@@ -21,6 +26,7 @@ import {
 } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
 import { AddLiquidityModal, CreatePoolModal } from "~/modals";
+import { api } from "~/utils/trpc";
 
 const Pools: NextPage = memo(function () {
   const { t } = useTranslation();
@@ -198,5 +204,70 @@ const Pools: NextPage = memo(function () {
     </main>
   );
 });
+
+const ISR_PREFETCH_TIMEOUT_MS = 4_000;
+
+export const getStaticProps: GetStaticProps = async () => {
+  try {
+    const [
+      { getPools, superjson },
+      { timeout },
+      { AssetLists },
+      { ChainList },
+    ] = await Promise.all([
+      import("@osmosis-labs/server"),
+      import("@osmosis-labs/utils"),
+      import("~/config/generated/asset-lists"),
+      import("~/config/generated/chain-list"),
+    ]);
+
+    const firstPage = await timeout(
+      () =>
+        getPools({
+          assetLists: AssetLists,
+          chainList: ChainList,
+          minLiquidityUsd: DEFAULT_ALL_POOLS_QUERY_INPUT.minLiquidityUsd,
+          types: DEFAULT_ALL_POOLS_QUERY_INPUT.types,
+          incentives: DEFAULT_ALL_POOLS_QUERY_INPUT.incentiveTypes,
+          pagination: {
+            cursor: 0,
+            limit: DEFAULT_ALL_POOLS_QUERY_INPUT.limit,
+          },
+          sort: DEFAULT_ALL_POOLS_QUERY_INPUT.sort,
+        }),
+      ISR_PREFETCH_TIMEOUT_MS,
+      "poolsIsrFirstPage"
+    )();
+
+    if (!firstPage.items.length) {
+      return { props: {}, revalidate: 60 };
+    }
+
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      getQueryKey(
+        api.edge.pools.getPools,
+        DEFAULT_ALL_POOLS_QUERY_INPUT,
+        "infinite"
+      ),
+      {
+        pages: [firstPage],
+        pageParams: [0],
+      }
+    );
+
+    return {
+      props: {
+        trpcState: superjson.serialize(dehydrate(queryClient)),
+      },
+      revalidate: 60,
+    };
+  } catch {
+    return {
+      props: {},
+      revalidate: 60,
+    };
+  }
+};
 
 export default Pools;

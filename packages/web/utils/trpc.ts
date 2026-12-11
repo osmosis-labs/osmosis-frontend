@@ -16,7 +16,10 @@ import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { type AppRouter } from "~/server/api/root-router";
 import {
   isCdnCacheableAssetsQuery,
-  setAssetsQueryDefaults,
+  isCdnCacheableLocalQuery,
+  isCdnCacheableMainQuery,
+  isCdnCacheablePoolsQuery,
+  setTrpcQueryDefaults,
 } from "~/utils/trpc-cdn-cache";
 import {
   constructEdgeRouterKey,
@@ -83,7 +86,7 @@ export const api = createTRPCNext<AppRouter>({
         },
       },
     });
-    setAssetsQueryDefaults(queryClient);
+    setTrpcQueryDefaults(queryClient);
 
     persistQueryClient({
       queryClient,
@@ -123,11 +126,13 @@ export const api = createTRPCNext<AppRouter>({
           const servers = {
             node: makeSkipBatchLink(`${getBaseUrl()}/api/trpc`)(runtime),
             [constructEdgeRouterKey("main")]: makeSkipBatchLink(
-              `${getBaseUrl()}${constructEdgeUrlPathname("main")}`
+              `${getBaseUrl()}${constructEdgeUrlPathname("main")}`,
+              isCdnCacheableMainQuery
             )(runtime),
-            local: makeSkipBatchLink(`${getBaseUrl()}/api/edge-trpc-local`)(
-              runtime
-            ),
+            local: makeSkipBatchLink(
+              `${getBaseUrl()}/api/edge-trpc-local`,
+              isCdnCacheableLocalQuery
+            )(runtime),
 
             /**
              * Keep the existing per-router endpoints for API compatibility.
@@ -135,7 +140,8 @@ export const api = createTRPCNext<AppRouter>({
              * Register new endpoints in api-worker/routes.ts and api-worker/handlers.ts.
              */
             [constructEdgeRouterKey("pools")]: makeSkipBatchLink(
-              `${getBaseUrl()}${constructEdgeUrlPathname("pools")}`
+              `${getBaseUrl()}${constructEdgeUrlPathname("pools")}`,
+              isCdnCacheablePoolsQuery
             )(runtime),
             [constructEdgeRouterKey("assets")]: makeSkipBatchLink(
               `${getBaseUrl()}${constructEdgeUrlPathname("assets")}`,

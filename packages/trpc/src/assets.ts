@@ -706,6 +706,33 @@ export const assetsRouter = createTRPCRouter({
       }
     }),
   /**
+   * Batch sparkline prices for a page of assets in a single CDN-cacheable
+   * request, returning only the close series per denom.
+   */
+  getAssetsHistoricalPrices: publicProcedure
+    .input(
+      z.object({
+        coinMinimalDenoms: z.array(z.string()).max(100),
+        timeFrame: z.enum(["1H", "1D", "1W", "1M"]),
+      })
+    )
+    .query(async ({ input: { coinMinimalDenoms, timeFrame } }) => {
+      const uniqueDenoms = [...new Set(coinMinimalDenoms)];
+      const entries = await Promise.all(
+        uniqueDenoms.map(async (coinMinimalDenom) => {
+          const prices = await getAssetHistoricalPrice({
+            coinMinimalDenom,
+            timeFrame,
+          }).catch((e) => captureErrorAndReturn(e, []));
+          return [
+            coinMinimalDenom,
+            prices.map((price) => price.close),
+          ] as const;
+        })
+      );
+      return Object.fromEntries(entries) as Record<string, number[]>;
+    }),
+  /**
    * Returns the single most recent historical price point at the finest
    * available bucket that still has data. Used to render a timeframe-
    * independent "last update" value (e.g. for a stale-data indicator)

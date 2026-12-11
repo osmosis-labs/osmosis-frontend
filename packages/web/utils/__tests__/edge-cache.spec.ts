@@ -226,6 +226,52 @@ describe("withApiEdgeCache", () => {
     expect(handler).toHaveBeenCalledTimes(2);
   });
 
+  it("serves stale responses immediately and refreshes in the background during stale-while-revalidate", async () => {
+    let now = 1_700_000_000_000;
+    const nowSpy = jest.spyOn(Date, "now").mockImplementation(() => now);
+
+    let version = 0;
+    const { fetch, handler, cache } = setup(
+      () =>
+        new Response(`pools-v${++version}`, {
+          headers: {
+            "cache-control": "public, s-maxage=10, stale-while-revalidate=60",
+          },
+        })
+    );
+
+    const miss = await fetch(POOLS_URL);
+    expect(miss.headers.get(EDGE_CACHE_STATUS_HEADER)).toBe("MISS");
+    expect(miss.headers.has("x-edge-cache-stale-at")).toBe(false);
+    expect(await miss.text()).toBe("pools-v1");
+    expect(cache.entries.get(POOLS_URL)?.headers.get("cache-control")).toBe(
+      "public, s-maxage=70"
+    );
+
+    // Still fresh at +5s
+    now += 5_000;
+    const hit = await fetch(POOLS_URL);
+    expect(hit.headers.get(EDGE_CACHE_STATUS_HEADER)).toBe("HIT");
+    expect(await hit.text()).toBe("pools-v1");
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    // Past s-maxage (+11s) -> serves STALE immediately and refreshes via waitUntil
+    now += 6_000;
+    const stale = await fetch(POOLS_URL);
+    expect(stale.headers.get(EDGE_CACHE_STATUS_HEADER)).toBe("STALE");
+    expect(stale.headers.has("x-edge-cache-stale-at")).toBe(false);
+    expect(await stale.text()).toBe("pools-v1");
+    expect(handler).toHaveBeenCalledTimes(2);
+
+    // Subsequent hit gets the freshly revalidated v2 entry
+    const refreshed = await fetch(POOLS_URL);
+    expect(refreshed.headers.get(EDGE_CACHE_STATUS_HEADER)).toBe("HIT");
+    expect(await refreshed.text()).toBe("pools-v2");
+    expect(handler).toHaveBeenCalledTimes(2);
+
+    nowSpy.mockRestore();
+  });
+
   it("leaves responses it does not cache untouched", async () => {
     const { fetch, cache } = setup(
       () =>
