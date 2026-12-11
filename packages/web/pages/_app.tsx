@@ -12,6 +12,8 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import updateLocale from "dayjs/plugin/updateLocale";
 import utc from "dayjs/plugin/utc";
 import type { AppProps } from "next/app";
+import { Inter, Poppins } from "next/font/google";
+import Head from "next/head";
 import { NuqsAdapter } from "nuqs/adapters/next/pages";
 import { FunctionComponent, ReactNode, useEffect, useMemo } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -53,6 +55,19 @@ dayjs.updateLocale("ko", dayjsLocaleKo);
 
 const DEFAULT_LANGUAGE = "en";
 
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
+});
+
+const FONT_VARIABLES_CSS = `:root { --font-inter: ${inter.style.fontFamily}; --font-poppins: ${poppins.style.fontFamily}; }`;
+
 function MyApp({ Component, pageProps }: AppProps) {
   useEffect(() => {
     if (hasPersistedEvmSdkSession()) {
@@ -62,6 +77,9 @@ function MyApp({ Component, pageProps }: AppProps) {
 
   return (
     <NuqsAdapter>
+      <Head>
+        <style>{FONT_VARIABLES_CSS}</style>
+      </Head>
       <WagmiProvider config={wagmiConfig}>
         <MultiLanguageProvider
           defaultLanguage={DEFAULT_LANGUAGE}
@@ -99,8 +117,12 @@ const MainLayoutWrapper: FunctionComponent<{
 
   const { wallet: osmosisWallet } = useWallet();
 
+  // Render immediately once flags are initialized or already available from
+  // the localStorage cache on returning visits, avoiding a blank sidebar flash.
+  const hasMenuFlags = flags._isInitialized || flags.staking !== undefined;
+
   const menus = useMemo(() => {
-    if (!flags._isInitialized) {
+    if (!hasMenuFlags) {
       return [];
     }
 
@@ -146,17 +168,12 @@ const MainLayoutWrapper: FunctionComponent<{
     ];
 
     return menuItems.filter(Boolean) as MainLayoutMenu[];
-  }, [
-    flags.staking,
-    flags._isInitialized,
-    osmosisWallet?.walletInfo?.stakeUrl,
-    t,
-  ]);
+  }, [flags.staking, hasMenuFlags, osmosisWallet?.walletInfo?.stakeUrl, t]);
 
   const secondaryMenuItems = useMemo<MainLayoutMenu[]>(() => {
     // Wait for the flag-gated primary menu so these links don't render first
     // and then jump down when it appears.
-    if (!flags._isInitialized) {
+    if (!hasMenuFlags) {
       return [];
     }
 
@@ -186,7 +203,7 @@ const MainLayoutWrapper: FunctionComponent<{
         icon: <Icon id="help-circle" className="h-6 w-6" />,
       },
     ];
-  }, [flags._isInitialized, t, osmosisWallet?.walletInfo?.governanceUrl]);
+  }, [hasMenuFlags, t, osmosisWallet?.walletInfo?.governanceUrl]);
 
   return (
     <MainLayout menus={menus} secondaryMenuItems={secondaryMenuItems}>

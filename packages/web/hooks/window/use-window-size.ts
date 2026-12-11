@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 interface WindowSize {
   width: number;
@@ -23,8 +23,79 @@ export const enum Breakpoint {
   xxxl = 1792,
 }
 
+const SERVER_SNAPSHOT: WindowSize = {
+  width: 0,
+  height: 0,
+  isMobile: false,
+  isLargeDesktop: false,
+  isExtraLargeDesktop: false,
+};
+
+const listeners = new Set<() => void>();
+const snapshotCache = new Map<number, WindowSize>();
+let cachedWidth = -1;
+let cachedHeight = -1;
+
+function handleResize() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  if (width === cachedWidth && height === cachedHeight) return;
+  cachedWidth = width;
+  cachedHeight = height;
+  snapshotCache.clear();
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0 && typeof window !== "undefined") {
+    window.addEventListener("resize", handleResize);
+  }
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && typeof window !== "undefined") {
+      window.removeEventListener("resize", handleResize);
+    }
+  };
+}
+
+function getClientSnapshot(maxMobileWidth: Breakpoint): WindowSize {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  if (width !== cachedWidth || height !== cachedHeight) {
+    cachedWidth = width;
+    cachedHeight = height;
+    snapshotCache.clear();
+  }
+
+  let snapshot = snapshotCache.get(maxMobileWidth);
+  if (!snapshot) {
+    snapshot = {
+      width,
+      height,
+      isMobile: width <= maxMobileWidth,
+      isLargeDesktop: width >= Breakpoint.xxl,
+      isExtraLargeDesktop: width >= Breakpoint.xxxl,
+    };
+    snapshotCache.set(maxMobileWidth, snapshot);
+  }
+  return snapshot;
+}
+
+function getServerSnapshot(): WindowSize {
+  return SERVER_SNAPSHOT;
+}
+
+function getServerIsMobile(): boolean {
+  return false;
+}
+
 /**
  * Hook into window size, with added check for mobile screen sizes.
+ * Shares a single `resize` listener across all consumers via `useSyncExternalStore`.
  *
  * @param maxMobileWidth Min width to be considered mobile screen. Default: 768.
  * @returns '{ width: number, height: number, isMobile: boolean }'
@@ -32,29 +103,23 @@ export const enum Breakpoint {
 export function useWindowSize(
   maxMobileWidth: Breakpoint = Breakpoint.md
 ): WindowSize {
-  const [windowSize, setWindowSize] = useState<WindowSize>({
-    width: 0,
-    height: 0,
-    isMobile: false,
-    isLargeDesktop: false,
-    isExtraLargeDesktop: false,
-  });
+  return useSyncExternalStore(
+    subscribe,
+    () => getClientSnapshot(maxMobileWidth),
+    getServerSnapshot
+  );
+}
 
-  useEffect(() => {
-    function handleResize() {
-      setWindowSize({
-        width: window.innerWidth,
-        height: window.innerHeight,
-        isMobile: window.innerWidth <= maxMobileWidth,
-        isLargeDesktop: window.innerWidth >= Breakpoint.xxl,
-        isExtraLargeDesktop: window.innerWidth >= Breakpoint.xxxl,
-      });
-    }
-
-    window.addEventListener("resize", handleResize);
-    handleResize();
-    return () => window.removeEventListener("resize", handleResize);
-  }, [maxMobileWidth]);
-
-  return windowSize;
+/**
+ * Subscribes only to whether the viewport is at or below `maxMobileWidth`.
+ * Consumers re-render only when crossing the breakpoint, not on every pixel resize.
+ */
+export function useIsMobile(
+  maxMobileWidth: Breakpoint = Breakpoint.md
+): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => window.innerWidth <= maxMobileWidth,
+    getServerIsMobile
+  );
 }
