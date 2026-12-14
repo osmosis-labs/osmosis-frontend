@@ -1,9 +1,48 @@
 import { CoinPretty, Dec, Int } from "@osmosis-labs/unit";
 import cases from "jest-in-case";
 
-import { calcPositionStatus, getPriceFromSqrtPrice, getTickPrice } from "..";
+import { MockChains } from "../../../__tests__/mock-chains";
+import { queryAccountUnbondingPositions } from "../../../osmosis/concentratedliquidity";
+import {
+  queryAccountDelegatedPositions,
+  queryAccountUndelegatingPositions,
+  queryAllSuperfluidAssets,
+} from "../../../osmosis/superfluid";
+import { getAsset } from "../../assets";
+import {
+  calcPositionStatus,
+  getPriceFromSqrtPrice,
+  getTickPrice,
+  mapGetUserPositionDetails,
+} from "..";
 
 jest.mock("../../assets");
+jest.mock("../../pools");
+jest.mock("../../../osmosis/concentratedliquidity");
+jest.mock("../../../osmosis/superfluid");
+
+describe("mapGetUserPositionDetails", () => {
+  it("resolves when the superfluid queries fail", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.mocked(getAsset).mockReturnValue({} as ReturnType<typeof getAsset>);
+    jest
+      .mocked(queryAccountUnbondingPositions)
+      .mockResolvedValue({ positions_with_period_lock: [] });
+    const notFound = new Error("Not Implemented");
+    jest.mocked(queryAllSuperfluidAssets).mockRejectedValue(notFound);
+    jest.mocked(queryAccountDelegatedPositions).mockRejectedValue(notFound);
+    jest.mocked(queryAccountUndelegatingPositions).mockRejectedValue(notFound);
+
+    await expect(
+      mapGetUserPositionDetails({
+        chainList: MockChains,
+        assetLists: [],
+        positions: [],
+        userOsmoAddress: "osmo1user",
+      })
+    ).resolves.toEqual([]);
+  });
+});
 
 cases(
   "getClTickPrice",

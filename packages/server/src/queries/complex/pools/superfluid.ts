@@ -19,6 +19,7 @@ import {
 import { queryAllSuperfluidAssets } from "../../../queries/osmosis/superfluid";
 import { DEFAULT_LRU_OPTIONS } from "../../../utils/cache";
 import { cached, type CacheEntry } from "../../../utils/cached";
+import { captureErrorAndReturn } from "../../../utils/error";
 import { getEpochs } from "../osmosis";
 import { getPool, Pool } from ".";
 
@@ -33,9 +34,11 @@ export function getSuperfluidPoolIds({ chainList }: { chainList: Chain[] }) {
     key: "superfluid-pool-ids",
     ttl: 1000 * 60 * 5, // 5 mins
     getFreshValue: async () => {
+      // Once the chain drops the superfluid module its routes return errors, which
+      // means no pool is superfluid.
       const { assets: superfluidAssets } = await queryAllSuperfluidAssets({
         chainList,
-      });
+      }).catch((e) => captureErrorAndReturn(e, { assets: [] }));
 
       const superfluidPoolIds = new Set<string>();
       for (const asset of superfluidAssets) {
