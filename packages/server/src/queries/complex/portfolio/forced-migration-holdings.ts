@@ -156,8 +156,13 @@ export async function getForcedMigrationHoldings({
     getUserLocks({ chainList, bech32Address }),
     queryAccountPositions({ chainList, bech32Address }),
     queryAccountUnbondingPositions({ chainList, bech32Address }),
-    queryAccountDelegatedPositions({ chainList, bech32Address }),
-    queryAccountUndelegatingPositions({ chainList, bech32Address }),
+    // Once the chain drops the superfluid module these routes error: no positions.
+    queryAccountDelegatedPositions({ chainList, bech32Address }).catch((e) =>
+      captureErrorAndReturn(e, { cl_pool_user_position_records: [] })
+    ),
+    queryAccountUndelegatingPositions({ chainList, bech32Address }).catch((e) =>
+      captureErrorAndReturn(e, { cl_pool_user_position_records: [] })
+    ),
     queryActiveOrdersSQS({ userOsmoAddress: bech32Address })
       .then(({ orders }) => orders)
       .catch((e) => captureErrorAndReturn(e, [] as SQSActiveOrder[])),
