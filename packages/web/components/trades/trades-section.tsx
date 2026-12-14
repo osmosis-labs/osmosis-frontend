@@ -70,7 +70,6 @@ export const TradesSection: FunctionComponent<
       <TradesAggregates
         {...tradesScope}
         wallet={wallet}
-        onClearWallet={onClearWallet}
         refetchInterval={refetchInterval}
         className={props.aggregatesClassName}
       />
@@ -78,6 +77,7 @@ export const TradesSection: FunctionComponent<
         {...tradesScope}
         wallet={wallet}
         onSelectWallet={onSelectWallet}
+        onClearWallet={onClearWallet}
         refetchInterval={refetchInterval}
       />
     </div>
@@ -89,13 +89,12 @@ export const TradesAggregatesPanel: FunctionComponent<
   TradesScope & { className?: string }
 > = (props) => {
   const tradesScope = toTradesScope(props);
-  const { wallet, onClearWallet } = useTradesWalletFilter();
+  const { wallet } = useTradesWalletFilter();
 
   return (
     <TradesAggregates
       {...tradesScope}
       wallet={wallet}
-      onClearWallet={onClearWallet}
       refetchInterval={TRADES_REFETCH_INTERVAL_MS[tradesScope.scope]}
       compact
       className={props.className}

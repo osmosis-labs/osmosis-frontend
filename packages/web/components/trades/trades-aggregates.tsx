@@ -4,18 +4,15 @@ import classNames from "classnames";
 import dayjs from "dayjs";
 import { FunctionComponent, useState } from "react";
 
-import { Icon } from "~/components/assets";
 import { AggregateStatCard } from "~/components/trades/aggregate-stat-card";
 import type { TradesScope } from "~/components/trades/types";
-import { ChartButton, IconButton } from "~/components/ui/button";
+import { ChartButton } from "~/components/ui/button";
 import { useTranslation } from "~/hooks";
 import { useTradesAggregates } from "~/hooks/queries/trades/use-trades-aggregates";
 
 type TradesAggregatesProps = TradesScope & {
   /** Active wallet filter, read from the URL by the parent. */
   wallet?: string;
-  /** Clears the wallet filter. The parent removes it from the URL. */
-  onClearWallet: () => void;
   refetchInterval: number;
   /** One window at a time with a 24h/7d toggle at every width, for narrow
    *  columns such as the asset page sidebar. */
@@ -36,7 +33,7 @@ const WINDOW_SECONDS: Record<SQSTradeWindow, number> = {
 export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
   props
 ) => {
-  const { wallet, onClearWallet, refetchInterval, compact, className } = props;
+  const { wallet, refetchInterval, compact, className } = props;
   const tradesScope: TradesScope =
     props.scope === "pool"
       ? { scope: "pool", poolId: props.poolId }
@@ -56,10 +53,9 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
   // SQS gives no buy or sell side to trades in pools it can't orient
   // (stableswap, transmuter, or no quote asset), so a pool's counts are all
   // zero even while it trades. Hide the panel rather than show zeros above a
-  // list of trades. A wallet filter keeps it, for its clear button.
+  // list of trades.
   const hasNoSides =
     props.scope === "pool" &&
-    !wallet &&
     !isLoading &&
     WINDOWS.every((window) => {
       const aggregates = windows?.[window];
@@ -107,22 +103,14 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
         )}
       </header>
 
-      {wallet && (
-        <div className="body2 flex w-fit items-center gap-2 rounded-full border border-osmoverse-700 bg-osmoverse-825 py-1 pl-4 pr-1 text-osmoverse-100">
-          <span title={wallet}>
-            {t("tradesAggregates.filter.activeWallet", {
-              wallet: shorten(wallet, { prefixLength: 9, suffixLength: 5 }),
-            })}
-          </span>
-          <IconButton
-            variant="ghost"
-            size="sm-icon"
-            aria-label={t("tradesAggregates.filter.clear")}
-            className="text-osmoverse-300 hover:text-osmoverse-100"
-            icon={<Icon id="close-thin" width={16} height={16} />}
-            onClick={onClearWallet}
-          />
-        </div>
+      {/* In a sidebar the trades list is out of view, so say which wallet
+          these counts are for. The list beside it holds the clear button. */}
+      {compact && wallet && (
+        <p className="body2 text-osmoverse-300" title={wallet}>
+          {t("tradesAggregates.filter.activeWallet", {
+            wallet: shorten(wallet, { prefixLength: 9, suffixLength: 5 }),
+          })}
+        </p>
       )}
 
       {!isLoading && visibleWindows.length === 0 ? (

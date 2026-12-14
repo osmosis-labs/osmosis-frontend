@@ -10,6 +10,7 @@ import { Intersection } from "~/components/intersection";
 import { Spinner } from "~/components/loaders";
 import { Tooltip } from "~/components/tooltip";
 import type { TradesScope } from "~/components/trades/types";
+import { IconButton } from "~/components/ui/button";
 import { useTranslation } from "~/hooks";
 import { useTradesStream } from "~/hooks/queries/trades/use-trades-stream";
 import { formatFiatPrice, formatPretty } from "~/utils/formatter";
@@ -19,6 +20,8 @@ type TradesStreamProps = TradesScope & {
   wallet?: string;
   /** Called with a row's wallet. The parent writes it to the URL. */
   onSelectWallet: (address: string) => void;
+  /** Clears the wallet filter. The parent removes it from the URL. */
+  onClearWallet: () => void;
   refetchInterval: number;
   className?: string;
 };
@@ -27,7 +30,8 @@ type TradesStreamProps = TradesScope & {
  *  unavailable (not ingested yet, disabled, or erroring), so that state is
  *  never shown as an empty list. */
 export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
-  const { wallet, onSelectWallet, refetchInterval, className } = props;
+  const { wallet, onSelectWallet, onClearWallet, refetchInterval, className } =
+    props;
   const tradesScope: TradesScope =
     props.scope === "pool"
       ? { scope: "pool", poolId: props.poolId }
@@ -65,6 +69,24 @@ export const TradesStream: FunctionComponent<TradesStreamProps> = (props) => {
           </span>
         )}
       </header>
+
+      {wallet && (
+        <div className="body2 flex w-fit items-center gap-2 rounded-full border border-osmoverse-700 bg-osmoverse-825 py-1 pl-4 pr-1 text-osmoverse-100">
+          <span title={wallet}>
+            {t("tradesAggregates.filter.activeWallet", {
+              wallet: shorten(wallet, { prefixLength: 9, suffixLength: 5 }),
+            })}
+          </span>
+          <IconButton
+            variant="ghost"
+            size="sm-icon"
+            aria-label={t("tradesAggregates.filter.clear")}
+            className="text-osmoverse-300 hover:text-osmoverse-100"
+            icon={<Icon id="close-thin" width={16} height={16} />}
+            onClick={onClearWallet}
+          />
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex justify-center py-6">
