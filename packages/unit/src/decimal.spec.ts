@@ -780,3 +780,37 @@ describe("Dec half-to-even rounding", () => {
     );
   });
 });
+
+it("rejects overflowing intermediates even if rescaling would fit", () => {
+  const large = new Dec("1e60");
+  const one = new Dec(1);
+  for (const method of [
+    "mul",
+    "mulTruncate",
+    "quo",
+    "quoTruncate",
+    "quoRoundUp",
+  ] as const) {
+    expect(() => large[method](one)).toThrow("Integer out of range");
+    expect(() => large.neg()[method](one)).toThrow("Integer out of range");
+  }
+});
+
+it("uses signed ties-to-even and truncation for half-unit products and quotients", () => {
+  for (const sign of [-1, 1]) {
+    for (const [units, rounded] of [
+      [1, 0],
+      [3, 2],
+      [5, 2],
+      [7, 4],
+    ]) {
+      const d = new Dec(sign * units, 18);
+      const expected = new Dec(sign * rounded, 18);
+      expect(d.mul(new Dec("0.5"))).toEqual(expected);
+      expect(d.quo(new Dec(2))).toEqual(expected);
+      expect(d.quoRoundUp(new Dec(2))).toEqual(
+        new Dec(Math.ceil((sign * units) / 2), 18)
+      );
+    }
+  }
+});

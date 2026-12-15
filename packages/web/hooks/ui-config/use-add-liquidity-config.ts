@@ -52,7 +52,7 @@ import { getAssetAmountError } from "./create-pool";
  *  Pool assets and amounts come from the raw chain pool, in chain order; currencies come from the pool's reserve coins,
  *  falling back to a minimal currency for denoms missing there (e.g. unlisted assets, or empty reserves on testnet).
  *  Returns undefined for other pool types or incomplete raw pools. */
-export function makeAddLiquidityPoolData(
+function makeAddLiquidityPoolData(
   pool: Pick<Pool, "id" | "type" | "raw" | "reserveCoins">
 ): AddLiquidityPoolData | undefined {
   if (pool.type !== "weighted" && pool.type !== "stable") return;
@@ -121,7 +121,7 @@ export function makeAddLiquidityPoolData(
 /** Sends the join msg for the config's current input.
  *  The pool is fetched fresh first: the config may have been seeded from persisted/cached data,
  *  and the msg's slippage bounds must come from current reserves. Amounts typed by the user are kept. */
-export async function sendAddLiquidity({
+async function sendAddLiquidity({
   config,
   signAndBroadcast,
   transactionContext,
@@ -211,9 +211,9 @@ export async function sendAddLiquidity({
 }
 
 /** A join that stopped before anything was signed, e.g. the fresh pool fetch failed. */
-export class AddLiquidityPreflightError extends Error {}
+class AddLiquidityPreflightError extends Error {}
 
-export type AddLiquidityAssetConfig = {
+type AddLiquidityAssetConfig = {
   readonly sendCurrency: PoolAssetCurrency;
   readonly balance: CoinPretty;
   readonly amount: string;

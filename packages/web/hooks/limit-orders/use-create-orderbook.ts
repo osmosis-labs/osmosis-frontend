@@ -118,16 +118,6 @@ const storageKeyFor = (pairKey: string) =>
  */
 let inMemoryJustCreated: Record<string, JustCreatedEntry> = {};
 
-/** @internal Test-only: the in-memory mirror is module state and would
- *  otherwise leak between spec cases. */
-export function __resetJustCreatedOrderbooksForTesting() {
-  inMemoryJustCreated = {};
-  discoveryReconcilesInFlight.clear();
-  discoveryGeneration++;
-  discoveryTimers.forEach((timer) => clearTimeout(timer));
-  discoveryTimers.clear();
-}
-
 function isLiveEntry(value: unknown, now: number): value is JustCreatedEntry {
   const entry = value as Partial<JustCreatedEntry> | null;
   if (

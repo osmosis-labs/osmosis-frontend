@@ -20,3 +20,14 @@ it.each([makeIndexedKVStore, makeLocalStorageKVStore])(
     expect(await first.get("key")).toBeNull();
   }
 );
+
+it("keeps the value at read time across overlapping writes", async () => {
+  const store = makeLocalStorageKVStore("memory");
+  await store.set("a", 1);
+  const pending = store.get("a");
+  await store.set("a", 2);
+  await store.set("b", 3);
+  expect(await pending).toBe(1);
+  expect(await store.get("a")).toBe(2);
+  expect(await store.get("b")).toBe(3);
+});

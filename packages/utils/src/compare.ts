@@ -20,6 +20,16 @@ export function compareCommon(
   aValue: CommonCompareType,
   bValue: CommonCompareType
 ): CompareResult {
+  // Very small numbers can tie after truncation to 18 places. Keep Dec's
+  // validation for non-finite and potentially out-of-range numbers too.
+  if (
+    typeof aValue === "number" &&
+    typeof bValue === "number" &&
+    canCompareDirectly(aValue) &&
+    canCompareDirectly(bValue)
+  ) {
+    return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
+  }
   if (isNil(aValue) && !isNil(bValue)) return 1;
   if (!isNil(aValue) && isNil(bValue)) return -1;
   if (isNil(aValue) && isNil(bValue)) return 0;
@@ -44,6 +54,11 @@ export function compareCommon(
   }
 
   return 0;
+}
+
+function canCompareDirectly(value: number) {
+  const magnitude = Math.abs(value);
+  return magnitude === 0 || (magnitude >= 0.01 && magnitude <= 1e77);
 }
 
 /** Compare Dec types. Useful with sort function. */
