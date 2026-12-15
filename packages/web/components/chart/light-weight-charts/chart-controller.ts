@@ -74,9 +74,12 @@ export abstract class ChartController<
   }
 
   resize() {
-    this.api.applyOptions({
-      width: this.params.container.clientWidth,
-    });
+    // With autoSize the chart tracks its container itself and rejects sizes.
+    if (!(this.params.options as { autoSize?: boolean }).autoSize) {
+      this.api.applyOptions({
+        width: this.params.container.clientWidth,
+      });
+    }
 
     this.api.timeScale().fitContent();
   }
