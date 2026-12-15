@@ -14,7 +14,7 @@ jest.unmock("~/hooks/use-feature-flags");
 
 let mockIsMobile = false;
 jest.mock("~/hooks", () => ({
-  useWindowSize: () => ({ isMobile: mockIsMobile }),
+  useIsMobile: () => mockIsMobile,
 }));
 
 const CACHE_KEY = "osmosis-feature-flags";

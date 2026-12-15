@@ -23,6 +23,7 @@ import {
   timepointToDate,
   timepointToString,
 } from "~/components/chart/light-weight-charts/utils";
+import { inter } from "~/config/fonts";
 import { theme } from "~/tailwind.config";
 
 import {
@@ -58,7 +59,7 @@ export const defaultLocalization: DeepPartial<
 
 const defaultOptions: DeepPartial<TimeChartOptions> = {
   layout: {
-    fontFamily: theme.fontFamily.caption.join(","),
+    fontFamily: inter.style.fontFamily,
     background: {
       type: ColorType.Solid,
       color: "transparent",

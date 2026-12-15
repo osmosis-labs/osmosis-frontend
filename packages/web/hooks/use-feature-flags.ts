@@ -7,7 +7,7 @@ import {
   type ClientFlags,
   FALLBACK_CLIENT_FLAGS,
 } from "~/config/feature-flags";
-import { useWindowSize } from "~/hooks";
+import { useIsMobile } from "~/hooks";
 import type { ClientFlagsResponse } from "~/utils/server-flags";
 
 /** Last flags read from `/api/flags`: served until the next read settles, and when it fails. */
@@ -123,7 +123,7 @@ type FeatureFlags = Record<AvailableFlags | "_isInitialized", boolean>;
  * flags, or the fallback.
  */
 export function useFeatureFlags(): FeatureFlags {
-  const { isMobile } = useWindowSize();
+  const isMobile = useIsMobile();
   const cached = useCachedFlags();
   const query = useQuery({
     queryKey: ["feature-flags"],
