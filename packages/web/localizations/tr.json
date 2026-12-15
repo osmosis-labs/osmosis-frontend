@@ -1460,7 +1460,11 @@
     "invalidPrice": "Geçersiz fiyat",
     "priceTooLow": "Fiyat çok düşük",
     "priceTooHigh": "Fiyat çok yüksek",
-    "marketPriceUnavailable": "Piyasa fiyatı kullanılamıyor",
+    "marketPriceUnknownEnterPrice": "Piyasa fiyatı yok. Bir limit fiyatı girin.",
+    "unknownMarketPrice": {
+      "title": "{denom} için piyasa fiyatı yok",
+      "description": "{denom} fiyatlamak için yeterli likidite yok, bu nedenle limit fiyatınız piyasadan uzaksa sizi uyaramayız. Emri vermeden önce fiyatı kontrol edin."
+    },
     "quoteOffPeg": "Kotasyon varlığı 1 $'dan çok uzak",
     "quoteOffPegWarning": "{denom} {price} seviyesinden işlem görüyor. Limit fiyatları 1 {denom} = 1 $ varsayar.",
     "quotePegUnverified": "{denom} 1 $ ile karşılaştırılamadı. Limit fiyatları 1 {denom} = 1 $ varsayar.",
