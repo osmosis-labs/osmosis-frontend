@@ -37,12 +37,8 @@ let cachedWidth = -1;
 let cachedHeight = -1;
 
 function handleResize() {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  if (width === cachedWidth && height === cachedHeight) return;
-  cachedWidth = width;
-  cachedHeight = height;
-  snapshotCache.clear();
+  // A render may have already refreshed the cache before the event arrived.
+  // Let each subscriber compare its snapshot with the current one.
   for (const listener of listeners) {
     listener();
   }
@@ -89,7 +85,7 @@ function getServerSnapshot(): WindowSize {
   return SERVER_SNAPSHOT;
 }
 
-function getServerIsMobile(): boolean {
+function getServerBreakpointMatch(): boolean {
   return false;
 }
 
@@ -120,6 +116,15 @@ export function useIsMobile(
   return useSyncExternalStore(
     subscribe,
     () => window.innerWidth <= maxMobileWidth,
-    getServerIsMobile
+    getServerBreakpointMatch
+  );
+}
+
+/** Keep desktop-only requests disabled until the client knows the viewport. */
+export function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => window.innerWidth > Breakpoint.md,
+    getServerBreakpointMatch
   );
 }

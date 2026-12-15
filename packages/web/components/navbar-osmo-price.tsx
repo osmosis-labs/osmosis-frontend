@@ -8,7 +8,7 @@ import { Sparkline } from "~/components/chart/sparkline";
 import { SkeletonLoader } from "~/components/loaders/skeleton-loader";
 import { Button } from "~/components/ui/button";
 import { EntityImage } from "~/components/ui/entity-image";
-import { useFeatureFlags, useIsMobile, useTranslation } from "~/hooks";
+import { useFeatureFlags, useIsDesktop, useTranslation } from "~/hooks";
 import { useBridgeStore } from "~/hooks/bridge";
 import { useWallet } from "~/hooks/use-wallet";
 import { theme } from "~/tailwind.config";
@@ -18,17 +18,17 @@ import { api } from "~/utils/trpc";
 export const NavbarOsmoPrice = () => {
   const { t } = useTranslation();
   const flags = useFeatureFlags();
-  const isMobile = useIsMobile();
+  const isDesktop = useIsDesktop();
   const fiatRampSelection = useBridgeStore((state) => state.fiatRampSelection);
   const { isWalletConnected } = useWallet();
 
   // NavbarOsmoPrice only renders in the desktop sidebar (`md:hidden`).
-  const { data: osmo, isLoading } = api.edge.assets.getMarketAsset.useQuery(
+  const { data: osmo, isPending } = api.edge.assets.getMarketAsset.useQuery(
     {
       findMinDenomOrSymbol: "OSMO",
     },
     {
-      enabled: !isMobile,
+      enabled: isDesktop,
     }
   );
 
@@ -40,7 +40,7 @@ export const NavbarOsmoPrice = () => {
     <div className="flex flex-col gap-6 px-2">
       <div className="flex items-center justify-between px-2">
         <SkeletonLoader
-          isLoaded={price?.isReady ?? !isLoading}
+          isLoaded={price?.isReady ?? !isPending}
           className="min-w-[70px]"
         >
           <div className="flex items-center gap-1">
@@ -70,14 +70,14 @@ export const NavbarOsmoPrice = () => {
         {flags.sidebarOsmoChangeAndChart && (
           <OsmoPriceAndChart
             priceChange24h={osmo?.priceChange24h}
-            isLoadingPriceChange={isLoading}
-            enabled={!isMobile}
+            isLoadingPriceChange={isPending}
+            enabled={isDesktop}
           />
         )}
       </div>
 
       {isWalletConnected && (
-        <SkeletonLoader isLoaded={!isLoading}>
+        <SkeletonLoader isLoaded={!isPending}>
           <Button
             variant="outline"
             className="button group relative flex w-full items-center justify-center gap-2 overflow-hidden !rounded-full border-osmoverse-700 font-bold text-osmoverse-100 transition-all duration-300 ease-in-out hover:border-none hover:bg-gradient-positive hover:text-osmoverse-1000"

@@ -12,7 +12,6 @@ import relativeTime from "dayjs/plugin/relativeTime";
 import updateLocale from "dayjs/plugin/updateLocale";
 import utc from "dayjs/plugin/utc";
 import type { AppProps } from "next/app";
-import { Inter, Poppins } from "next/font/google";
 import Head from "next/head";
 import { NuqsAdapter } from "nuqs/adapters/next/pages";
 import { FunctionComponent, ReactNode, useEffect, useMemo } from "react";
@@ -24,6 +23,7 @@ import { Icon } from "~/components/assets";
 import { ErrorFallback } from "~/components/error/error-fallback";
 import { MainLayout } from "~/components/layouts";
 import { MainLayoutMenu } from "~/components/main-menu";
+import { inter, poppins } from "~/config/fonts";
 import {
   ensureEvmConnectorsLoaded,
   hasPersistedEvmSdkSession,
@@ -54,17 +54,6 @@ dayjs.updateLocale("es", dayjsLocaleEs);
 dayjs.updateLocale("ko", dayjsLocaleKo);
 
 const DEFAULT_LANGUAGE = "en";
-
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
 
 const FONT_VARIABLES_CSS = `:root { --font-inter: ${inter.style.fontFamily}; --font-poppins: ${poppins.style.fontFamily}; }`;
 
