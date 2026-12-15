@@ -13,7 +13,6 @@ import { useTradesAggregates } from "~/hooks/queries/trades/use-trades-aggregate
 type TradesAggregatesProps = TradesScope & {
   /** Active wallet filter, read from the URL by the parent. */
   wallet?: string;
-  refetchInterval: number;
   /** One window at a time with a 24h/7d toggle at every width, for narrow
    *  columns such as the asset page sidebar. */
   compact?: boolean;
@@ -33,7 +32,7 @@ const WINDOW_SECONDS: Record<SQSTradeWindow, number> = {
 export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
   props
 ) => {
-  const { wallet, refetchInterval, compact, className } = props;
+  const { wallet, compact, className } = props;
   const tradesScope: TradesScope =
     props.scope === "pool"
       ? { scope: "pool", poolId: props.poolId }
@@ -45,7 +44,6 @@ export const TradesAggregates: FunctionComponent<TradesAggregatesProps> = (
     useTradesAggregates({
       tradesScope,
       wallet,
-      refetchInterval,
     });
 
   if (isUnavailable) return null;

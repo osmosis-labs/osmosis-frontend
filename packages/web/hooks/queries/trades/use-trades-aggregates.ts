@@ -1,8 +1,12 @@
 import type { TradesScope } from "~/components/trades/types";
 import { api } from "~/utils/trpc";
 
-/** Rolling 24h / 7d trade aggregates for a pool or an asset, polled on the
- *  same cadence as the trades stream so the two stay consistent. React Query
+/** The windows are 24h and 7d, so a few seconds of new trades barely move
+ *  them; polling them as often as the trades list would double its load on
+ *  SQS for no visible change. */
+const AGGREGATES_REFETCH_INTERVAL_MS = 60_000;
+
+/** Rolling 24h / 7d trade aggregates for a pool or an asset. React Query
  *  pauses interval polling while the tab is hidden.
  *
  *  `isUnavailable` is true when SQS has not ingested trades yet or has them
@@ -11,11 +15,9 @@ import { api } from "~/utils/trpc";
 export function useTradesAggregates({
   tradesScope,
   wallet,
-  refetchInterval,
 }: {
   tradesScope: TradesScope;
   wallet?: string;
-  refetchInterval: number;
 }) {
   const { data, isLoading, isError } =
     api.local.trades.getTradesAggregates.useQuery(
@@ -33,7 +35,7 @@ export function useTradesAggregates({
           // No point polling an SQS instance with trades turned off.
           if (result && !result.available && result.reason === "disabled")
             return false;
-          return refetchInterval;
+          return AGGREGATES_REFETCH_INTERVAL_MS;
         },
         trpc: {
           context: {

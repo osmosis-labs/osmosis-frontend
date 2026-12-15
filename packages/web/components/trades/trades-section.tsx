@@ -70,7 +70,6 @@ export const TradesSection: FunctionComponent<
       <TradesAggregates
         {...tradesScope}
         wallet={wallet}
-        refetchInterval={refetchInterval}
         className={props.aggregatesClassName}
       />
       <TradesStream
@@ -95,7 +94,6 @@ export const TradesAggregatesPanel: FunctionComponent<
     <TradesAggregates
       {...tradesScope}
       wallet={wallet}
-      refetchInterval={TRADES_REFETCH_INTERVAL_MS[tradesScope.scope]}
       compact
       className={props.className}
     />
