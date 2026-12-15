@@ -161,7 +161,7 @@ describe("asset list index", () => {
       const results = getAssets({
         assetLists,
         includePreview,
-        search: { query: "UFOO" },
+        search: { query: "  UFOO " },
       });
       expect(results.map((a) => a.coinDenom)).toEqual([
         includePreview ? "BAR" : "UFOO",

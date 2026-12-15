@@ -10,7 +10,10 @@ export async function readBodyText(
   maxBytes = MAX_JSON_BODY_BYTES
 ): Promise<string | undefined> {
   const declaredLength = Number(req.headers.get("content-length"));
-  if (declaredLength > maxBytes) return undefined;
+  if (declaredLength > maxBytes) {
+    await req.body?.cancel().catch(() => undefined);
+    return undefined;
+  }
   if (!req.body) return "";
 
   const reader = req.body.getReader();

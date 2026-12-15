@@ -141,7 +141,7 @@ function filterAssetList(
       ? index.uniqueAssets
       : index.listedAssets;
     if (params.search) {
-      const query = params.search.query.toUpperCase();
+      const query = params.search.query.trim().toUpperCase();
       const exact = new Map<string, AssetListAsset>();
       for (const asset of index.byUpperDenomOrSymbol.get(query) ?? []) {
         if (

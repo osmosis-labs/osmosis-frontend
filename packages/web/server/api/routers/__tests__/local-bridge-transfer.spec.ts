@@ -49,6 +49,10 @@ const caller = () =>
 describe("getSupportedAssetsBalances (solana)", () => {
   const originalFetch = global.fetch;
 
+  beforeEach(() => {
+    jest.mocked(isServerFlagEnabled).mockResolvedValue(true);
+  });
+
   afterEach(() => {
     global.fetch = originalFetch;
     jest.clearAllMocks();
@@ -68,76 +72,119 @@ describe("getSupportedAssetsBalances (solana)", () => {
     expect(balances.every((b) => b.amount.toDec().isZero())).toBe(true);
   });
 
-  it("reads both token programs concurrently for a batch", async () => {
-    jest.mocked(isServerFlagEnabled).mockResolvedValue(true);
-    let inFlight = 0;
-    let peak = 0;
-    global.fetch = jest.fn(async () => {
-      inFlight++;
-      peak = Math.max(peak, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      inFlight--;
-      return new Response(JSON.stringify({ result: { value: [] } }));
-    }) as typeof fetch;
+  const ata = (mint: string, program: string) =>
+    PublicKey.findProgramAddressSync(
+      [OWNER, program, mint].map((key) => new PublicKey(key).toBuffer()),
+      new PublicKey(SOLANA_ASSOCIATED_TOKEN_PROGRAM_ID)
+    )[0].toBase58();
 
+  const account = {
+    owner: SPL_TOKEN_2022_PROGRAM_ID,
+    data: {
+      parsed: {
+        info: { mint: MINT, owner: OWNER, tokenAmount: { amount: "12" } },
+      },
+    },
+  };
+
+  it("requests one pair of associated accounts for repeated mints", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(Response.json({ result: { value: [null, account] } }));
     const balances = await caller().getSupportedAssetsBalances({
       source: solanaSource(40),
     });
-
     expect(balances).toHaveLength(40);
-    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(balances.every((b) => b.amount.toCoin().amount === "12")).toBe(true);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(
-      jest
-        .mocked(global.fetch)
-        .mock.calls.map(([, init]) => JSON.parse(String(init?.body)).params[1])
-    ).toEqual([
-      { programId: SPL_TOKEN_PROGRAM_ID },
-      { programId: SPL_TOKEN_2022_PROGRAM_ID },
-    ]);
-    expect(peak).toBeGreaterThan(1);
-    expect(peak).toBeLessThanOrEqual(6);
-  });
-
-  it("only counts the associated account and preserves input order", async () => {
-    jest.mocked(isServerFlagEnabled).mockResolvedValue(true);
-    const program = SPL_TOKEN_2022_PROGRAM_ID;
-    const ata = PublicKey.findProgramAddressSync(
-      [OWNER, program, MINT].map((key) => new PublicKey(key).toBuffer()),
-      new PublicKey(SOLANA_ASSOCIATED_TOKEN_PROGRAM_ID)
-    )[0].toBase58();
-    const account = (pubkey: string, amount: string) => ({
-      pubkey,
-      account: {
-        owner: program,
-        data: { parsed: { info: { mint: MINT, tokenAmount: { amount } } } },
-      },
+      JSON.parse(String(jest.mocked(global.fetch).mock.calls[0][1]?.body))
+    ).toMatchObject({
+      method: "getMultipleAccounts",
+      params: [
+        [ata(MINT, SPL_TOKEN_PROGRAM_ID), ata(MINT, SPL_TOKEN_2022_PROGRAM_ID)],
+        { encoding: "jsonParsed" },
+      ],
     });
-    global.fetch = jest
-      .fn()
-      .mockResolvedValueOnce(Response.json({ result: { value: [] } }))
-      .mockResolvedValueOnce(
-        Response.json({
-          result: { value: [account(OWNER, "99"), account(ata, "12")] },
-        })
-      );
-    const source = solanaSource(2);
-    source.assets[0].address = OWNER;
-    const balances = await caller().getSupportedAssetsBalances({ source });
-    expect(balances.map((b) => b.amount.toCoin().amount)).toEqual(["0", "12"]);
   });
 
-  it("rejects the batch when one program read fails", async () => {
-    jest.mocked(isServerFlagEnabled).mockResolvedValue(true);
+  it("chunks distinct mints at 100 accounts and preserves input order", async () => {
+    const source = solanaSource(51);
+    for (let i = 0; i < 50; i++)
+      source.assets[i].address = new PublicKey(i + 1).toBase58();
+    const funded = ata(MINT, SPL_TOKEN_2022_PROGRAM_ID);
+    const sizes: number[] = [];
+    global.fetch = jest.fn(async (_url, init) => {
+      const [addresses] = JSON.parse(String(init?.body)).params;
+      sizes.push(addresses.length);
+      const value = addresses.map((address: string) =>
+        address === funded ? account : null
+      );
+      return Response.json({ result: { value } });
+    }) as typeof fetch;
+    const balances = await caller().getSupportedAssetsBalances({ source });
+    expect(sizes).toEqual([100, 2]);
+    expect(balances.map((b) => b.amount.toCoin().amount)).toEqual([
+      ...Array(50).fill("0"),
+      "12",
+    ]);
+  });
+
+  it("rejects invalid mints before dispatch", async () => {
+    const source = solanaSource(2);
+    source.assets[1].address = "not-a-mint";
+    global.fetch = jest.fn();
+    await expect(
+      caller().getSupportedAssetsBalances({ source })
+    ).rejects.toThrow();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  const info = account.data.parsed.info;
+  it.each([
+    ["unparsed data", { ...account, data: ["AAAA", "base64"] }],
+    ["wrong program", { ...account, owner: SPL_TOKEN_PROGRAM_ID }],
+    [
+      "wrong authority",
+      { ...account, data: { parsed: { info: { ...info, owner: MINT } } } },
+    ],
+    [
+      "wrong mint",
+      { ...account, data: { parsed: { info: { ...info, mint: OWNER } } } },
+    ],
+  ] as const)("rejects an associated account with %s", async (_, invalid) => {
     global.fetch = jest
       .fn()
-      .mockResolvedValueOnce(Response.json({ result: { value: [] } }))
-      .mockResolvedValueOnce(
-        Response.json({ error: { message: "RPC unavailable" } })
-      );
+      .mockResolvedValue(Response.json({ result: { value: [null, invalid] } }));
     await expect(
-      caller().getSupportedAssetsBalances({ source: solanaSource(2) })
-    ).rejects.toThrow("RPC unavailable");
+      caller().getSupportedAssetsBalances({ source: solanaSource(1) })
+    ).rejects.toThrow("Invalid SPL token account");
   });
+
+  it.each([
+    [
+      Response.json({ result: { value: [null] } }),
+      "Missing Solana token accounts",
+    ],
+    [
+      Response.json({ error: { message: "RPC unavailable" } }),
+      "RPC unavailable",
+    ],
+    [
+      new Response("{}", {
+        headers: { "content-length": String(4 * 1024 * 1024 + 1) },
+      }),
+      "Solana account response too large",
+    ],
+  ] as const)(
+    "rejects failed or incomplete reads (case %#)",
+    async (response, message) => {
+      global.fetch = jest.fn().mockResolvedValue(response);
+      await expect(
+        caller().getSupportedAssetsBalances({ source: solanaSource(1) })
+      ).rejects.toThrow(message);
+    }
+  );
 });
 
 it("shares Cosmos bank reads per chain only within one request", async () => {

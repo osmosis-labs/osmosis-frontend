@@ -4,6 +4,8 @@ import {
   ContractFunctionRevertedError,
   ContractFunctionZeroDataError,
   createPublicClient,
+  HttpRequestError,
+  TimeoutError,
 } from "viem";
 
 import { getEvmBalance, getEvmBalances } from "../ethereum";
@@ -244,3 +246,46 @@ it("retries only failed multicall reads and deduplicates addresses per chain", a
   }
   expect([...balances.values()]).toEqual([BigInt(12), BigInt(34)]);
 });
+
+it.each(["timeout", "http"])(
+  "skips direct retries on multicall %s failures",
+  async (kind) => {
+    const url = "https://test-rpc-1.com";
+    const first = { multicall: jest.fn(), readContract: jest.fn() };
+    const second = {
+      multicall: jest.fn(),
+      readContract: jest.fn().mockResolvedValue(BigInt(10)),
+    };
+    if (kind === "timeout") {
+      first.multicall.mockResolvedValue([
+        {
+          status: "failure",
+          error: new BaseError("call failed", {
+            cause: new TimeoutError({ url, body: {} }),
+          }),
+        },
+        { status: "success", result: BigInt(20) },
+      ]);
+    } else {
+      first.multicall.mockRejectedValue(new HttpRequestError({ url }));
+      second.multicall.mockResolvedValue([
+        { status: "success", result: BigInt(10) },
+        { status: "success", result: BigInt(20) },
+      ]);
+    }
+    (createPublicClient as jest.Mock)
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(second);
+    const balances = await getEvmBalances({
+      chainId: 1,
+      userAddress: "0x123",
+      addresses: ["0xa", "0xb"],
+    });
+    expect(first.readContract).not.toHaveBeenCalled();
+    expect(second.readContract).toHaveBeenCalledTimes(
+      kind === "timeout" ? 1 : 0
+    );
+    expect(balances.get("0xa")).toBe(BigInt(10));
+    expect(balances.get("0xb")).toBe(BigInt(20));
+  }
+);

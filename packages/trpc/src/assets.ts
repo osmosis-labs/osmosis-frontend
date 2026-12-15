@@ -314,7 +314,7 @@ export const assetsRouter = createTRPCRouter({
         const isGrouping = Boolean(
           groupVariants && !search && !excludeVariants
         );
-        const { items, alloyMembers } = await cacheMarketSnapshot({
+        const { items, alloyMembers, degraded } = await cacheMarketSnapshot({
           getFreshValue: async () => {
             // Without market data the liquidity and volume filters drop every asset, so
             // the list would come back empty; report an outage with its own code so the
@@ -404,7 +404,7 @@ export const assetsRouter = createTRPCRouter({
               : search
                 ? assets
                 : sort(assets, "volume24h");
-            return { items, alloyMembers };
+            return { items, alloyMembers, degraded: !marketDataAvailable };
           },
           cacheKey: JSON.stringify({
             procedure: "getMarketAssets",
@@ -440,7 +440,7 @@ export const assetsRouter = createTRPCRouter({
           : sorted.map((asset) => ({ ...asset, variants: [] as typeof items }));
         const page = maybeCursorPaginatedItems(grouped, cursor, limit);
 
-        if (await isMarketDataAvailable()) return page;
+        if (!degraded) return page;
         return {
           ...page,
           items: await Promise.all(

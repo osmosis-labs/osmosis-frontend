@@ -5,6 +5,7 @@ import {
   getAssets,
   isMarketDataAvailable,
   mapGetMarketAssets,
+  withSqsPriceFallback,
 } from "@osmosis-labs/server";
 import type { MinimalAsset } from "@osmosis-labs/types";
 import { Dec, PricePretty, RatePretty } from "@osmosis-labs/unit";
@@ -25,6 +26,7 @@ jest.mock("@osmosis-labs/server", () => {
     getAssetMarketActivity: jest.fn(),
     getAssets: jest.fn(),
     mapGetMarketAssets: jest.fn(),
+    withSqsPriceFallback: jest.fn(),
     isMarketDataAvailable: jest.fn(),
   };
 });
@@ -133,4 +135,27 @@ it("shares market data but promotes watched variants before pagination for each 
   expect(normal.items[0].coinDenom).toBe("coin");
   expect(normal.nextCursor).toBeUndefined();
   expect(mapGetMarketAssets).toHaveBeenCalledTimes(1);
+});
+
+it("keeps pricing cached outage search results after recovery", async () => {
+  jest.clearAllMocks();
+  const asset = makeAsset({ coinMinimalDenom: "uatom" });
+  const currentPrice = new PricePretty(DEFAULT_VS_CURRENCY, new Dec(2));
+  jest
+    .mocked(isMarketDataAvailable)
+    .mockResolvedValueOnce(false)
+    .mockResolvedValue(true);
+  (mapGetMarketAssets as jest.Mock).mockResolvedValue([asset]);
+  (withSqsPriceFallback as jest.Mock).mockImplementation(({ asset }) => ({
+    ...asset,
+    currentPrice,
+  }));
+  const caller = makeCaller().assets;
+  const input = { search: { query: "atom" }, minLiquidity: 0 };
+  for (let i = 0; i < 2; i++) {
+    const page = await caller.getMarketAssets(input);
+    expect(page.items[0].currentPrice).toEqual(currentPrice);
+  }
+  expect(mapGetMarketAssets).toHaveBeenCalledTimes(1);
+  expect(isMarketDataAvailable).toHaveBeenCalledTimes(1);
 });

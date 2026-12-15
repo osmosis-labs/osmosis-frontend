@@ -11,7 +11,19 @@ import {
   createPublicClient,
   erc20Abi,
   http,
+  HttpRequestError,
+  TimeoutError,
 } from "viem";
+
+function isTransportFailure(error: unknown) {
+  return (
+    error instanceof BaseError &&
+    error.walk(
+      (cause) =>
+        cause instanceof TimeoutError || cause instanceof HttpRequestError
+    )
+  );
+}
 
 type BalanceParams = {
   userAddress: string;
@@ -80,11 +92,20 @@ export async function getEvmBalances({
             contracts: tokens.map(contract),
             allowFailure: true,
           })
-          .catch(() => []);
+          .catch((error) => {
+            if (isTransportFailure(error)) throw error;
+            return [];
+          });
         results.forEach((result, i) => {
           if (result.status === "success" && typeof result.result === "bigint")
             balances.set(tokens[i], result.result);
         });
+        // viem reports a failed chunk as a failure for each subcall.
+        // Keep successful chunks and move pending reads to the next RPC.
+        for (const result of results) {
+          if (result.status === "failure" && isTransportFailure(result.error))
+            throw result.error;
+        }
       }
 
       const reads = await Promise.allSettled(

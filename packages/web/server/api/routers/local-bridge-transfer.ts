@@ -478,7 +478,6 @@ async function serverSolanaRpc<T>(
   if (!response.ok) {
     throw new Error(`Solana RPC responded ${response.status}`);
   }
-  // A caller can supply an owner with arbitrarily many token accounts.
   const text = await readBodyText(response, 4 * 1024 * 1024);
   if (text === undefined) throw new Error("Solana account response too large");
   const payload = JSON.parse(text) as {
@@ -491,60 +490,74 @@ async function serverSolanaRpc<T>(
   return payload.result as T;
 }
 
-/** Only the associated account is spendable by Skip. A failed program
- * read must reject the query, since a false zero can hide a funded asset. */
+type SolanaTokenAccount = {
+  owner: string;
+  data: {
+    parsed?: {
+      info?: {
+        mint: string;
+        owner: string;
+        tokenAmount: { amount: string };
+      };
+    };
+  };
+};
+
+/** Only associated accounts are spendable by Skip. Query both possible
+ * addresses per mint so unrelated wallet accounts never enter the response. */
 async function getSolanaTokenBalances(owner: string, mints: string[]) {
   const { PublicKey } = await import("@solana/web3.js");
+  // Bound base58 decoding before passing user input to PublicKey.
+  if (owner.length > 44 || mints.some((mint) => mint.length > 44))
+    throw new Error("Invalid Solana public key");
   const ownerKey = new PublicKey(owner);
   const ataProgram = new PublicKey(SOLANA_ASSOCIATED_TOKEN_PROGRAM_ID);
+  const programs = [SPL_TOKEN_PROGRAM_ID, SPL_TOKEN_2022_PROGRAM_ID].map(
+    (id) => new PublicKey(id)
+  );
+  const candidates = [...new Set(mints)].flatMap((mint) => {
+    const mintKey = new PublicKey(mint);
+    return programs.map((program) => ({
+      mint,
+      program: program.toBase58(),
+      address: PublicKey.findProgramAddressSync(
+        [ownerKey.toBuffer(), program.toBuffer(), mintKey.toBuffer()],
+        ataProgram
+      )[0].toBase58(),
+    }));
+  });
+
+  // getMultipleAccounts accepts up to 100 addresses in request order.
+  const batches = [];
+  for (let i = 0; i < candidates.length; i += 100) {
+    batches.push(candidates.slice(i, i + 100));
+  }
   const balances = new Map<string, bigint>();
-  const requested = new Set(mints);
-  const filters =
-    mints.length === 1
-      ? [{ mint: mints[0] }]
-      : [SPL_TOKEN_PROGRAM_ID, SPL_TOKEN_2022_PROGRAM_ID].map((programId) => ({
-          programId,
-        }));
   await Promise.all(
-    filters.map(async (filter) => {
+    batches.map(async (batch) => {
       const result = await serverSolanaRpc<{
-        value: {
-          pubkey: string;
-          account: {
-            owner: string;
-            data: {
-              parsed?: {
-                info?: { mint: string; tokenAmount: { amount: string } };
-              };
-            };
-          };
-        }[];
-      }>("getTokenAccountsByOwner", [
-        owner,
-        filter,
+        value: (SolanaTokenAccount | null)[];
+      }>("getMultipleAccounts", [
+        batch.map(({ address }) => address),
         { encoding: "jsonParsed" },
       ]);
-      if (!Array.isArray(result?.value))
+      if (!Array.isArray(result?.value) || result.value.length !== batch.length)
         throw new Error("Missing Solana token accounts");
-      const associated = new Map<string, string>();
-      for (const { pubkey, account } of result.value) {
-        const info = account.data.parsed?.info;
-        if (!info?.mint) throw new Error("Invalid SPL token account");
-        if (!requested.has(info.mint)) continue;
-        let address = associated.get(info.mint);
-        if (!address) {
-          address = PublicKey.findProgramAddressSync(
-            [
-              ownerKey.toBuffer(),
-              new PublicKey(account.owner).toBuffer(),
-              new PublicKey(info.mint).toBuffer(),
-            ],
-            ataProgram
-          )[0].toBase58();
-          associated.set(info.mint, address);
-        }
-        if (pubkey === address)
-          balances.set(info.mint, BigInt(info.tokenAmount.amount));
+      for (const [i, account] of result.value.entries()) {
+        if (account === null) continue;
+        const { mint, program } = batch[i];
+        const info = account.data?.parsed?.info;
+        const amount = info?.tokenAmount?.amount;
+        if (
+          account.owner !== program ||
+          info?.mint !== mint ||
+          info.owner !== owner ||
+          typeof amount !== "string" ||
+          !/^\d{1,20}$/.test(amount) ||
+          balances.has(mint)
+        )
+          throw new Error("Invalid SPL token account");
+        balances.set(mint, BigInt(amount));
       }
     })
   );
