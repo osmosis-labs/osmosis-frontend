@@ -210,6 +210,9 @@ export const Chart = memo(
       const params = { options: { ...defaults, ...options }, series };
       if (chart.current) {
         chart.current.applyOptions(params);
+        // Refit so replaced series data (e.g. a range switch) is fully in view;
+        // scrolling and scaling are disabled, so users cannot do it themselves.
+        chart.current.resize();
       } else {
         chart.current = new Controller({
           ...params,
