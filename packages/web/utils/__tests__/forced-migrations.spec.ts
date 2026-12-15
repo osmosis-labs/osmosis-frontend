@@ -374,11 +374,13 @@ describe("getActiveForcedMigrations with per-position holdings", () => {
 
     // Pool position in the same pair holding no WBTC (e.g. out of range).
     const position: ForcedMigrationHolding = {
-      kind: "share",
+      kind: "cl",
       poolId: "1435",
+      positionId: "1",
       state: "available",
-      shares: "1000",
-      locks: [],
+      liquidity: "1000",
+      lowerTick: "-100",
+      upperTick: "100",
       oldDenomAmount: "5000000",
       coins: [
         { denom: "wbtc", amount: "0" },

@@ -182,11 +182,17 @@ export function isWithdrawWithinTolerance({
   });
 }
 
-/** Denoms a holding touches, for matching it to a migration. */
-const getHoldingDenoms = (holding: ForcedMigrationHolding): string[] =>
+/** Whether a holding still holds a positive amount of `denom`, for matching
+ *  it to a migration. */
+const holdingHasDenom = (
+  holding: ForcedMigrationHolding,
+  denom: string
+): boolean =>
   holding.kind === "order"
-    ? [holding.inDenom, holding.outDenom]
-    : holding.coins.map(({ denom }) => denom);
+    ? getOrderDenomAmount(holding, denom).isPositive()
+    : holding.coins.some(
+        (coin) => coin.denom === denom && toInt(coin.amount).isPositive()
+      );
 
 const SNOOZE_MS: Record<ForcedMigrationStage, number> = {
   notice: 24 * 60 * 60 * 1000,
@@ -352,15 +358,7 @@ export function getActiveForcedMigrations({
       // filled ask on a WBTC/USDC.noble book holds no WBTC, only proceeds,
       // and an out-of-range position in that pool can hold none either.
       const migrationHoldings = (holdings ?? []).filter((holding) =>
-        holding.kind === "order"
-          ? migration.fromDenoms.some((denom) =>
-              getOrderDenomAmount(holding, denom).isPositive()
-            )
-          : holding.coins.some(
-              ({ denom, amount }) =>
-                migration.fromDenoms.includes(denom) &&
-                toInt(amount).isPositive()
-            )
+        migration.fromDenoms.some((denom) => holdingHasDenom(holding, denom))
       );
       const isUnlocking = (holding: ForcedMigrationHolding) =>
         holding.kind !== "order" && holding.state === "unlocking";
@@ -383,7 +381,7 @@ export function getActiveForcedMigrations({
         } else {
           for (const coin of holding.coins) {
             if (migration.fromDenoms.includes(coin.denom))
-              addValue(coin.denom, new Int(coin.amount));
+              addValue(coin.denom, toInt(coin.amount));
           }
         }
       }
@@ -430,9 +428,7 @@ export function getActiveForcedMigrations({
           }
         } else if (
           !bankAmount.isPositive() &&
-          !migrationHoldings.some((holding) =>
-            getHoldingDenoms(holding).includes(denom)
-          )
+          !migrationHoldings.some((holding) => holdingHasDenom(holding, denom))
         ) {
           // Held, but neither convertible from the bank (e.g. the variant is
           // missing or its alloy is unavailable) nor in any position row: name
