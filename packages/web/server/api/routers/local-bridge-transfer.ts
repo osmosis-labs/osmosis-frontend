@@ -7,13 +7,15 @@ import {
 import {
   SOLANA_ASSOCIATED_TOKEN_PROGRAM_ID,
   SOLANA_PUBLIC_RPC_URL,
+  SPL_TOKEN_2022_PROGRAM_ID,
+  SPL_TOKEN_PROGRAM_ID,
 } from "@osmosis-labs/bridge/build/utils/solana";
 import {
   calcAssetValue,
   captureErrorAndReturn,
   DEFAULT_VS_CURRENCY,
   getAsset,
-  getEvmBalance,
+  getEvmBalances,
   queryBalances,
   queryCosmWasmContractBalance,
 } from "@osmosis-labs/server";
@@ -24,11 +26,11 @@ import {
   UserEvmAddressSchema,
 } from "@osmosis-labs/trpc";
 import { CoinPretty, Dec, DecUtils, PricePretty } from "@osmosis-labs/unit";
-import { EthereumChainInfo, getServerEvmRpcUrls } from "@osmosis-labs/utils";
 import { getAddress } from "viem";
 import { z } from "zod";
 
 import { MAX_BRIDGE_BALANCE_BATCH_SIZE } from "~/components/bridge/bridge-balance-batching";
+import { readBodyText } from "~/server/api-handlers/request-body";
 import { isServerFlagEnabled } from "~/utils/server-flags";
 
 /**
@@ -146,76 +148,85 @@ export const localBridgeTransferRouter = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       if (input.source.type === "evm") {
         const evmAddress = input.source.userEvmAddress;
-        return Promise.all(
-          input.source.assets
-            .filter(
-              (asset): asset is Extract<typeof asset, { chainType: "evm" }> =>
-                asset.chainType !== "cosmos"
-            )
-            .map(async (asset) => {
-              const emptyBalance = {
-                ...asset,
-                amount: new CoinPretty(
-                  {
-                    coinDecimals: asset.decimals,
-                    coinDenom: asset.denom,
-                    coinMinimalDenom: asset.address,
-                  },
-                  0
-                ),
-                usdValue: new PricePretty(DEFAULT_VS_CURRENCY, 0),
-              };
-
-              if (!evmAddress) return emptyBalance;
-
-              const evmChain = EthereumChainInfo.find(
-                (chain) => chain.id === asset.chainId
+        const assets = input.source.assets.filter(
+          (asset): asset is Extract<typeof asset, { chainType: "evm" }> =>
+            asset.chainType === "evm"
+        );
+        const byChain = new Map<number, string[]>();
+        const balances = new Map<number, Map<string, bigint>>();
+        if (evmAddress) {
+          for (const asset of assets) {
+            const addresses = byChain.get(asset.chainId) ?? [];
+            addresses.push(getAddress(asset.address));
+            byChain.set(asset.chainId, addresses);
+          }
+          await Promise.all(
+            [...byChain].map(async ([chainId, addresses]) => {
+              balances.set(
+                chainId,
+                await getEvmBalances({
+                  chainId,
+                  addresses,
+                  userAddress: evmAddress,
+                })
               );
-              // Runs on the API Worker where keyed EVM RPC URLs (`EVM_RPC_URL_<id>`)
-              // are available directly, falling back to public endpoints.
-              // No catch: an unknown balance must fail the query, so React
-              // Query retries and the UI shows a balance error rather than a
-              // false zero that can hide a funded asset. A token with no
-              // contract on this chain already comes back as a real 0.
-              const balance = await getEvmBalance({
-                address: getAddress(asset.address),
-                userAddress: evmAddress,
-                chainId: asset.chainId,
-                rpcUrls: evmChain ? getServerEvmRpcUrls(evmChain) : undefined,
-              });
-
-              if (!balance) return emptyBalance;
-
-              const decAmount = new Dec(balance.toString());
-              /**
-               * Use the supported variant to determine the price of the ETH asset.
-               * This is because providers can return variant assets that are missing in
-               * our asset list.
-               *
-               * TODO: Weigh the pros and cons of filtering variant assets not in our asset list.
-               */
-              const usdValue = await calcAssetValue({
-                ...ctx,
-                anyDenom: Object.keys(asset.supportedVariants)[0],
-                amount: decAmount,
-              }).catch((e) => captureErrorAndReturn(e, undefined));
-
-              return {
-                ...asset,
-                amount: new CoinPretty(
-                  {
-                    coinDecimals: asset.decimals,
-                    coinDenom: asset.denom,
-                    coinMinimalDenom: asset.address,
-                  },
-                  decAmount
-                ),
-                usdValue: new PricePretty(
-                  DEFAULT_VS_CURRENCY,
-                  usdValue ?? new Dec(0)
-                ),
-              };
             })
+          );
+        }
+        return Promise.all(
+          assets.map(async (asset) => {
+            const emptyBalance = {
+              ...asset,
+              amount: new CoinPretty(
+                {
+                  coinDecimals: asset.decimals,
+                  coinDenom: asset.denom,
+                  coinMinimalDenom: asset.address,
+                },
+                0
+              ),
+              usdValue: new PricePretty(DEFAULT_VS_CURRENCY, 0),
+            };
+
+            if (!evmAddress) return emptyBalance;
+
+            const balance = balances
+              .get(asset.chainId)
+              ?.get(getAddress(asset.address));
+            if (balance === undefined) throw new Error("Missing EVM balance");
+
+            if (!balance) return emptyBalance;
+
+            const decAmount = new Dec(balance.toString());
+            /**
+             * Use the supported variant to determine the price of the ETH asset.
+             * This is because providers can return variant assets that are missing in
+             * our asset list.
+             *
+             * TODO: Weigh the pros and cons of filtering variant assets not in our asset list.
+             */
+            const usdValue = await calcAssetValue({
+              ...ctx,
+              anyDenom: Object.keys(asset.supportedVariants)[0],
+              amount: decAmount,
+            }).catch((e) => captureErrorAndReturn(e, undefined));
+
+            return {
+              ...asset,
+              amount: new CoinPretty(
+                {
+                  coinDecimals: asset.decimals,
+                  coinDenom: asset.denom,
+                  coinMinimalDenom: asset.address,
+                },
+                decAmount
+              ),
+              usdValue: new PricePretty(
+                DEFAULT_VS_CURRENCY,
+                usdValue ?? new Dec(0)
+              ),
+            };
+          })
         );
       } else if (input.source.type === "solana") {
         const solanaAddress = input.source.userSolanaAddress;
@@ -228,6 +239,13 @@ export const localBridgeTransferRouter = createTRPCRouter({
           (asset): asset is Extract<typeof asset, { chainType: "solana" }> =>
             asset.chainType === "solana"
         );
+        const tokenBalances =
+          solanaAddress && solanaRoutesEnabled && solanaAssets.length
+            ? await getSolanaTokenBalances(
+                solanaAddress,
+                solanaAssets.map((asset) => asset.address)
+              )
+            : undefined;
         return mapWithConcurrency(
           solanaAssets,
           SOLANA_BALANCE_CONCURRENCY,
@@ -245,16 +263,8 @@ export const localBridgeTransferRouter = createTRPCRouter({
               usdValue: new PricePretty(DEFAULT_VS_CURRENCY, 0),
             };
 
-            if (!solanaAddress || !solanaRoutesEnabled) return emptyBalance;
-
-            // No catch: an RPC failure must fail the query, so React Query
-            // retries and the UI shows a balance error. Swallowing it into
-            // an empty balance would be a successful false zero that hides
-            // funded USDC and is never retried.
-            const balance = await getSolanaTokenBalance({
-              owner: solanaAddress,
-              mint: asset.address,
-            });
+            if (!tokenBalances) return emptyBalance;
+            const balance = tokenBalances.get(asset.address) ?? BigInt(0);
 
             const decAmount = new Dec(balance.toString());
             // Price via the Osmosis-side variant. The SPL amount is in the
@@ -311,22 +321,17 @@ export const localBridgeTransferRouter = createTRPCRouter({
           }));
         }
 
+        const bank = new Map<string, Promise<Map<string, string>>>();
         const assetsWithBalance = await Promise.all(
           input.source.assets
             .filter(
               (
                 asset
               ): asset is Extract<typeof asset, { chainType: "cosmos" }> =>
-                asset.chainType !== "evm"
+                asset.chainType === "cosmos"
             )
             .map(async (asset) => {
-              let balance:
-                | {
-                    denom: string;
-                    amount: string;
-                  }
-                | undefined = undefined;
-
+              let balance: string | undefined;
               const isCW20Asset = asset.address.startsWith("cw20:");
 
               if (isCW20Asset) {
@@ -339,18 +344,23 @@ export const localBridgeTransferRouter = createTRPCRouter({
                   chainId: asset.chainId,
                 });
 
-                balance = {
-                  denom: asset.address,
-                  amount: balanceString,
-                };
+                balance = balanceString;
               } else {
-                const { balances } = await queryBalances({
-                  ...ctx,
-                  chainId: asset.chainId,
-                  bech32Address: cosmosAddress,
-                });
-
-                balance = balances.find((a) => a.denom === asset.address);
+                let request = bank.get(asset.chainId);
+                if (!request) {
+                  request = queryBalances({
+                    ...ctx,
+                    chainId: asset.chainId,
+                    bech32Address: cosmosAddress,
+                  }).then(
+                    ({ balances }) =>
+                      new Map(
+                        balances.map(({ denom, amount }) => [denom, amount])
+                      )
+                  );
+                  bank.set(asset.chainId, request);
+                }
+                balance = (await request).get(asset.address);
               }
 
               if (!balance) {
@@ -377,10 +387,10 @@ export const localBridgeTransferRouter = createTRPCRouter({
               });
 
               // Normalize the amount if decimals differ between asset and representative asset
-              let normalizedAmount = balance.amount;
+              let normalizedAmount = balance;
               if (asset.decimals !== representativeAsset.coinDecimals) {
                 normalizedAmount = normalizeDecimals({
-                  amount: balance.amount,
+                  amount: balance,
                   fromDecimals: asset.decimals,
                   toDecimals: representativeAsset.coinDecimals,
                 });
@@ -401,7 +411,7 @@ export const localBridgeTransferRouter = createTRPCRouter({
                     coinDenom: asset.denom,
                     coinMinimalDenom: asset.address,
                   },
-                  balance.amount
+                  balance
                 ),
                 usdValue: new PricePretty(DEFAULT_VS_CURRENCY, usdValue ?? 0),
               };
@@ -430,8 +440,7 @@ export const localBridgeTransferRouter = createTRPCRouter({
 });
 
 const SERVER_SOLANA_RPC_TIMEOUT_MS = 8_000;
-/** Upstream calls in flight per request: a source list can hold hundreds of
- *  mints, and the keyed RPC must not see them all at once. */
+/** Bound simultaneous price lookups after reading token accounts. */
 const SOLANA_BALANCE_CONCURRENCY = 6;
 
 /** `Promise.all(items.map(fn))` with at most `limit` calls in flight. A
@@ -469,7 +478,10 @@ async function serverSolanaRpc<T>(
   if (!response.ok) {
     throw new Error(`Solana RPC responded ${response.status}`);
   }
-  const payload = (await response.json()) as {
+  // A caller can supply an owner with arbitrarily many token accounts.
+  const text = await readBodyText(response, 4 * 1024 * 1024);
+  if (text === undefined) throw new Error("Solana account response too large");
+  const payload = JSON.parse(text) as {
     result?: T;
     error?: { message?: string };
   };
@@ -479,55 +491,62 @@ async function serverSolanaRpc<T>(
   return payload.result as T;
 }
 
-/**
- * SPL token balance (minimal units) of `mint` in `owner`'s associated token
- * account. Only that account counts: Skip's burn spends from it, so a Max
- * that also counted other token accounts of the same mint would fail at
- * signing. Runs on the API Worker with `SOLANA_RPC_URL` available directly,
- * and throws when the RPC fails: an unanswered read is not a zero balance.
- */
-async function getSolanaTokenBalance({
-  owner,
-  mint,
-}: {
-  owner: string;
-  mint: string;
-}): Promise<bigint> {
-  const result = await serverSolanaRpc<{
-    value?: {
-      pubkey?: string;
-      account?: {
-        // the token program that owns this token account
-        owner?: string;
-        data?: {
-          parsed?: { info?: { tokenAmount?: { amount?: string } } };
-        };
-      };
-    }[];
-  }>("getTokenAccountsByOwner", [owner, { mint }, { encoding: "jsonParsed" }]);
-
-  // Loaded on demand: this router ships to the browser.
+/** Only the associated account is spendable by Skip. A failed program
+ * read must reject the query, since a false zero can hide a funded asset. */
+async function getSolanaTokenBalances(owner: string, mints: string[]) {
   const { PublicKey } = await import("@solana/web3.js");
   const ownerKey = new PublicKey(owner);
-  const mintKey = new PublicKey(mint);
   const ataProgram = new PublicKey(SOLANA_ASSOCIATED_TOKEN_PROGRAM_ID);
-  const associatedAddress = (tokenProgram: string) =>
-    PublicKey.findProgramAddressSync(
-      [
-        ownerKey.toBuffer(),
-        new PublicKey(tokenProgram).toBuffer(),
-        mintKey.toBuffer(),
-      ],
-      ataProgram
-    )[0].toBase58();
-
-  const associated = (result?.value ?? []).find(
-    (tokenAccount) =>
-      tokenAccount?.pubkey &&
-      tokenAccount.account?.owner &&
-      tokenAccount.pubkey === associatedAddress(tokenAccount.account.owner)
+  const balances = new Map<string, bigint>();
+  const requested = new Set(mints);
+  const filters =
+    mints.length === 1
+      ? [{ mint: mints[0] }]
+      : [SPL_TOKEN_PROGRAM_ID, SPL_TOKEN_2022_PROGRAM_ID].map((programId) => ({
+          programId,
+        }));
+  await Promise.all(
+    filters.map(async (filter) => {
+      const result = await serverSolanaRpc<{
+        value: {
+          pubkey: string;
+          account: {
+            owner: string;
+            data: {
+              parsed?: {
+                info?: { mint: string; tokenAmount: { amount: string } };
+              };
+            };
+          };
+        }[];
+      }>("getTokenAccountsByOwner", [
+        owner,
+        filter,
+        { encoding: "jsonParsed" },
+      ]);
+      if (!Array.isArray(result?.value))
+        throw new Error("Missing Solana token accounts");
+      const associated = new Map<string, string>();
+      for (const { pubkey, account } of result.value) {
+        const info = account.data.parsed?.info;
+        if (!info?.mint) throw new Error("Invalid SPL token account");
+        if (!requested.has(info.mint)) continue;
+        let address = associated.get(info.mint);
+        if (!address) {
+          address = PublicKey.findProgramAddressSync(
+            [
+              ownerKey.toBuffer(),
+              new PublicKey(account.owner).toBuffer(),
+              new PublicKey(info.mint).toBuffer(),
+            ],
+            ataProgram
+          )[0].toBase58();
+          associated.set(info.mint, address);
+        }
+        if (pubkey === address)
+          balances.set(info.mint, BigInt(info.tokenAmount.amount));
+      }
+    })
   );
-  return BigInt(
-    associated?.account?.data?.parsed?.info?.tokenAmount?.amount ?? "0"
-  );
+  return balances;
 }

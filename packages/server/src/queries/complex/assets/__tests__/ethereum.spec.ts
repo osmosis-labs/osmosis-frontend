@@ -6,7 +6,7 @@ import {
   createPublicClient,
 } from "viem";
 
-import { getEvmBalance } from "../ethereum";
+import { getEvmBalance, getEvmBalances } from "../ethereum";
 
 // Mock viem
 jest.mock("viem", () => {
@@ -29,6 +29,7 @@ jest.mock("@osmosis-labs/utils", () => {
       {
         id: 1,
         name: "Ethereum",
+        contracts: { multicall3: { address: "0x123" } },
         rpcUrls: {
           default: {
             http: [
@@ -206,4 +207,40 @@ describe("getEvmBalance", () => {
     expect(createPublicClient).toHaveBeenCalledTimes(1);
     expect(mockClient.getBalance).toHaveBeenCalledTimes(1);
   });
+});
+
+it("retries only failed multicall reads and deduplicates addresses per chain", async () => {
+  jest.clearAllMocks();
+  const first = {
+    multicall: jest
+      .fn()
+      .mockResolvedValue([
+        { status: "success", result: BigInt(12) },
+        { status: "failure" },
+      ]),
+    readContract: jest.fn().mockRejectedValue(new Error("unavailable")),
+  };
+  const second = { readContract: jest.fn().mockResolvedValue(BigInt(34)) };
+  (createPublicClient as jest.Mock)
+    .mockReturnValueOnce(first)
+    .mockReturnValueOnce(second);
+  const balances = await getEvmBalances({
+    chainId: 1,
+    userAddress: "0x123",
+    addresses: ["0xa", "0xb", "0xa"],
+  });
+  expect(first.multicall).toHaveBeenCalledWith({
+    allowFailure: true,
+    contracts: [
+      expect.objectContaining({ address: "0xa" }),
+      expect.objectContaining({ address: "0xb" }),
+    ],
+  });
+  for (const client of [first, second]) {
+    expect(client.readContract).toHaveBeenCalledTimes(1);
+    expect(client.readContract).toHaveBeenCalledWith(
+      expect.objectContaining({ address: "0xb" })
+    );
+  }
+  expect([...balances.values()]).toEqual([BigInt(12), BigInt(34)]);
 });

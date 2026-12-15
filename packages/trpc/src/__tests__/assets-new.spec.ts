@@ -3,6 +3,8 @@ import {
   getAssetListingDate,
   getAssetMarketActivity,
   getAssets,
+  isMarketDataAvailable,
+  mapGetMarketAssets,
 } from "@osmosis-labs/server";
 import type { MinimalAsset } from "@osmosis-labs/types";
 import { Dec, PricePretty, RatePretty } from "@osmosis-labs/unit";
@@ -22,6 +24,8 @@ jest.mock("@osmosis-labs/server", () => {
     getAssetListingDate: jest.fn(),
     getAssetMarketActivity: jest.fn(),
     getAssets: jest.fn(),
+    mapGetMarketAssets: jest.fn(),
+    isMarketDataAvailable: jest.fn(),
   };
 });
 
@@ -106,4 +110,27 @@ describe("getTopNewAssets", () => {
       coinMinimalDenom: canonicalAsset.coinMinimalDenom,
     });
   });
+});
+
+it("shares market data but promotes watched variants before pagination for each caller", async () => {
+  const canonical = makeAsset({ coinMinimalDenom: "coin" });
+  const variant = makeAsset({
+    coinMinimalDenom: "other",
+    variantGroupKey: "coin",
+  });
+  jest.mocked(isMarketDataAvailable).mockResolvedValue(true);
+  mockedGetAssets.mockReturnValue([canonical, variant]);
+  (mapGetMarketAssets as jest.Mock).mockResolvedValue([canonical, variant]);
+  const input = { limit: 1, groupVariants: true };
+  const caller = makeCaller().assets;
+  const watched = await caller.getMarketAssets({
+    ...input,
+    watchListDenoms: ["other"],
+  });
+  expect(watched.items[0].coinDenom).toBe("other");
+  expect(watched.nextCursor).toBe(1);
+  const normal = await caller.getMarketAssets(input);
+  expect(normal.items[0].coinDenom).toBe("coin");
+  expect(normal.nextCursor).toBeUndefined();
+  expect(mapGetMarketAssets).toHaveBeenCalledTimes(1);
 });

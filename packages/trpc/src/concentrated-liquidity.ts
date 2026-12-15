@@ -1,4 +1,5 @@
 import {
+  getAssetListIndex,
   getAssets,
   getLiquidityPerTickRange,
   getPositionHistoricalPerformance,
@@ -10,7 +11,6 @@ import {
 } from "@osmosis-labs/server";
 import { AppCurrency } from "@osmosis-labs/types";
 import { PricePretty } from "@osmosis-labs/unit";
-import { getAssetFromAssetList } from "@osmosis-labs/utils";
 import { z } from "zod";
 
 import { createTRPCRouter, publicProcedure } from "./api";
@@ -164,22 +164,22 @@ export const concentratedLiquidityRouter = createTRPCRouter({
         includePreview: z.boolean().default(false),
       })
     )
-    .query(({ ctx, input }) =>
-      getAssets({
+    .query(({ ctx, input }) => {
+      const { byMinimalDenom } = getAssetListIndex(ctx.assetLists);
+      return getAssets({
         assetLists: ctx.assetLists,
         onlyVerified: input.onlyVerified,
         includePreview: input.includePreview,
       })
         .map((asset) => {
-          const assetListAsset = getAssetFromAssetList({
-            assetLists: ctx.assetLists,
-            coinMinimalDenom: asset.coinMinimalDenom,
-          });
+          const assetListAsset = byMinimalDenom.get(
+            asset.coinMinimalDenom
+          )?.asset;
 
           if (!assetListAsset) return;
 
           return {
-            chainName: assetListAsset.rawAsset.chainName,
+            chainName: assetListAsset.chainName,
             token: {
               coinDenom: asset.coinDenom,
               coinDecimals: asset.coinDecimals,
@@ -188,8 +188,8 @@ export const concentratedLiquidityRouter = createTRPCRouter({
             } satisfies AppCurrency,
           };
         })
-        .filter((asset): asset is NonNullable<typeof asset> => Boolean(asset))
-    ),
+        .filter((asset): asset is NonNullable<typeof asset> => Boolean(asset));
+    }),
   getClParams: publicProcedure.query(({ ctx }) =>
     queryClParams({ ...ctx, chainId: ctx.chainList[0].chain_id }).then(
       (clParams) => ({

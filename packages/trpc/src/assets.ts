@@ -2,6 +2,7 @@ import {
   AssetFilterSchema,
   AvailableRangeValues,
   AvailableTimeDurations,
+  cacheMarketSnapshot,
   captureError,
   captureErrorAndReturn,
   createSortSchema,
@@ -29,6 +30,7 @@ import {
   mapGetAssetsWithUserBalances,
   mapGetMarketAssets,
   maybeCachePaginatedItems,
+  maybeCursorPaginatedItems,
   sortAssetSearchResults,
   TimeDuration,
   TimeFrame,
@@ -309,8 +311,11 @@ export const assetsRouter = createTRPCRouter({
         },
         ctx,
       }) => {
-        const page = await maybeCachePaginatedItems({
-          getFreshItems: async () => {
+        const isGrouping = Boolean(
+          groupVariants && !search && !excludeVariants
+        );
+        const { items, alloyMembers } = await cacheMarketSnapshot({
+          getFreshValue: async () => {
             // Without market data the liquidity and volume filters drop every asset, so
             // the list would come back empty; report an outage with its own code so the
             // client can tell it apart from other errors. A search with no such filter
@@ -356,9 +361,6 @@ export const assetsRouter = createTRPCRouter({
             // never splits a group. Search results stay flat so a query for a
             // variant's symbol finds its row directly. Lists that exclude variants
             // (Top Gainers, New) stay flat too, or grouping would add them back.
-            const isGrouping = Boolean(
-              groupVariants && !search && !excludeVariants
-            );
             const alloyMembers = isGrouping
               ? await getAlloyMembers({ ...ctx, listedAssets: assets })
               : new Map<string, Set<string>>();
@@ -397,62 +399,18 @@ export const assetsRouter = createTRPCRouter({
                 );
               }
             }
-            const maybeGroup = (sorted: typeof assets) =>
-              isGrouping
-                ? groupVariantsUnderCanonical(
-                    sorted,
-                    alloyMembers,
-                    watchListDenoms
-                  )
-                : sorted.map((asset) => ({
-                    ...asset,
-                    variants: [] as typeof assets,
-                  }));
-
-            // sorting
-            if (sortInput) {
-              // user sorting
-
-              return maybeGroup(
-                sort(assets, sortInput.keyPath, sortInput.direction)
-              );
-            } else if (search) {
-              return sortAssetSearchResults(assets, {
-                search,
-                watchListDenoms,
-              }).then(maybeGroup);
-            } else {
-              // default sorting, maybe with watchlist
-
-              if (watchListDenoms) {
-                // default sort watchlist to top
-                return maybeGroup(
-                  assets.sort((a, b) => {
-                    // 1. watchlist denoms sorted by volume 24h desc
-                    if (
-                      watchListDenoms.includes(a.coinDenom) &&
-                      watchListDenoms.includes(b.coinDenom)
-                    )
-                      return compareCommon(a.volume24h, b.volume24h);
-                    if (watchListDenoms.includes(a.coinDenom)) return -1;
-                    if (watchListDenoms.includes(b.coinDenom)) return 1;
-
-                    // 2. rest of the assets by volume 24h desc
-                    return compareCommon(a.volume24h, b.volume24h);
-                  })
-                );
-              } else {
-                // default sort by volume24h desc
-                return maybeGroup(sort(assets, "volume24h"));
-              }
-            }
+            const items = sortInput
+              ? sort(assets, sortInput.keyPath, sortInput.direction)
+              : search
+                ? assets
+                : sort(assets, "volume24h");
+            return { items, alloyMembers };
           },
           cacheKey: JSON.stringify({
             procedure: "getMarketAssets",
             search,
             onlyVerified,
             sort: sortInput,
-            watchListDenoms,
             categories,
             includePreview,
             excludeVariants,
@@ -462,9 +420,25 @@ export const assetsRouter = createTRPCRouter({
             minVolume24h,
             maxPriceChange24h,
           }),
-          cursor,
-          limit,
         });
+        // Personalize before slicing: watched variants become standalone rows.
+        let sorted = items;
+        if (!sortInput && search)
+          sorted = await sortAssetSearchResults(items, {
+            search,
+            watchListDenoms,
+          });
+        else if (!sortInput && watchListDenoms?.length) {
+          const watched = new Set(watchListDenoms);
+          sorted = [
+            ...items.filter((a) => watched.has(a.coinDenom)),
+            ...items.filter((a) => !watched.has(a.coinDenom)),
+          ];
+        }
+        const grouped = isGrouping
+          ? groupVariantsUnderCanonical(sorted, alloyMembers, watchListDenoms)
+          : sorted.map((asset) => ({ ...asset, variants: [] as typeof items }));
+        const page = maybeCursorPaginatedItems(grouped, cursor, limit);
 
         if (await isMarketDataAvailable()) return page;
         return {
@@ -979,6 +953,7 @@ export const assetsRouter = createTRPCRouter({
             let assets = await mapGetAssetsWithUserBalances({
               ...ctx,
               search,
+              includeVolume: true,
               // Only get balances for withdraw
               userOsmoAddress:
                 type === "withdraw" ? userOsmoAddress : undefined,
@@ -1015,72 +990,38 @@ export const assetsRouter = createTRPCRouter({
                 });
             }
 
-            let marketAssets = await Promise.all(
-              assets.map((asset) =>
-                getAssetMarketActivity(asset)
-                  .catch((e) => captureErrorAndReturn(e, undefined))
-                  .then((marketAsset) => ({
-                    ...asset,
-                    volume24h: marketAsset ? marketAsset.volume24h : 0,
-                    liquidity: marketAsset?.liquidity ?? 0,
-                  }))
-              )
-            );
-
-            // rank search results the same way as other asset searches
-            if (search)
-              return sortAssetSearchResults(
-                marketAssets.filter(
-                  ({ liquidity, isVerified }) =>
-                    (liquidity instanceof PricePretty
-                      ? liquidity.toDec().isPositive()
-                      : liquidity > 0) || isVerified
-                ),
-                { search, watchListDenoms }
-              );
-
-            // Sort by volume 24h desc
-            marketAssets = sort(marketAssets, "volume24h");
-
-            // Sort by prioritized denoms
-            return marketAssets
-              .sort((a, b) => {
-                const aIndex = prioritizedDenoms.indexOf(
-                  a.coinDenom as (typeof prioritizedDenoms)[number]
-                );
-                const bIndex = prioritizedDenoms.indexOf(
-                  b.coinDenom as (typeof prioritizedDenoms)[number]
-                );
-
-                if (aIndex === -1 && bIndex === -1) return 0; // Both not prioritized
-                if (aIndex === -1) return 1; // a is not prioritized, b is
-                if (bIndex === -1) return -1; // b is not prioritized, a is
-
-                return aIndex - bIndex; // Both are prioritized, sort by their index
-              })
-              .sort((a, b) => {
-                // Both not prioritized, check for deprioritized
-                const aDeprioritizedIndex = deprioritizedDenoms.indexOf(
-                  a.coinDenom as (typeof deprioritizedDenoms)[number]
-                );
-                const bDeprioritizedIndex = deprioritizedDenoms.indexOf(
-                  b.coinDenom as (typeof deprioritizedDenoms)[number]
-                );
-
-                if (aDeprioritizedIndex === -1 && bDeprioritizedIndex === -1)
-                  return 0; // Both not deprioritized
-                if (aDeprioritizedIndex === -1) return -1; // a is not deprioritized, b is
-                if (bDeprioritizedIndex === -1) return 1; // b is not deprioritized, a is
-
-                return aDeprioritizedIndex - bDeprioritizedIndex; // Both are deprioritized, sort by their index
-              })
-              .filter(({ liquidity, isVerified }) => {
-                return (
+            const marketAssets: typeof assets = assets
+              .filter(
+                ({ liquidity, isVerified }) =>
+                  isVerified ||
                   (liquidity instanceof PricePretty
                     ? liquidity.toDec().isPositive()
-                    : liquidity > 0) || isVerified
-                );
-              }) as typeof assets;
+                    : (liquidity ?? 0) > 0)
+              )
+              .map((asset) => ({
+                ...asset,
+                volume24h: asset.volume24h ?? 0,
+                liquidity: asset.liquidity ?? 0,
+              }));
+            if (search)
+              return sortAssetSearchResults(marketAssets, {
+                search,
+                watchListDenoms,
+              });
+
+            const ranks = (denoms: readonly string[]) =>
+              new Map([...new Set(denoms)].map((denom, i) => [denom, i]));
+            const priority = ranks(prioritizedDenoms);
+            const last = ranks(deprioritizedDenoms);
+            const rank = (denom: string) =>
+              last.has(denom)
+                ? priority.size + 1 + last.get(denom)!
+                : (priority.get(denom) ?? priority.size);
+            return marketAssets.sort(
+              (a, b) =>
+                rank(a.coinDenom) - rank(b.coinDenom) ||
+                compareCommon(a.volume24h, b.volume24h)
+            );
           },
           cacheKey: JSON.stringify({
             procedure: "getImmersiveBridgeAssets",

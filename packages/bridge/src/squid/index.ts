@@ -50,6 +50,25 @@ import type {
   SquidTransactionRequest,
 } from "./types";
 
+type Tokens = SquidTokensResponse["tokens"];
+const registryIndexes = new WeakMap<Tokens, Map<string, Tokens[number]>>();
+const tokenKey = (chainId: string | number, address: string) =>
+  JSON.stringify([String(chainId), address.toLowerCase()]);
+
+// Squid registry arrays are cached for 30 minutes and shared across assets.
+function getTokensByAddress(tokens: Tokens) {
+  let index = registryIndexes.get(tokens);
+  if (!index) {
+    index = new Map();
+    for (const token of tokens) {
+      const key = tokenKey(token.chainId, token.address);
+      if (!index.has(key)) index.set(key, token);
+    }
+    registryIndexes.set(tokens, index);
+  }
+  return index;
+}
+
 const IbcTransferType = "/ibc.applications.transfer.v1.MsgTransfer";
 const WasmTransferType = "/cosmwasm.wasm.v1.MsgExecuteContract";
 export class SquidBridgeProvider implements BridgeProvider {
@@ -339,6 +358,10 @@ export class SquidBridgeProvider implements BridgeProvider {
             a.coinMinimalDenom.toLowerCase() === asset.address.toLowerCase()
         );
 
+      const byAddress = getTokensByAddress(tokens);
+      const byChain = new Map(
+        chains.map((chain) => [String(chain.chainId), chain])
+      );
       for (const counterparty of assetListAsset?.counterparty ?? []) {
         // check if supported by squid
         if (!("chainId" in counterparty)) continue;
@@ -347,10 +370,8 @@ export class SquidBridgeProvider implements BridgeProvider {
             ? counterparty.address
             : counterparty.sourceDenom;
 
-        const squidToken = tokens.find(
-          (t) =>
-            t.address.toLowerCase() === address.toLowerCase() &&
-            String(t.chainId) === String(counterparty.chainId)
+        const squidToken = byAddress.get(
+          tokenKey(counterparty.chainId, address)
         );
         if (!squidToken) continue;
 
@@ -393,9 +414,7 @@ export class SquidBridgeProvider implements BridgeProvider {
             String(t.chainId) !== String(token.chainId)
         )
         .map((t) => {
-          const chain = chains.find(
-            ({ chainId }) => String(chainId) === String(t.chainId)
-          );
+          const chain = byChain.get(String(t.chainId));
           if (!chain) return;
           return { ...t, ...chain };
         })

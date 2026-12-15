@@ -13,20 +13,32 @@ import {
   http,
 } from "viem";
 
-export async function getEvmBalance({
-  address,
-  userAddress,
-  chainId,
-  rpcUrls: rpcUrlsOverride,
-}: {
-  address: string;
+type BalanceParams = {
   userAddress: string;
   chainId: number;
   /** RPC URLs to try in order. Defaults to the server list (configured keyed
    *  providers, then public endpoints); callers running in the browser pass
    *  the client list, since keyed env vars are server-only. */
   rpcUrls?: string[];
-}) {
+};
+
+export async function getEvmBalance({
+  address,
+  ...params
+}: BalanceParams & { address: string }) {
+  const balances = await getEvmBalances({ ...params, addresses: [address] });
+  return balances.get(address)!;
+}
+
+/** Keep clients and pending results local to one Worker request. */
+export async function getEvmBalances({
+  addresses,
+  userAddress,
+  chainId,
+  rpcUrls: rpcUrlsOverride,
+}: BalanceParams & { addresses: string[] }) {
+  const balances = new Map<string, bigint>();
+  const unique = [...new Set(addresses)];
   const evmChain = EthereumChainInfo.find(
     (chain) => String(chain.id) === String(chainId)
   );
@@ -50,31 +62,59 @@ export async function getEvmBalance({
         transport: http(rpcUrl, { timeout: 3_000, retryCount: 0 }),
       });
 
-      const balance =
-        address === NativeEVMTokenConstantAddress
-          ? await publicClient.getBalance({ address: userAddress as Address })
-          : await publicClient.readContract({
-              abi: erc20Abi,
-              address: address as Address,
-              functionName: "balanceOf",
-              args: [userAddress as Address],
-            });
-
-      return balance;
-    } catch (error) {
-      // The chain itself answered that the token address has no contract
-      // code. Another RPC would answer the same, and the account holds none
-      // of that token, so this is a real zero rather than an unknown
-      // balance. A revert is not treated as zero: viem also builds
-      // ContractFunctionRevertedError for -32603 internal errors, which
-      // providers send for passing failures such as "header not found".
-      if (
-        error instanceof BaseError &&
-        error.walk((e) => e instanceof ContractFunctionZeroDataError)
-      ) {
-        return BigInt(0);
+      const pending = unique.filter((address) => !balances.has(address));
+      const contract = (address: string) => ({
+        abi: erc20Abi,
+        address: address as Address,
+        functionName: "balanceOf" as const,
+        args: [userAddress as Address] as const,
+      });
+      const tokens = pending.filter(
+        (address) => address !== NativeEVMTokenConstantAddress
+      );
+      if (tokens.length > 1 && evmChain.contracts?.multicall3) {
+        // A failed subcall (including empty data) needs a direct read to
+        // distinguish a missing token from an unavailable Multicall3.
+        const results = await publicClient
+          .multicall({
+            contracts: tokens.map(contract),
+            allowFailure: true,
+          })
+          .catch(() => []);
+        results.forEach((result, i) => {
+          if (result.status === "success" && typeof result.result === "bigint")
+            balances.set(tokens[i], result.result);
+        });
       }
 
+      const reads = await Promise.allSettled(
+        pending
+          .filter((address) => !balances.has(address))
+          .map(async (address) => {
+            try {
+              const amount =
+                address === NativeEVMTokenConstantAddress
+                  ? await publicClient.getBalance({
+                      address: userAddress as Address,
+                    })
+                  : await publicClient.readContract(contract(address));
+              balances.set(address, amount);
+            } catch (error) {
+              // Only a direct zero-data response is a real zero. Providers can
+              // report transient internal errors as contract reverts.
+              if (
+                error instanceof BaseError &&
+                error.walk((e) => e instanceof ContractFunctionZeroDataError)
+              ) {
+                balances.set(address, BigInt(0));
+              } else throw error;
+            }
+          })
+      );
+      const failed = reads.find((read) => read.status === "rejected");
+      if (failed) throw failed.reason;
+      return balances;
+    } catch (error) {
       // Store the error and try the next RPC URL. viem error messages
       // include the request URL, which for a keyed provider carries the key.
       errors.push(error as Error);
