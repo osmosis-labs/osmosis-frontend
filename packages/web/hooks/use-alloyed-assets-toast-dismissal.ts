@@ -4,7 +4,7 @@ import { create } from "zustand";
 /** Variant groups (the canonical asset's own coinMinimalDenom) the user has
  *  dismissed the toast for. Per-group so a newly listed alloy always gets one
  *  chance to be seen, regardless of earlier dismissals. */
-export const AlloyedAssetsToastDismissedGroupsKey =
+const AlloyedAssetsToastDismissedGroupsKey =
   "dismissed-alloyed-assets-toast-groups";
 
 const readDismissedGroups = (): string[] => {
