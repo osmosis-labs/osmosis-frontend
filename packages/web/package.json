@@ -131,12 +131,10 @@
   },
   "devDependencies": {
     "@chain-registry/types": "^0.46.0",
-    "@keplr-wallet/provider-mock": "0.12.12",
     "@opennextjs/cloudflare": "1.20.17",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.1.4",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.7",
     "@types/debounce": "^1.2.1",
     "@types/jest-in-case": "^1.0.6",
     "@types/jsdom": "^21.1.7",
