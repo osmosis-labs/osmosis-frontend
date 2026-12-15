@@ -11,7 +11,9 @@ export async function readBodyText(
 ): Promise<string | undefined> {
   const declaredLength = Number(req.headers.get("content-length"));
   if (declaredLength > maxBytes) {
-    await req.body?.cancel().catch(() => undefined);
+    // Release upstream connections while leaving rejected uploads untouched.
+    if (req instanceof Response)
+      await req.body?.cancel().catch(() => undefined);
     return undefined;
   }
   if (!req.body) return "";
