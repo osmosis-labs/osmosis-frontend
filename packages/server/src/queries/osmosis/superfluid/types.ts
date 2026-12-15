@@ -1,3 +1,5 @@
+import { ApiClientError } from "@osmosis-labs/utils";
+
 export interface ConcentratedPoolAccountPositionRecord {
   validator_address: string;
   position_id: string;
@@ -25,3 +27,9 @@ export type SuperfluidDelegationRecord = {
     denom: string;
   };
 };
+
+/** Once the chain drops the superfluid module its REST routes return 404 or
+ *  501 from every node, so there is no point trying the other endpoints. */
+export const isSuperfluidRouteGone = (error: unknown) =>
+  error instanceof ApiClientError &&
+  (error.status === 404 || error.status === 501);

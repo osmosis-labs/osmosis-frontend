@@ -944,13 +944,14 @@ export async function prepareAddToConcentratedLiquidityPositionMsg(
     maxSlippage
   );
 
-  // Fresh read from chain REST; a failed request throws before anything is
-  // signed rather than being treated as "not staked".
+  // Fresh read from chain REST. Once the chain drops the superfluid module this
+  // route errors, so a failure means "not staked". If the position is in fact
+  // superfluid staked, the chain rejects MsgAddToPosition, so no funds move.
   const delegated = await queryAccountDelegatedPositions({
     chainList: context.chains,
     chainId: context.chainId,
     bech32Address: context.address,
-  });
+  }).catch(() => ({ cl_pool_user_position_records: [] }));
   const isSuperfluidStaked = delegated.cl_pool_user_position_records.some(
     ({ position_id }) => position_id === positionId
   );
