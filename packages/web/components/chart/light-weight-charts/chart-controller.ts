@@ -75,7 +75,6 @@ export abstract class ChartController<
 
   resize() {
     this.api.applyOptions({
-      ...this.params.options,
       width: this.params.container.clientWidth,
     });
 

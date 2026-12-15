@@ -3,9 +3,13 @@ import { defaultShouldDehydrateQuery, Query } from "@tanstack/react-query";
 /**
  * tRPC procedures whose results must never be persisted across sessions.
  */
-const PERSIST_EXCLUDED_KEYS = [
+const PERSIST_EXCLUDED_KEYS = new Set([
   "local.bridgeTransfer.getSupportedAssetsBalances",
-];
+  "edge.assets.getAssetHistoricalPrice",
+  "edge.pools.getPairDepth",
+  "edge.orderbooks.getAllOrders",
+  "edge.orderbooks.getClaimableOrders",
+]);
 
 /**
  * Version of the persisted cache. Bump it whenever the shape of persisted data
@@ -38,8 +42,14 @@ export function shouldPersistQuery(query: Query): boolean {
   const [key] = query.queryKey as [string[] | string];
   // `useFeatureFlags` keeps its own validated cache and must refetch on load.
   if (key === "feature-flags") return false;
-  if (Array.isArray(key) && PERSIST_EXCLUDED_KEYS.includes(key.join("."))) {
-    return false;
+  if (Array.isArray(key)) {
+    const [scope, router] = key;
+    if (
+      scope === "local" &&
+      (router === "quoteRouter" || router === "orderbooks")
+    )
+      return false;
+    return !PERSIST_EXCLUDED_KEYS.has(key.join("."));
   }
   return true;
 }

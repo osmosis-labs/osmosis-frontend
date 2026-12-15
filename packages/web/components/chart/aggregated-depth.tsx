@@ -9,6 +9,7 @@ import { FunctionComponent, useState } from "react";
 
 import { t } from "~/hooks/language";
 import { theme } from "~/tailwind.config";
+import { numberFormatter } from "~/utils/intl";
 
 export type DepthDataSource = "cl" | "gamm" | "orderbook";
 
@@ -100,7 +101,7 @@ function cumulativeQuoteValue(levels: DisplayLevel[]): number[] {
 }
 
 function formatQuantity(qty: number): string {
-  return new Intl.NumberFormat("en-US", {
+  return numberFormatter("en-US", {
     maximumSignificantDigits: 4,
     notation: qty >= 10_000 ? "compact" : "standard",
     compactDisplay: "short",

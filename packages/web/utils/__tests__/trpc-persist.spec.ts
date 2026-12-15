@@ -18,7 +18,7 @@ function makePersister(name: string) {
       getItem: async (key) =>
         ((await storage.get(key)) as string | undefined) ?? null,
       setItem: (key, value) => storage.set(key, value),
-      removeItem: (key) => storage.set(key, undefined),
+      removeItem: (key) => storage.set(key, null),
     },
     serialize: (client) => superjson.stringify(client),
     deserialize: (cachedString) => superjson.parse(cachedString),
@@ -71,23 +71,28 @@ describe("persisted query cache", () => {
     expect(await persister.restoreClient()).toBeDefined();
   });
 
-  it("does not persist excluded procedures", async () => {
+  it("keeps metadata but skips live quotes, history and order data", async () => {
     const persister = makePersister("persist-spec-excluded");
     const source = new QueryClient();
-    source.setQueryData(
-      [["local", "bridgeTransfer", "getSupportedAssetsBalances"]],
-      {
-        balances: [],
-      }
-    );
+    const excluded = [
+      "local.bridgeTransfer.getSupportedAssetsBalances",
+      "local.quoteRouter.routeTokenInGivenOut",
+      "local.quoteRouter.routeTokenOutGivenIn",
+      "local.orderbooks.getAllOrdersSQS",
+      "edge.assets.getAssetHistoricalPrice",
+      "edge.pools.getPairDepth",
+      "edge.orderbooks.getAllOrders",
+      "edge.orderbooks.getClaimableOrders",
+    ].map((path) => [path.split("."), { input: { id: 1 }, type: "query" }]);
+    const metadata = [["edge", "orderbooks", "getPools"]];
+    source.setQueryData(metadata, [1]);
+    for (const key of excluded) source.setQueryData(key, [1]);
     await save(source, persister);
 
     const target = await restore(persister);
-    expect(
-      target.getQueryData([
-        ["local", "bridgeTransfer", "getSupportedAssetsBalances"],
-      ])
-    ).toBeUndefined();
+    expect(target.getQueryData(metadata)).toEqual([1]);
+    for (const key of excluded)
+      expect(target.getQueryState(key)).toBeUndefined();
   });
 
   it("does not persist errored queries", async () => {
