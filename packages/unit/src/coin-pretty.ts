@@ -3,7 +3,7 @@ import { DeepReadonly } from "utility-types";
 import { AppCurrency } from "./currency-types";
 import { DecUtils } from "./dec-utils";
 import { Dec } from "./decimal";
-import { IntPretty, IntPrettyOptions } from "./int-pretty";
+import { IntPretty, IntPrettyOptions, makeIntPretty } from "./int-pretty";
 
 export type CoinPrettyOptions = {
   separator: string;
@@ -32,11 +32,12 @@ export class CoinPretty {
       this.amount = new Dec(this.amount);
     }
 
-    this.intPretty = new IntPretty(
+    this.intPretty = makeIntPretty(
       this.amount.quoTruncate(
         DecUtils.getTenExponentNInPrecisionRange(_currency.coinDecimals)
-      )
-    ).maxDecimals(_currency.coinDecimals);
+      ),
+      { maxDecimals: _currency.coinDecimals }
+    );
   }
 
   get options(): DeepReadonly<IntPrettyOptions & CoinPrettyOptions> {
@@ -278,7 +279,9 @@ export class CoinPretty {
   }
 
   clone(): CoinPretty {
-    const pretty = new CoinPretty(this._currency, this.amount);
+    const pretty: CoinPretty = Object.create(CoinPretty.prototype);
+    pretty.amount = this.amount;
+    pretty._currency = this._currency;
     pretty._options = {
       ...this._options,
     };

@@ -3,7 +3,7 @@ import { DeepReadonly } from "utility-types";
 import { FiatCurrency } from "./currency-types";
 import { DecUtils } from "./dec-utils";
 import { Dec } from "./decimal";
-import { IntPretty, IntPrettyOptions } from "./int-pretty";
+import { IntPretty, IntPrettyOptions, makeIntPretty } from "./int-pretty";
 
 export type PricePrettyOptions = {
   separator: string;
@@ -11,6 +11,23 @@ export type PricePrettyOptions = {
   lowerCase: boolean;
   locale: string;
 };
+
+// Bound the cache even when locales come from user preferences.
+const formatters = new Map<string, Intl.NumberFormat>();
+
+function priceFormatter(locale: string, maxDecimals: number) {
+  const key = `${locale}:${maxDecimals}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: maxDecimals,
+    });
+    if (formatters.size >= 64)
+      formatters.delete(formatters.keys().next().value!);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
 
 export class PricePretty {
   protected intPretty: IntPretty;
@@ -26,13 +43,13 @@ export class PricePretty {
     protected _fiatCurrency: FiatCurrency,
     protected amount: Dec | { toDec(): Dec } | number | string | bigint
   ) {
-    this.intPretty = new IntPretty(amount)
-      .maxDecimals(_fiatCurrency.maxDecimals)
-      .shrink(true)
-      .trim(true)
-      .locale(false)
-      .inequalitySymbol(true);
-
+    this.intPretty = makeIntPretty(amount, {
+      maxDecimals: _fiatCurrency.maxDecimals,
+      shrink: true,
+      trim: true,
+      locale: false,
+      inequalitySymbol: true,
+    });
     this._options.locale = _fiatCurrency.locale;
   }
 
@@ -203,12 +220,10 @@ export class PricePretty {
       );
     }
 
-    let localeString = parseFloat(this.intPretty.toString()).toLocaleString(
+    let localeString = priceFormatter(
       options.locale,
-      {
-        maximumFractionDigits: options.maxDecimals,
-      }
-    );
+      options.maxDecimals
+    ).format(parseFloat(this.intPretty.toString()));
 
     const isNeg = localeString.charAt(0) === "-";
     if (isNeg) {
@@ -221,7 +236,9 @@ export class PricePretty {
   }
 
   clone(): PricePretty {
-    const pretty = new PricePretty(this._fiatCurrency, this.amount);
+    const pretty: PricePretty = Object.create(PricePretty.prototype);
+    pretty.amount = this.amount;
+    pretty._fiatCurrency = this._fiatCurrency;
     pretty._options = {
       ...this._options,
     };
