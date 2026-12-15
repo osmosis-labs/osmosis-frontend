@@ -110,7 +110,12 @@ export const LimitPriceSelector: FC<LimitPriceSelectorProps> = ({
      */
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inputMode, priceState.priceLocked, priceState.spotPrice]);
+  }, [
+    inputMode,
+    priceState.priceLocked,
+    priceState.spotPrice,
+    priceState.isMarketPriceUnknown,
+  ]);
 
   const priceLabel = useMemo(() => {
     if (inputMode === InputMode.Percentage) {
