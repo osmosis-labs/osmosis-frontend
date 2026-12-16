@@ -1,5 +1,6 @@
 import type { Range } from "@osmosis-labs/server";
 import { AreaData, Time } from "lightweight-charts";
+import { useCallback } from "react";
 
 import { Icon } from "~/components/assets";
 import {
@@ -33,6 +34,13 @@ export const PortfolioHistoricalChart = ({
   setShowDate,
   setIsChartMinimized,
 }: PortfolioHistoricalChartProps) => {
+  const onPointerHover = useCallback(
+    (value: number, time: Time) => {
+      setShowDate(true);
+      setDataPoint({ value, time });
+    },
+    [setShowDate, setDataPoint]
+  );
   const hideBalances = useUserSettingsStore((state) => state.hideBalances);
 
   return (
@@ -44,10 +52,7 @@ export const PortfolioHistoricalChart = ({
           <HistoricalChart
             data={data as AreaData<Time>[]}
             maskPrices={hideBalances}
-            onPointerHover={(value, time) => {
-              setShowDate(true);
-              setDataPoint({ value, time });
-            }}
+            onPointerHover={onPointerHover}
             onPointerOut={resetDataPoint}
           />
           <div className="my-3 flex h-8 justify-between">
