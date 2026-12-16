@@ -1,4 +1,4 @@
-import { Dec, DecUtils, Int } from "@osmosis-labs/unit";
+import { bigIntPow, Dec, Int } from "@osmosis-labs/unit";
 
 import { BigDec } from "../../big-dec";
 import { approxSqrt } from "../../utils";
@@ -10,7 +10,20 @@ import {
   minTick,
 } from "./const";
 import { convertTokenInGivenOutToTokenOutGivenIn } from "./math";
-const nine = new Dec(9);
+
+const geometricExponentIncrementDistanceInTicks = new Int(9_000_000);
+// Store 10^exponent in BigDec units, including negative exponents.
+const powersOfTen: readonly bigint[] = Array.from(
+  {
+    length:
+      BigDec.precision +
+      Number(
+        maxTick.div(geometricExponentIncrementDistanceInTicks).toBigNumber()
+      ) +
+      1,
+  },
+  (_, i) => bigIntPow(BigInt(10), BigInt(i))
+);
 
 // Ref: https://github.com/osmosis-labs/osmosis/blob/main/x/concentrated-liquidity/README.md#tick-spacing-example-tick-to-price
 // chain: https://github.com/osmosis-labs/osmosis/blob/0f9eb3c1259078035445b3e3269659469b95fd9f/x/concentrated-liquidity/math/tick.go#L35
@@ -30,38 +43,21 @@ export function tickToPrice(tickIndex: Int): Dec {
     return new Dec(1);
   }
 
-  const geometricExponentIncrementDistanceInTicks = nine.mul(
-    powTenBigDec(new Int(exponentAtPriceOne).neg()).toDec()
-  );
-
   if (tickIndex.lt(minTick) || tickIndex.gt(maxTick)) {
     throw new Error(
       `tickIndex is out of range: ${tickIndex.toString()}, min: ${minTick.toString()}, max: ${maxTick.toString()}`
     );
   }
 
-  const geometricExponentDelta = new Dec(tickIndex)
-    .quoTruncate(new Dec(geometricExponentIncrementDistanceInTicks.truncate()))
-    .truncate();
-
-  let exponentAtCurTick = new Int(exponentAtPriceOne).add(
-    geometricExponentDelta
-  );
-  if (tickIndex.lt(new Int(0))) {
-    exponentAtCurTick = exponentAtCurTick.sub(new Int(1));
-  }
-
-  const currentAdditiveIncrementInTicks = powTenBigDec(exponentAtCurTick);
-
-  const numAdditiveTicks = tickIndex.sub(
-    geometricExponentDelta.mul(
-      geometricExponentIncrementDistanceInTicks.truncate()
-    )
-  );
-
-  const price = powTenBigDec(geometricExponentDelta)
-    .add(new BigDec(numAdditiveTicks).mul(currentAdditiveIncrementInTicks))
-    .toDec();
+  const tick = tickIndex.toBigNumber();
+  const distance = geometricExponentIncrementDistanceInTicks.toBigNumber();
+  const exponent = Number(tick / distance);
+  const increment =
+    exponent + exponentAtPriceOne - (tickIndex.isNegative() ? 1 : 0);
+  const scaledPrice =
+    powersOfTen[BigDec.precision + exponent] +
+    (tick % distance) * powersOfTen[BigDec.precision + increment];
+  const price = new BigDec(scaledPrice, BigDec.precision).toDec();
 
   if (price.gt(maxSpotPrice) || price.lt(minSpotPrice)) {
     throw new Error(
@@ -84,16 +80,8 @@ export function priceToTick(price: Dec): Int {
   if (price.gt(maxSpotPrice) || price.lt(minSpotPrice))
     throw new Error("Price not within bounds: " + price.toString());
 
-  const geometricExponentIncrementDistanceInTicks = nine.mul(
-    DecUtils.getTenExponentN(-exponentAtPriceOne)
-  );
-
   let currentPrice = new Dec(1);
   let ticksPassed = new Int(0);
-
-  let currentAdditiveIncrementInTicks = powTenBigDec(
-    new Int(exponentAtPriceOne)
-  );
 
   let exponent;
 
@@ -109,7 +97,7 @@ export function priceToTick(price: Dec): Int {
     // We divide by 10 because we use max price in tick increment which is from the next exponent.
     currentPrice = maxPriceInTickIncrement.quoTruncate(new Dec(10));
     ticksPassed = ticksPassed.add(
-      geometricExponentIncrementDistanceInTicks.truncate().mul(exponent)
+      geometricExponentIncrementDistanceInTicks.mul(exponent)
     );
   } else {
     let minPriceInTheExponent = new Dec(0.1);
@@ -123,12 +111,15 @@ export function priceToTick(price: Dec): Int {
     // We do not divide by 10 because we use min price in the tick increment which is from the current exponent.
     currentPrice = minPriceInTheExponent;
     ticksPassed = ticksPassed.sub(
-      geometricExponentIncrementDistanceInTicks.truncate().mul(exponent.neg())
+      geometricExponentIncrementDistanceInTicks.mul(exponent.neg())
     );
   }
 
-  currentAdditiveIncrementInTicks = powTenBigDec(
-    new Int(exponentAtPriceOne).add(exponent)
+  const currentAdditiveIncrementInTicks = new BigDec(
+    powersOfTen[
+      BigDec.precision + exponentAtPriceOne + Number(exponent.toBigNumber())
+    ],
+    BigDec.precision
   );
 
   const ticksToBeFilledByCurrentExponent = new BigDec(
@@ -326,14 +317,6 @@ export function roundPriceToNearestTick(
 
   const sqrtPrice = tickToSqrtPrice(tick);
   return sqrtPrice.mul(sqrtPrice);
-}
-
-// TODO: consider moving
-function powTenBigDec(exponent: Int): BigDec {
-  if (exponent.gte(new Int(0))) {
-    return new BigDec(10).pow(exponent);
-  }
-  return new BigDec(1).quo(new BigDec(10).pow(exponent.abs()));
 }
 
 export function roundToNearestDivisible(int: Int, divisor: Int): Int {

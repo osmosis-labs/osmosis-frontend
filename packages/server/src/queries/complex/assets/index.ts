@@ -136,41 +136,34 @@ function filterAssetList(
       ? matches
       : matches.filter((asset) => !asset.preview);
   } else {
-    // Ensure denoms are unique on Osmosis chain
-    // In the case the asset list has the same asset twice
-    const coinMinimalDenomSet = new Set<string>();
-    assetListAssets = assetLists
-      .flatMap(({ assets }) => assets)
-      .filter((asset) => {
-        if (!params.includePreview && asset.preview) return false;
-        if (coinMinimalDenomSet.has(asset.coinMinimalDenom)) return false;
-        coinMinimalDenomSet.add(asset.coinMinimalDenom);
-        return true;
-      });
-  }
-
-  // Search raw asset list before reducing type to minimal Asset type
-  if (params.search && !params.findMinDenomOrSymbol) {
-    // search for exact match for coinMinimalDenom first
-    const coinMinimalDemonMatches = search(
-      assetListAssets,
-      ["coinMinimalDenom"] as (keyof AssetListAsset)[],
-      params.search,
-      0.0 // Exact match
-    );
-
-    // if not exact match for coinMinimalDenom, search by symbol or name
-    if (coinMinimalDemonMatches.length > 0) {
-      assetListAssets = coinMinimalDemonMatches;
-    } else {
-      const symbolOrNameMatches = search(
-        assetListAssets,
-        /** Search is performed on the raw asset list data, instead of `Asset` type. */
-        ["symbol", "name"] as (keyof AssetListAsset)[],
-        params.search,
-        0.2
-      );
-      assetListAssets = symbolOrNameMatches;
+    const index = getAssetListIndex(assetLists);
+    assetListAssets = params.includePreview
+      ? index.uniqueAssets
+      : index.listedAssets;
+    if (params.search) {
+      const query = params.search.query.trim().toUpperCase();
+      const exact = new Map<string, AssetListAsset>();
+      for (const asset of index.byUpperDenomOrSymbol.get(query) ?? []) {
+        if (
+          asset.coinMinimalDenom.toUpperCase() === query &&
+          (params.includePreview || !asset.preview) &&
+          !exact.has(asset.coinMinimalDenom)
+        )
+          exact.set(asset.coinMinimalDenom, asset);
+      }
+      // A partial denom (e.g. "ibc/498A" or "factory/osmo1...") still finds
+      // the assets it prefixes, as the previous exact Fuse pass did.
+      const prefixed =
+        exact.size || !query
+          ? []
+          : assetListAssets.filter((asset) =>
+              asset.coinMinimalDenom.toUpperCase().startsWith(query)
+            );
+      assetListAssets = exact.size
+        ? [...exact.values()].slice(0, params.search.limit)
+        : prefixed.length
+          ? prefixed.slice(0, params.search.limit)
+          : search(assetListAssets, ["symbol", "name"], params.search, 0.2);
     }
   }
 
@@ -191,6 +184,7 @@ function filterAssetList(
   return assetListAssets.map(makeMinimalAsset);
 }
 
+export * from "./asset-list-index";
 export * from "./bridge";
 export * from "./categories";
 export * from "./config";

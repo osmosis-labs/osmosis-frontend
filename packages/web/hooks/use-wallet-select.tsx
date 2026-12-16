@@ -31,7 +31,7 @@ interface InstallPrevSessionWalletDeps {
  * If the persisted wallet name is no longer in the registry (e.g. after a wallet
  * provider is sunset), the stale session is cleared so the user starts fresh.
  */
-export async function installPrevSessionWallet({
+async function installPrevSessionWallet({
   walletRegistry,
   mainWallets,
   addWallet,

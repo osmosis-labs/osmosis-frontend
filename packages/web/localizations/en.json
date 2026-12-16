@@ -1460,7 +1460,11 @@
     "invalidPrice": "Invalid price",
     "priceTooLow": "Price too low",
     "priceTooHigh": "Price too high",
-    "marketPriceUnavailable": "Market price unavailable",
+    "marketPriceUnknownEnterPrice": "No market price. Enter a limit price.",
+    "unknownMarketPrice": {
+      "title": "No market price for {denom}",
+      "description": "There isn't enough liquidity to price {denom}, so we can't warn you if your limit price is far from the market. Check the price before placing the order."
+    },
     "quoteOffPeg": "Quote asset is too far from $1",
     "quoteOffPegWarning": "{denom} is trading at {price}. Limit prices assume 1 {denom} = $1.",
     "quotePegUnverified": "Couldn't check {denom} against $1. Limit prices assume 1 {denom} = $1.",

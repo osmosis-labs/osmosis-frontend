@@ -1,3 +1,5 @@
+import { Dec, Int } from "@osmosis-labs/unit";
+
 import { getValueAtPath, sort } from "../sort";
 
 describe("sort function", () => {
@@ -182,4 +184,31 @@ describe("getValueAtPath", () => {
     const value = getValueAtPath(record, "users.1.name");
     expect(value).toBe("Grace");
   });
+});
+
+it("reads nested keys and converts pretty values once per row", () => {
+  const toDec = jest.fn(() => new Dec("2.5"));
+  const rows = [
+    1,
+    { toDec },
+    new Int(3),
+    null,
+    2.5,
+    undefined,
+    new Dec(-1),
+  ].map((value) => {
+    const read = jest.fn(() => value);
+    return {
+      read,
+      nested: {
+        get key() {
+          return read();
+        },
+      },
+    };
+  });
+  const sorted = sort(rows, "nested.key");
+  for (const row of rows) expect(row.read).toHaveBeenCalledTimes(1);
+  expect(toDec).toHaveBeenCalledTimes(1);
+  expect(sorted.map((row) => rows.indexOf(row))).toEqual([2, 1, 4, 0, 6, 3, 5]);
 });

@@ -7,7 +7,7 @@ export interface KVStore {
 }
 
 interface KVStoreProvider {
-  get(): Promise<Record<string, unknown>>;
+  get(key: string): Promise<unknown>;
   set(items: Record<string, unknown>): Promise<void>;
 }
 
@@ -20,8 +20,9 @@ class BaseKVStore implements KVStore {
   ) {}
 
   async get<T = unknown>(key: string): Promise<T | undefined> {
-    const data = await this.provider.get();
-    return data[this.prefix() + "/" + key] as T | undefined;
+    return (await this.provider.get(this.prefix() + "/" + key)) as
+      | T
+      | undefined;
   }
 
   set<T = unknown>(key: string, data: T | null): Promise<void> {
@@ -34,14 +35,15 @@ class BaseKVStore implements KVStore {
 }
 
 class MemoryKVStoreProvider implements KVStoreProvider {
-  protected store: Record<string, unknown> = {};
+  protected readonly store: Record<string, unknown> = {};
 
-  get(): Promise<Record<string, unknown>> {
-    return Promise.resolve(this.store);
+  get(key: string): Promise<unknown> {
+    // Snapshot the value before a concurrent set can mutate the store.
+    return Promise.resolve(this.store[key]);
   }
 
   set(items: Record<string, unknown>): Promise<void> {
-    this.store = { ...this.store, ...items };
+    Object.assign(this.store, items);
     return Promise.resolve();
   }
 }

@@ -1460,7 +1460,11 @@
     "invalidPrice": "Ungültiger Preis",
     "priceTooLow": "Preis zu niedrig",
     "priceTooHigh": "Preis zu hoch",
-    "marketPriceUnavailable": "Marktpreis nicht verfügbar",
+    "marketPriceUnknownEnterPrice": "Kein Marktpreis. Gib einen Limitpreis ein.",
+    "unknownMarketPrice": {
+      "title": "Kein Marktpreis für {denom}",
+      "description": "Für {denom} gibt es nicht genug Liquidität für einen Preis, daher können wir dich nicht warnen, wenn dein Limitpreis weit vom Markt entfernt ist. Prüfe den Preis, bevor du die Order platzierst."
+    },
     "quoteOffPeg": "Quote-Asset weicht zu stark von $1 ab",
     "quoteOffPegWarning": "{denom} wird zu {price} gehandelt. Limitpreise setzen 1 {denom} = $1 voraus.",
     "quotePegUnverified": "{denom} konnte nicht mit $1 abgeglichen werden. Limitpreise setzen 1 {denom} = $1 voraus.",

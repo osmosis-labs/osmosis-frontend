@@ -38,6 +38,7 @@ import {
 } from "../../../queries/osmosis/superfluid";
 import { DEFAULT_LRU_OPTIONS } from "../../../utils/cache";
 import { cached, type CacheEntry } from "../../../utils/cached";
+import { captureErrorAndReturn } from "../../../utils/error";
 import { queryPositionPerformance } from "../../data-services";
 import { DEFAULT_VS_CURRENCY } from "../assets/config";
 import { getSuperfluidPoolIds } from "../pools/superfluid";
@@ -217,8 +218,11 @@ function getUserDelegatedPositions({
     cache: concentratedLiquidityCache,
     key: `delegated-cl-positions-${bech32Address}`,
     ttl: 1000 * 5, // 5 seconds
+    // Once the chain drops the superfluid module this route errors: no positions.
     getFreshValue: () =>
-      queryAccountDelegatedPositions({ chainList, bech32Address }),
+      queryAccountDelegatedPositions({ chainList, bech32Address }).catch((e) =>
+        captureErrorAndReturn(e, { cl_pool_user_position_records: [] })
+      ),
   });
 }
 
@@ -233,8 +237,11 @@ function getUserUndelegatingPositions({
     cache: concentratedLiquidityCache,
     key: `undelegating-cl-positions-${bech32Address}`,
     ttl: 1000 * 5, // 5 seconds
+    // Once the chain drops the superfluid module this route errors: no positions.
     getFreshValue: () =>
-      queryAccountUndelegatingPositions({ chainList, bech32Address }),
+      queryAccountUndelegatingPositions({ chainList, bech32Address }).catch(
+        (e) => captureErrorAndReturn(e, { cl_pool_user_position_records: [] })
+      ),
   });
 }
 

@@ -31,7 +31,6 @@ import { getKeplrPopupPage, waitForKeplrApproval } from "./keplr-helper";
 export class TradePage extends BasePage {
   readonly page: Page;
   readonly swapBtn: Locator;
-  readonly swapMaxBtn: Locator;
   readonly flipAssetsBtn: Locator;
   readonly exchangeRate: Locator;
   readonly trxSuccessful: Locator;
@@ -110,7 +109,6 @@ export class TradePage extends BasePage {
     this.confirmSwapBtn = page.locator('//div[@class]/button[.="Confirm"]');
     // The Max preset pill renders its label as direct button text (it moved
     // into the 25/50/75/Max preset row), so locate by role rather than span.
-    this.swapMaxBtn = page.getByRole("button", { name: "Max", exact: true });
     this.flipAssetsBtn = page.locator(
       '//div/button[contains(@class, "ease-bounce")]'
     );
@@ -227,12 +225,6 @@ export class TradePage extends BasePage {
     await this.flipAssetsBtn.click();
     await expect(this.exchangeRate).not.toHaveText(before);
     console.log("Fliped token pair.");
-  }
-
-  async clickMaxAmountButton() {
-    await this.swapMaxBtn.click({ timeout: 2000 });
-    await expect(this.inputAmount).not.toHaveValue("");
-    console.log("Clicked Max token amount button.");
   }
 
   async enterAmount(amount: string) {
@@ -535,17 +527,6 @@ export class TradePage extends BasePage {
       path: `screenshot-trade-${name}.png`,
       fullPage: true,
     });
-  }
-
-  async getSelectedSwapPair() {
-    const tokenLocator = "//div//button[@type]//img[@alt]/../h5";
-    const fromToken = this.page.locator(tokenLocator).nth(0);
-    const toToken = this.page.locator(tokenLocator).nth(1);
-    await expect(fromToken).toBeVisible({ timeout: 2000 });
-    const fromTokenText = await fromToken.innerText();
-    const toTokenText = await toToken.innerText();
-    console.log(`Current pair: ${fromTokenText}/${toTokenText}`);
-    return `${fromTokenText}/${toTokenText}`;
   }
 
   /**

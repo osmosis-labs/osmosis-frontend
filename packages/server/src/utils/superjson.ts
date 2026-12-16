@@ -89,10 +89,14 @@ superjson.registerCustom<PricePretty, string>(
         amount: string;
       };
       let p = new PricePretty(fiat, new Dec(amount));
-      if (options?.separator) p = p.separator(options.separator);
-      if (options?.upperCase) p = p.upperCase(options.upperCase);
-      if (options?.lowerCase) p = p.lowerCase(options.lowerCase);
-      if (options?.locale) p = p.locale(options.locale);
+      if (options?.separator && options.separator !== p.options.separator)
+        p = p.separator(options.separator);
+      if (options?.upperCase && options.upperCase !== p.options.upperCase)
+        p = p.upperCase(options.upperCase);
+      if (options?.lowerCase && options.lowerCase !== p.options.lowerCase)
+        p = p.lowerCase(options.lowerCase);
+      if (options?.locale && options.locale !== p.options.locale)
+        p = p.locale(options.locale);
       return p;
     },
   },
@@ -122,10 +126,14 @@ superjson.registerCustom<CoinPretty, string>(
         amount: string;
       };
       let c = new CoinPretty(currency, amount);
-      if (options?.separator) c = c.separator(options.separator);
-      if (options?.upperCase) c = c.upperCase(options.upperCase);
-      if (options?.lowerCase) c = c.lowerCase(options.lowerCase);
-      if (options?.hideDenom) c = c.hideDenom(options.hideDenom);
+      if (options?.separator && options.separator !== c.options.separator)
+        c = c.separator(options.separator);
+      if (options?.upperCase && options.upperCase !== c.options.upperCase)
+        c = c.upperCase(options.upperCase);
+      if (options?.lowerCase && options.lowerCase !== c.options.lowerCase)
+        c = c.lowerCase(options.lowerCase);
+      if (options?.hideDenom && options.hideDenom !== c.options.hideDenom)
+        c = c.hideDenom(options.hideDenom);
       return c;
     },
   },
@@ -150,8 +158,10 @@ superjson.registerCustom<RatePretty, string>(
         rate: string;
       };
       let r = new RatePretty(rate);
-      if (options?.separator) r = r.separator(options.separator);
-      if (options?.symbol) r = r.symbol(options.symbol);
+      if (options?.separator && options.separator !== r.options.separator)
+        r = r.separator(options.separator);
+      if (options?.symbol && options.symbol !== r.options.symbol)
+        r = r.symbol(options.symbol);
       return r;
     },
   },

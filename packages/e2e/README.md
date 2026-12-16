@@ -14,7 +14,6 @@ as well as standalone utility scripts for on-chain operations (e.g. cancelling o
 - [Order Cleanup Scripts](#order-cleanup-scripts)
 - [Fund Management](#fund-management)
   - [GitHub Actions Workflows](#github-actions-workflows-1)
-  - [Migration flow (one-time)](#migration-flow-one-time)
   - [Topup flow (ongoing)](#topup-flow-ongoing)
 - [Compromised Wallets](#compromised-wallets)
 
@@ -377,7 +376,6 @@ on-chain balances) and only sends the remainder — no double-sends will occur.
 
 | Workflow                       | File                           | Purpose                                                                         |
 | ------------------------------ | ------------------------------ | ------------------------------------------------------------------------------- |
-| **E2E: Migrate Funds**         | `e2e-migrate-funds.yml`        | One-time extract/distribute for wallet rotation                                 |
 | **E2E: Topup Test Accounts**   | `e2e-topup-accounts.yml`       | Ongoing topup when accounts run low                                             |
 | **E2E: Sweep Account Surplus** | `e2e-sweep-accounts.yml`       | Daily (+ manual) sweep of surplus tokens back to the topup account              |
 | **E2E: Fleet Balance Report**  | `e2e-fleet-balance-report.yml` | Weekly compact + monthly full Slack report of total assets across both accounts |
@@ -385,9 +383,9 @@ on-chain balances) and only sends the remainder — no double-sends will occur.
 All fund-moving workflows default to **dry run** on manual dispatch (the
 sweep's daily cron runs live; the balance report is read-only). The
 `RESERVE_OSMO` / `RESERVE_USDC` inputs control how much to keep in the
-**topup account** during distribute and topup phases.
+**topup account** during topup runs.
 
-The sweep is the topup's inverse: the monitoring tests slowly convert USDC
+The sweep is the topup's inverse: the wallet tests slowly convert USDC
 into other tokens (buy/sell asymmetry, failed sell legs), so wallets
 accumulate balances far above their targets. `scripts/sweep-surplus.ts` sends
 each token's excess above `warnAmount × 3` (the auto-topup refill target) back
@@ -420,37 +418,16 @@ since the total conflates burn with price moves) plus estimated USDC runway.
 | ------------------------- | ------------------------------------------- |
 | `E2E_PRIVATE_KEY_TOPUP`   | All three workflows (topup/funding account) |
 | `E2E_PRIVATE_KEY_PREVIEW` | All three workflows (E2E Test Account)      |
-| `TEST_PRIVATE_KEY`        | Migrate only (old E2E Test Account)         |
-| `TEST_PRIVATE_KEY_1`      | Migrate only (old Monitoring SG)            |
-| `TEST_PRIVATE_KEY_2`      | Migrate only (old Monitoring EU)            |
-| `TEST_PRIVATE_KEY_3`      | Migrate only (old Monitoring US)            |
 
 **Workflow inputs:**
 
 | Input              | Default | Description                                                           |
 | ------------------ | ------- | --------------------------------------------------------------------- |
 | `dry_run`          | `true`  | Simulate without broadcasting transactions                            |
-| `reserve_osmo`     | `5`     | OSMO to keep in topup account (distribute/topup phases)               |
-| `reserve_usdc`     | `100`   | USDC to keep in topup account (distribute/topup phases)               |
+| `reserve_osmo`     | `5`     | OSMO to keep in topup account (topup workflow only)                   |
+| `reserve_usdc`     | `100`   | USDC to keep in topup account (topup workflow only)                   |
 | `topup_multiplier` | `3.0`   | Target = warnAmount x this (topup workflow only)                      |
 | `sweep_multiplier` | `4`     | Sweep when balance > warnAmount x this (sweep workflow only, min 3.5) |
-
-### Migration flow (one-time)
-
-`scripts/migrate-funds.ts` — drains old accounts and distributes to new ones via
-the topup holding account.
-
-1. Add new secrets to GitHub
-2. Run **extract** with dry run → verify derived addresses and amounts
-3. Run **extract** live → funds move to topup account
-4. Run **distribute** with dry run → review swap gap report + distribution plan
-5. Do manual swaps on the Osmosis frontend if the gap report shows deficits
-6. Run **distribute** live → funds split to new accounts by `warnAmount` ratio
-7. If any step fails, re-run safely — already-completed transfers are detected and skipped
-
-**Extract** drains one old account per invocation (4 parallel jobs in CI).
-**Distribute** splits all available funds (after reserves) proportionally — nothing
-is capped, so all funds are utilized.
 
 ### Topup flow (ongoing)
 

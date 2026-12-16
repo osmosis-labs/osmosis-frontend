@@ -2,6 +2,7 @@ import { Dec } from "@osmosis-labs/unit";
 import { isBusinessDay, Time } from "lightweight-charts";
 
 import { FormatOptions, formatPretty } from "~/utils/formatter";
+import { dateTimeFormatter } from "~/utils/intl";
 import { getDecimalCount } from "~/utils/number";
 
 export const priceFormatter = (price: number) => {
@@ -30,19 +31,9 @@ export const priceFormatter = (price: number) => {
 };
 
 export const timepointToDate = (timePoint: Time) => {
-  let date = new Date();
-
-  if (typeof timePoint === "string") {
-    date = new Date(timePoint);
-  } else if (!isBusinessDay(timePoint)) {
-    date = new Date((timePoint as number) * 1000);
-  } else {
-    date = new Date(
-      Date.UTC(timePoint.year, timePoint.month - 1, timePoint.day)
-    );
-  }
-
-  return date;
+  if (typeof timePoint === "string") return new Date(timePoint);
+  if (!isBusinessDay(timePoint)) return new Date(timePoint * 1000);
+  return new Date(Date.UTC(timePoint.year, timePoint.month - 1, timePoint.day));
 };
 
 export const timepointToString = (
@@ -52,5 +43,9 @@ export const timepointToString = (
 ) => {
   const date = timepointToDate(timePoint);
 
-  return date.toLocaleString(locale, formatOptions);
+  if (Number.isNaN(date.getTime())) return "Invalid Date";
+  // With no fields, toLocaleString includes both date and time by default.
+  if (Object.keys(formatOptions).length === 0)
+    return date.toLocaleString(locale);
+  return dateTimeFormatter(locale, formatOptions).format(date);
 };

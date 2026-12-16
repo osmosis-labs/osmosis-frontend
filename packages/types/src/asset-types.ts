@@ -133,7 +133,7 @@ interface NonCosmosCounterparty {
   logoURIs?: LogoURIs;
 }
 
-export type Counterparty =
+type Counterparty =
   | CosmosCounterparty
   | EVMCounterparty
   | NonCosmosCounterparty;
