@@ -1460,7 +1460,11 @@
     "invalidPrice": "Preț nevalid",
     "priceTooLow": "Preț prea mic",
     "priceTooHigh": "Preț prea mare",
-    "marketPriceUnavailable": "Preț de piață indisponibil",
+    "marketPriceUnknownEnterPrice": "Nu există preț de piață. Introdu un preț limită.",
+    "unknownMarketPrice": {
+      "title": "Nu există preț de piață pentru {denom}",
+      "description": "Nu există suficientă lichiditate pentru a stabili prețul {denom}, așa că nu te putem avertiza dacă prețul tău limită este departe de piață. Verifică prețul înainte de a plasa ordinul."
+    },
     "quoteOffPeg": "Activul de cotare este prea departe de 1 $",
     "quoteOffPegWarning": "{denom} se tranzacționează la {price}. Prețurile limită presupun 1 {denom} = 1 $.",
     "quotePegUnverified": "Nu s-a putut verifica {denom} față de 1 $. Prețurile limită presupun 1 {denom} = 1 $.",

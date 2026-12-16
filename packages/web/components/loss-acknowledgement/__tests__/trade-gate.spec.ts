@@ -152,6 +152,23 @@ describe("getTradeWarnings", () => {
     });
   });
 
+  // With no market price, the crossing check above can't run, so a typed
+  // limit price is gated on its own; a market order never sees this path.
+  it("gates a limit order on an unpriced asset, never a market order", () => {
+    const limit = {
+      identityKey: "ARKH|USDC|limit|1000000",
+      ...getTradeWarnings({ orderType: "limit", isMarketPriceUnknown: true }),
+    };
+
+    expect(limit.warnUnknownMarketPrice).toBe(true);
+    expect(hasActiveWarning(limit)).toBe(true);
+    expect(deriveTradeMemoFlags(limit)).toBeUndefined();
+    expect(
+      getTradeWarnings({ orderType: "market", isMarketPriceUnknown: true })
+        .warnUnknownMarketPrice
+    ).toBe(false);
+  });
+
   it("composes into LossFigures the acknowledgement model accepts", () => {
     const figures = {
       identityKey: "OSMO|ATOM|market|1000000",

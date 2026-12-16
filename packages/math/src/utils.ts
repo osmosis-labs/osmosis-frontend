@@ -1,6 +1,7 @@
 import { Dec, Int } from "@osmosis-labs/unit";
 
 import { smallestDec } from "./pool/concentrated/const";
+import { scaledDec } from "./scaled-dec";
 
 const powPrecision = new Dec("0.00000001");
 
@@ -143,8 +144,40 @@ export function approxRoot(dec: Dec, root: number, maxIters = 300): Dec {
   return guess;
 }
 
+const scale = BigInt("1000000000000000000");
+
 export function approxSqrt(dec: Dec, maxIters = 300): Dec {
-  return approxRoot(dec, 2, maxIters);
+  if (maxIters !== 300 || dec.isZero()) return approxRoot(dec, 2, maxIters);
+  if (dec.isNegative()) return approxSqrt(dec.neg()).neg();
+
+  const value = scaledDec(dec);
+  const n = value * scale;
+  // The first legacy division checks this unrounded intermediate for overflow.
+  if (n >= BigInt(1) << BigInt(316)) return approxRoot(dec, 2, maxIters);
+
+  let guess = BigInt(1) << BigInt(Math.ceil(n.toString(2).length / 2));
+  for (;;) {
+    const next = (guess + n / guess) / BigInt(2);
+    if (next >= guess) break;
+    guess = next;
+  }
+
+  // approxRoot rounds n / guess before truncating the signed half-step.
+  // Approaching from above, that rounds up at a quarter unit, not a half.
+  const remainder = n - guess * guess;
+  const offset = BigInt(2) * remainder - guess;
+  // At guess + k the unrounded division is guess - k + (remainder + k²)/(guess + k).
+  // Only k = 1 or 2 can end the iteration with a one-unit step to guess or guess + 1.
+  // Replay the original path if those steps can disagree (including division
+  // truncation at 18 places), or if the initial step approaches from below.
+  if (
+    (offset >= -BigInt(6) &&
+      offset <= (BigInt(2) * (guess + BigInt(1))) / scale) ||
+    (value > scale && (value + scale) / BigInt(2) <= guess)
+  ) {
+    return approxRoot(dec, 2, maxIters);
+  }
+  return new Dec(offset > BigInt(0) ? guess + BigInt(1) : guess, Dec.precision);
 }
 
 // monotonicSqrt does a naive 1 ULP shift to the output of approxSqrt to approximate monotonicity.
@@ -152,7 +185,7 @@ export function approxSqrt(dec: Dec, maxIters = 300): Dec {
 // True monotonicity can be achieved by replacing the `approxRoot` with a call to big int's lower level
 // square root function (floor sqrt), which in conjunction with the 1 ULP shift will guarantee monotonicity.
 export function monotonicSqrt(dec: Dec, maxIters = 300): Dec {
-  let estimate = approxRoot(dec, 2, maxIters);
+  let estimate = approxSqrt(dec, maxIters);
   const inverseValue = estimate.pow(new Int(2));
 
   if (inverseValue.lt(estimate)) {

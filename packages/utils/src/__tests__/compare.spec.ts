@@ -115,3 +115,14 @@ cases(
     },
   }
 );
+
+it("preserves signed zeros, tiny ties, and invalid Dec input behavior", () => {
+  expect(compareCommon(-0, 0)).toBe(0);
+  expect(compareCommon(-10, -1)).toBe(1);
+  expect(compareCommon(-1, -10)).toBe(-1);
+  expect(compareCommon(1.1e-18, 1.9e-18)).toBe(0);
+  expect(compareCommon(0.1, new Dec("0.1"))).toBe(0);
+  for (const value of [NaN, Infinity, -Infinity, 1e78]) {
+    expect(() => compareCommon(value, 1)).toThrow();
+  }
+});

@@ -1,12 +1,12 @@
 /**
  * @file fund-utils.ts
- * @description Shared utilities for E2E fund management (migration and topup).
+ * @description Shared utilities for E2E fund management (topup and sweep).
  *
  * Provides balance fetching with raw + human-readable amounts, coin building
  * for `sendTokens()`, distribution calculation, topup deficit calculation,
  * and formatted console output helpers.
  *
- * Used by `scripts/migrate-funds.ts` and `scripts/topup-accounts.ts`.
+ * Used by the scripts in `scripts/`.
  */
 
 import type { Coin } from "@cosmjs/stargate";
@@ -197,142 +197,13 @@ export async function fetchAllKnownBalances(
 }
 
 // ---------------------------------------------------------------------------
-// Coin building (for extract phase)
-// ---------------------------------------------------------------------------
-
-/**
- * Builds a `Coin[]` array from token balances for sending.
- *
- * Withholds the specified reserve amounts for OSMO and USDC so the source
- * account retains enough for gas and a USDC war chest.
- */
-export function buildSendCoins(
-  balances: TokenBalance[],
-  reserves: ReserveConfig
-): Coin[] {
-  const coins: Coin[] = [];
-
-  for (const bal of balances) {
-    let raw = new BigNumber(bal.rawAmount);
-
-    if (bal.symbol === "OSMO" && reserves.osmo > 0) {
-      const reserveRaw = new BigNumber(reserves.osmo)
-        .times(new BigNumber(10).pow(bal.decimals))
-        .integerValue(BigNumber.ROUND_UP);
-      raw = raw.minus(reserveRaw);
-    }
-
-    if (bal.symbol === "USDC" && reserves.usdc > 0) {
-      const reserveRaw = new BigNumber(reserves.usdc)
-        .times(new BigNumber(10).pow(bal.decimals))
-        .integerValue(BigNumber.ROUND_UP);
-      raw = raw.minus(reserveRaw);
-    }
-
-    if (raw.lte(0)) continue;
-    coins.push({ denom: bal.denom, amount: raw.toFixed(0) });
-  }
-
-  // Cosmos SDK requires coins sorted lexicographically by denom
-  return coins.sort((a, b) => a.denom.localeCompare(b.denom));
-}
-
-// ---------------------------------------------------------------------------
-// Distribution calculation (migrate — distribute phase)
+// Distribution targets
 // ---------------------------------------------------------------------------
 
 export interface AccountTarget {
   label: string;
   address: string;
   requirements: { token: string; warnAmount: number }[];
-}
-
-/**
- * Distributes available funds (after reserves) across target accounts
- * proportionally by their `warnAmount` ratios.
- *
- * Unlike topup, this does NOT cap at warnAmount — every available token is
- * split by ratio so the topup account retains only the configured reserves.
- * Per-target amounts are floored (roundDown) so rounding dust may remain.
- */
-export function calculateDistribution(
-  available: TokenBalance[],
-  targets: AccountTarget[],
-  reserves: ReserveConfig
-): DistributionEntry[] {
-  const distributableRaw: Record<string, BigNumber> = {};
-  for (const b of available) {
-    let raw = new BigNumber(b.rawAmount);
-
-    if (b.symbol === "OSMO" && reserves.osmo > 0) {
-      raw = raw.minus(
-        new BigNumber(reserves.osmo)
-          .times(new BigNumber(10).pow(b.decimals))
-          .integerValue(BigNumber.ROUND_UP)
-      );
-    }
-    if (b.symbol === "USDC" && reserves.usdc > 0) {
-      raw = raw.minus(
-        new BigNumber(reserves.usdc)
-          .times(new BigNumber(10).pow(b.decimals))
-          .integerValue(BigNumber.ROUND_UP)
-      );
-    }
-
-    if (raw.gt(0)) {
-      distributableRaw[b.denom] = raw;
-    }
-  }
-
-  const totalNeededByToken: Record<string, number> = {};
-  for (const target of targets) {
-    for (const req of target.requirements) {
-      totalNeededByToken[req.token] =
-        (totalNeededByToken[req.token] ?? 0) + req.warnAmount;
-    }
-  }
-
-  const distribution: DistributionEntry[] = [];
-
-  for (const target of targets) {
-    const coins: Coin[] = [];
-    const summary: { symbol: string; amount: number }[] = [];
-
-    for (const req of target.requirements) {
-      const tokenInfo = TOKEN_DENOMS[req.token];
-      if (!tokenInfo) continue;
-
-      const avail = distributableRaw[tokenInfo.denom];
-      if (!avail || avail.lte(0)) continue;
-
-      const totalNeeded = totalNeededByToken[req.token] ?? 0;
-      if (totalNeeded <= 0) continue;
-
-      const rawToSend = avail
-        .times(req.warnAmount)
-        .div(totalNeeded)
-        .integerValue(BigNumber.ROUND_DOWN);
-
-      if (rawToSend.lte(0)) continue;
-
-      coins.push({ denom: tokenInfo.denom, amount: rawToSend.toFixed(0) });
-      summary.push({
-        symbol: req.token,
-        amount: Number(
-          rawToSend.div(new BigNumber(10).pow(tokenInfo.decimals))
-        ),
-      });
-    }
-
-    distribution.push({
-      label: target.label,
-      address: target.address,
-      coins: coins.sort((a, b) => a.denom.localeCompare(b.denom)),
-      summary,
-    });
-  }
-
-  return distribution;
 }
 
 // ---------------------------------------------------------------------------
@@ -527,25 +398,6 @@ export function printBalanceTable(
   for (const b of balances) {
     const d = Math.min(b.decimals, 8);
     console.log(`    ${b.symbol.padEnd(maxSym)}  ${b.amount.toFixed(d)}`);
-  }
-}
-
-export function printSwapReport(gaps: SwapGap[]): void {
-  console.log("\n  Swap Gap Report:");
-  const maxSym = Math.max(...gaps.map((g) => g.symbol.length), 6);
-  console.log(
-    `    ${"Token".padEnd(maxSym)}  ${"Available".padStart(12)}  ${"Needed".padStart(12)}  ${"Gap".padStart(12)}  Status`
-  );
-  console.log(
-    `    ${"─".repeat(maxSym)}  ${"─".repeat(12)}  ${"─".repeat(12)}  ${"─".repeat(12)}  ${"─".repeat(14)}`
-  );
-
-  for (const g of gaps) {
-    const status =
-      g.gap < -0.0001 ? "SWAP NEEDED" : g.gap > 0.0001 ? "surplus" : "ok";
-    console.log(
-      `    ${g.symbol.padEnd(maxSym)}  ${g.available.toFixed(4).padStart(12)}  ${g.needed.toFixed(4).padStart(12)}  ${(g.gap >= 0 ? "+" : "") + g.gap.toFixed(4).padStart(11)}  ${status}`
-    );
   }
 }
 

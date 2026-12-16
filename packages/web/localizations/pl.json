@@ -1460,7 +1460,11 @@
     "invalidPrice": "Nieprawidłowa cena",
     "priceTooLow": "Cena za niska",
     "priceTooHigh": "Cena za wysoka",
-    "marketPriceUnavailable": "Cena rynkowa niedostępna",
+    "marketPriceUnknownEnterPrice": "Brak ceny rynkowej. Wpisz cenę limitu.",
+    "unknownMarketPrice": {
+      "title": "Brak ceny rynkowej dla {denom}",
+      "description": "Płynność jest zbyt mała, aby wycenić {denom}, więc nie możemy ostrzec Cię, jeśli Twoja cena limitu jest daleko od rynku. Sprawdź cenę przed złożeniem zlecenia."
+    },
     "quoteOffPeg": "Aktywo kwotowane jest zbyt daleko od 1 $",
     "quoteOffPegWarning": "{denom} jest notowany po {price}. Ceny limitowe zakładają 1 {denom} = 1 $.",
     "quotePegUnverified": "Nie udało się porównać {denom} z 1 $. Ceny limitowe zakładają 1 {denom} = 1 $.",

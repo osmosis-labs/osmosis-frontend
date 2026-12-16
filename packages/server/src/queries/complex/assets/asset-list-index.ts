@@ -9,6 +9,9 @@ export type AssetListIndex = {
   /** Every asset (preview included) whose upper-cased `coinMinimalDenom` or `symbol`
    *  is the key, in list order, each asset at most once per key. */
   byUpperDenomOrSymbol: Map<string, Asset[]>;
+  /** Stable search snapshots, deduplicated after applying preview visibility. */
+  uniqueAssets: Asset[];
+  listedAssets: Asset[];
   /** First asset per exact `coinMinimalDenom`. */
   byMinimalDenom: Map<string, IndexedAsset>;
   /** First asset per exact `sourceDenom`. */
@@ -32,10 +35,13 @@ function setFirst<K>(map: Map<K, IndexedAsset>, key: K, value: IndexedAsset) {
 function buildIndex(assetLists: AssetList[]): AssetListIndex {
   const index: AssetListIndex = {
     byUpperDenomOrSymbol: new Map(),
+    uniqueAssets: [],
+    listedAssets: [],
     byMinimalDenom: new Map(),
     bySourceDenom: new Map(),
     byCounterparty: new Map(),
   };
+  const listed = new Set<string>();
   let position = 0;
   for (const { assets } of assetLists) {
     for (const asset of assets) {
@@ -52,6 +58,12 @@ function buildIndex(assetLists: AssetList[]): AssetListIndex {
         else index.byUpperDenomOrSymbol.set(key, [asset]);
       }
 
+      if (!index.byMinimalDenom.has(asset.coinMinimalDenom))
+        index.uniqueAssets.push(asset);
+      if (!asset.preview && !listed.has(asset.coinMinimalDenom)) {
+        listed.add(asset.coinMinimalDenom);
+        index.listedAssets.push(asset);
+      }
       setFirst(index.byMinimalDenom, asset.coinMinimalDenom, entry);
       setFirst(index.bySourceDenom, asset.sourceDenom, entry);
       for (const counterparty of asset.counterparty ?? []) {
@@ -69,6 +81,8 @@ function buildIndex(assetLists: AssetList[]): AssetListIndex {
       }
     }
   }
+  Object.freeze(index.uniqueAssets);
+  Object.freeze(index.listedAssets);
   return index;
 }
 
@@ -82,4 +96,25 @@ export function getAssetListIndex(assetLists: AssetList[]): AssetListIndex {
     indexes.set(assetLists, index);
   }
   return index;
+}
+
+// Preserve the orderbook response shape of getAssetFromAssetList.
+export function getOrderbookAsset(index: AssetListIndex, denom: string) {
+  const asset = index.byMinimalDenom.get(denom)?.asset;
+  if (!asset) return undefined;
+  return {
+    sourceDenom: asset.sourceDenom,
+    coinMinimalDenom: asset.coinMinimalDenom,
+    symbol: asset.symbol,
+    coinGeckoId: asset.coingeckoId,
+    priceInfo: asset.price,
+    decimals: asset.decimals,
+    rawAsset: asset,
+    currency: {
+      coinDenom: asset.symbol,
+      coinMinimalDenom: asset.coinMinimalDenom,
+      coinDecimals: asset.decimals,
+      coinImageUrl: asset.relative_image_url,
+    },
+  };
 }

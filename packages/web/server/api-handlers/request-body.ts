@@ -6,11 +6,16 @@ export const MAX_JSON_BODY_BYTES = 1024 * 1024;
  *  stops once the bytes received pass the limit, so neither a chunked body
  *  nor a false `content-length` gets more than `maxBytes` into memory. */
 export async function readBodyText(
-  req: Request,
+  req: Request | Response,
   maxBytes = MAX_JSON_BODY_BYTES
 ): Promise<string | undefined> {
   const declaredLength = Number(req.headers.get("content-length"));
-  if (declaredLength > maxBytes) return undefined;
+  if (declaredLength > maxBytes) {
+    // Release upstream connections while leaving rejected uploads untouched.
+    if (req instanceof Response)
+      await req.body?.cancel().catch(() => undefined);
+    return undefined;
+  }
   if (!req.body) return "";
 
   const reader = req.body.getReader();

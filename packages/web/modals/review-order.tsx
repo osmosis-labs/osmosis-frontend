@@ -100,6 +100,9 @@ interface ReviewOrderProps {
   toAsset?: ReturnType<typeof useSwap>["toAsset"];
   quoteType?: QuoteDirection;
   isBeyondOppositePrice?: boolean;
+  /** Limit order on a base asset with no market price: the limit price can't
+   *  be checked against the market, so placing it needs an acknowledgement. */
+  isMarketPriceUnknown?: boolean;
   /** Note that the limit order's quote asset is off its $1 peg, or that its
    *  peg couldn't be checked. */
   limitQuotePegNote?: string;
@@ -162,6 +165,7 @@ export function ReviewOrder({
   toAsset,
   fromAsset,
   isBeyondOppositePrice = false,
+  isMarketPriceUnknown = false,
   limitQuotePegNote,
   priceImpactTokenOut,
   priceImpactUnknown,
@@ -349,6 +353,7 @@ export function ReviewOrder({
         isBeyondOppositePrice,
         percentAdjusted,
         isExtremeValueDisparity,
+        isMarketPriceUnknown,
         orderType: orderType === "limit" ? "limit" : "market",
       }),
     }),
@@ -365,6 +370,7 @@ export function ReviewOrder({
       isBeyondOppositePrice,
       percentAdjusted,
       isExtremeValueDisparity,
+      isMarketPriceUnknown,
     ]
   );
 
@@ -576,7 +582,7 @@ export function ReviewOrder({
                         : "",
                     })}
                   </span>
-                  {percentAdjusted && (
+                  {percentAdjusted && !isMarketPriceUnknown && (
                     <div className="flex items-center">
                       <div className="flex h-6 w-6 items-center justify-center">
                         {!percentAdjusted.isZero() && (
@@ -642,9 +648,12 @@ export function ReviewOrder({
                   </div>
                 </div>
                 <div className="sm:subtitle2 flex flex-col items-end">
-                  {formatFiatPrice(
-                    inAmountFiat ?? new PricePretty(DEFAULT_VS_CURRENCY, 0)
-                  )}
+                  {/* A limit order on an unpriced asset has no value to show:
+                      say nothing rather than $0. */}
+                  {(inAmountFiat || orderType !== "limit") &&
+                    formatFiatPrice(
+                      inAmountFiat ?? new PricePretty(DEFAULT_VS_CURRENCY, 0)
+                    )}
                 </div>
               </div>
               <div className="flex items-center justify-between p-2">
@@ -715,10 +724,11 @@ export function ReviewOrder({
                       </span>
                     )}
                     <span className="sm:subtitle2">
-                      {formatFiatPrice(
-                        expectedOutputFiat ??
-                          new PricePretty(DEFAULT_VS_CURRENCY, 0)
-                      )}
+                      {(expectedOutputFiat || orderType !== "limit") &&
+                        formatFiatPrice(
+                          expectedOutputFiat ??
+                            new PricePretty(DEFAULT_VS_CURRENCY, 0)
+                        )}
                     </span>
                   </p>
                 </div>
@@ -914,6 +924,28 @@ export function ReviewOrder({
                       {tab === "buy"
                         ? t("limitOrders.aboveMarket.description")
                         : t("limitOrders.belowMarket.description")}
+                    </span>
+                  </div>
+                </div>
+              )}
+              {currentLossFigures.warnUnknownMarketPrice && (
+                <div className="flex items-start gap-3 rounded-3x4pxlinset border-2 border-solid border-rust-500 p-5">
+                  <Icon
+                    id="alert-triangle"
+                    width={24}
+                    height={24}
+                    className="text-rust-400"
+                  />
+                  <div className="body2 sm:caption flex flex-col gap-1">
+                    <span>
+                      {t("limitOrders.unknownMarketPrice.title", {
+                        denom: baseDenom ?? "",
+                      })}
+                    </span>
+                    <span className="text-osmoverse-300">
+                      {t("limitOrders.unknownMarketPrice.description", {
+                        denom: baseDenom ?? "",
+                      })}
                     </span>
                   </div>
                 </div>

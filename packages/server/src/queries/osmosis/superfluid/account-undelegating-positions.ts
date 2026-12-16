@@ -1,5 +1,8 @@
 import { createNodeQuery } from "../../create-node-query";
-import { ConcentratedPoolAccountPositionRecord } from "./types";
+import {
+  ConcentratedPoolAccountPositionRecord,
+  isSuperfluidRouteGone,
+} from "./types";
 
 interface SyntheticLock {
   duration: string;
@@ -20,4 +23,5 @@ export const queryAccountUndelegatingPositions = createNodeQuery<
 >({
   path: ({ bech32Address }) =>
     `/osmosis/superfluid/v1beta1/account_undelegating_cl_positions/${bech32Address}`,
+  failFast: isSuperfluidRouteGone,
 });

@@ -18,8 +18,6 @@ export class BasePage {
   readonly page: Page;
   readonly connectWalletBtn: Locator;
   readonly kepltWalletBtn: Locator;
-  readonly portfolioLink: Locator;
-  readonly poolsLink: Locator;
   readonly walletBalance: Locator;
   readonly connectedWalletBtn: Locator;
 
@@ -31,8 +29,6 @@ export class BasePage {
       .locator("button", { hasText: /^Connect wallet$/ })
       .first();
     this.kepltWalletBtn = page.locator("button").filter({ hasText: /^Keplr$/ });
-    this.portfolioLink = page.getByText("Portfolio");
-    this.poolsLink = page.getByText("Pools");
     this.walletBalance = page.locator('//span[@data-testid="wallet-balance"]');
     this.connectedWalletBtn = page.locator("//button/div/span[@title]");
   }
@@ -112,16 +108,6 @@ export class BasePage {
       this.page.getByTestId("token-in"),
       "Trade UI did not load."
     ).toBeVisible({ timeout });
-  }
-
-  async gotoPortfolio() {
-    await this.portfolioLink.click();
-    await this.page.waitForURL(/\/portfolio/, { waitUntil: "commit" });
-    await this.printUrl();
-  }
-
-  async gotoPools() {
-    await this.poolsLink.click();
   }
 
   async printUrl() {

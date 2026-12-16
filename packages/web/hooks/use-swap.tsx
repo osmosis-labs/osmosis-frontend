@@ -926,7 +926,7 @@ const DefaultDenoms = ["ATOM", "OSMO"];
  * - If `initialFromDenom` is the same as `toAssetDenom`, set `fromAssetDenom` to `initialToDenom`.
  * - Otherwise, reset `fromAssetDenom` to `initialFromDenom`.
  */
-export function determineNextFallbackFromDenom(params: {
+function determineNextFallbackFromDenom(params: {
   fromAssetDenom: string;
   toAssetDenom: string | undefined;
   initialFromDenom: string;
@@ -963,7 +963,7 @@ export function determineNextFallbackFromDenom(params: {
  * - Otherwise, it resets `toAssetDenom` to `initialToDenom`.
  */
 
-export function determineNextFallbackToDenom(params: {
+function determineNextFallbackToDenom(params: {
   toAssetDenom: string;
   fromAssetDenom: string | undefined;
   initialToDenom: string;

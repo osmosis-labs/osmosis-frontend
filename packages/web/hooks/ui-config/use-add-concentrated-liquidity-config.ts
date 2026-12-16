@@ -135,7 +135,7 @@ function useStableCurrency(
   /* eslint-enable react-hooks/exhaustive-deps */
 }
 
-export interface AddConcentratedLiquidityInputs {
+interface AddConcentratedLiquidityInputs {
   poolId: string;
   /** Currency used until the pool is loaded, and the chain's fee and stake currencies. */
   chain: {
@@ -155,7 +155,7 @@ export interface AddConcentratedLiquidityInputs {
 }
 
 /** State and derived values of the add concentrated liquidity config, with no queries or tx sending. */
-export function useAddConcentratedLiquidityState({
+function useAddConcentratedLiquidityState({
   poolId,
   chain,
   pool,
@@ -892,7 +892,7 @@ export interface ZapInConfig {
  *  acyclic route the destination pair pool can only appear as a direct
  *  single-hop route (any other placement revisits a denom), so the amount is
  *  exact from the split. */
-export function destinationRoutedInput(
+function destinationRoutedInput(
   quote: ClZapQuote | undefined,
   poolId: string
 ): { amount: Int; netAmount: Int } {

@@ -236,7 +236,7 @@ export class Uint {
   }
 
   public toDec(): Dec {
-    return new Dec(new Int(this.toString()));
+    return new Dec(this.uint);
   }
 
   public toBigNumber(): bigint {

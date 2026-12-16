@@ -1,6 +1,6 @@
 import { createNodeQuery } from "../../create-node-query";
 import { SyntheticLock } from "../lockup";
-import { SuperfluidDelegationRecord } from "./types";
+import { isSuperfluidRouteGone, SuperfluidDelegationRecord } from "./types";
 
 export type SuperfluidUndelegations = {
   superfluid_delegation_records: SuperfluidDelegationRecord[];
@@ -26,4 +26,5 @@ export const querySuperfluidUnelegations = createNodeQuery<
 >({
   path: ({ bech32Address }) =>
     `/osmosis/superfluid/v1beta1/superfluid_undelegations_by_delegator/${bech32Address}`,
+  failFast: isSuperfluidRouteGone,
 });
