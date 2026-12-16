@@ -1886,7 +1886,10 @@ describe("SkipBridgeProvider alloy deposits through a member", () => {
       env: "mainnet",
       cache: new LRUCache<string, CacheEntry>({ max: 500 }),
       assetLists: MockAssetLists,
-      chainList: [],
+      // Injective keys are Ethereum-style (coin type 60).
+      chainList: [
+        { chain_id: "injective-1", slip44: 60 },
+      ] as BridgeProviderContext["chainList"],
       getTimeoutHeight: jest.fn().mockResolvedValue({
         revisionNumber: "1",
         revisionHeight: "1000",
@@ -1922,7 +1925,8 @@ describe("SkipBridgeProvider alloy deposits through a member", () => {
       // The contract receives the transfer and pays out the alloy.
       expect(bridgeMsgsBody?.address_list).toEqual([
         fromAddress,
-        expect.stringMatching(/^inj1/),
+        // The sender's own key on Injective, not a converted osmo1 address.
+        "inj10p37cpd3ywy9casfkpwrthmh0ul3sqjct2rs9z",
         entryPoint,
       ]);
       expect(

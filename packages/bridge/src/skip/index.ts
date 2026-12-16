@@ -108,6 +108,60 @@ const isAxelarRoute = (route: SkipRouteResponse) =>
   route.operations.some((operation) => "axelar_transfer" in operation);
 
 /**
+ * Rethrows a Skip `/route` or `/msgs` failure as a typed quote error where
+ * the message is one Skip is known to send; anything else is rethrown as is.
+ */
+const throwAsQuoteError = (e: unknown): never => {
+  if (e instanceof Error) {
+    const msg = e.message;
+    const typed = (errorType: BridgeQuoteError["errorType"]) =>
+      new BridgeQuoteError({
+        bridgeId: SkipBridgeProvider.ID,
+        errorType,
+        message: msg,
+      });
+    // Could be Axelar or CCTP
+    if (msg.includes("Input amount is too low to cover")) {
+      throw typed("InsufficientAmountError");
+    }
+    // Thin liquidity (or a route Skip cannot price), not a small amount: a
+    // larger amount does not help.
+    if (
+      msg.includes(
+        "Difference in USD value of route input and output is too large"
+      ) ||
+      msg.includes("Unable to determine if the estimated output is favorable")
+    ) {
+      throw typed("InsufficientLiquidityError");
+    }
+    if (
+      msg.includes("cannot transfer across cctp after route demands swap") ||
+      msg.includes(
+        "no single-tx routes found, to enable multi-tx routes set allow_multi_tx to true"
+      ) ||
+      msg.includes("no routes found")
+    ) {
+      throw typed("NoQuotesError");
+    }
+  }
+  throw e;
+};
+
+/**
+ * Compounds the swap impact of two route legs, each a percentage positive
+ * for a loss as Skip reports it. Undefined when neither leg swaps.
+ */
+const compoundSwapImpactPercent = (a?: string, b?: string) => {
+  if (!a && !b) return undefined;
+  const kept = (percent?: string) =>
+    new Dec(1).sub(new Dec(percent ?? "0").quo(new Dec(100)));
+  return new Dec(1)
+    .sub(kept(a).mul(kept(b)))
+    .mul(new Dec(100))
+    .toString();
+};
+
+/**
  * A deposit into an alloy composed from two Skip routes, signed as one
  * transaction: the bridge leg into a member of the alloy, carrying the swap
  * from that member into the alloy as its post-route action.
@@ -426,63 +480,7 @@ export class SkipBridgeProvider implements BridgeProvider {
               // on the standard quote would silently worsen that route.
               ...(fastTransfer ? { go_fast: true } : {}),
             })
-            .catch((e) => {
-              if (e instanceof Error) {
-                const msg = e.message;
-                if (
-                  msg.includes(
-                    "Input amount is too low to cover"
-                    // Could be Axelar or CCTP
-                  )
-                ) {
-                  throw new BridgeQuoteError({
-                    bridgeId: SkipBridgeProvider.ID,
-                    errorType: "InsufficientAmountError",
-                    message: msg,
-                  });
-                }
-                // Thin liquidity (or a route Skip cannot price), not a small
-                // amount: a larger amount does not help.
-                if (
-                  msg.includes(
-                    "Difference in USD value of route input and output is too large"
-                  ) ||
-                  msg.includes(
-                    "Unable to determine if the estimated output is favorable"
-                  )
-                ) {
-                  throw new BridgeQuoteError({
-                    bridgeId: SkipBridgeProvider.ID,
-                    errorType: "InsufficientLiquidityError",
-                    message: msg,
-                  });
-                }
-                if (
-                  msg.includes(
-                    "cannot transfer across cctp after route demands swap"
-                  )
-                ) {
-                  throw new BridgeQuoteError({
-                    bridgeId: SkipBridgeProvider.ID,
-                    errorType: "NoQuotesError",
-                    message: msg,
-                  });
-                }
-                if (
-                  msg.includes(
-                    "no single-tx routes found, to enable multi-tx routes set allow_multi_tx to true"
-                  ) ||
-                  msg.includes("no routes found")
-                ) {
-                  throw new BridgeQuoteError({
-                    bridgeId: SkipBridgeProvider.ID,
-                    errorType: "NoQuotesError",
-                    message: msg,
-                  });
-                }
-              }
-              throw e;
-            });
+            .catch(throwAsQuoteError);
 
         // Single-tx routes are preferred for UX (one signature), but not at
         // any price: a lossy single-tx path (observed live: Avalanche USDC
@@ -568,14 +566,17 @@ export class SkipBridgeProvider implements BridgeProvider {
         if (!depositIntermediate) {
           route = await selectRoute();
         } else {
-          const direct = await selectRoute().catch((e) => {
-            if (
-              e instanceof BridgeQuoteError &&
-              e.errorType === "NoQuotesError"
-            )
-              return undefined;
-            throw e;
-          });
+          // Any typed refusal of the direct route (none, too small, too
+          // thin) leaves the route through the member to try.
+          const directResult = await selectRoute().then(
+            (route) => ({ route, error: undefined }),
+            (e) => {
+              if (e instanceof BridgeQuoteError)
+                return { route: undefined, error: e };
+              throw e;
+            }
+          );
+          const direct = directResult.route;
           if (direct && direct.txs_required <= 1 && !isAxelarRoute(direct)) {
             // Skip routes it natively in one transaction: nothing to compose.
             route = direct;
@@ -600,7 +601,12 @@ export class SkipBridgeProvider implements BridgeProvider {
                 );
                 return undefined;
               }
-              throw e;
+              // With neither route, the direct refusal (e.g. too small for
+              // Axelar's fee) says more, unless it was only "no route".
+              throw directResult.error &&
+                directResult.error.errorType !== "NoQuotesError"
+                ? directResult.error
+                : e;
             });
             route = alloyDeposit?.bridgeRoute ?? direct!;
           }
@@ -902,8 +908,15 @@ export class SkipBridgeProvider implements BridgeProvider {
         );
 
         // A composed deposit delivers what its swap leg pays out; the bridge
-        // leg's own output is the intermediate member.
+        // leg's own output is the intermediate member. Its impact is both
+        // legs': the bridge leg can swap too (e.g. USDC.e to USDC on EVM).
         const outputRoute = alloyDeposit?.swapRoute ?? route;
+        const swapImpactPercent = alloyDeposit
+          ? compoundSwapImpactPercent(
+              alloyDeposit.bridgeRoute.swap_price_impact_percent,
+              alloyDeposit.swapRoute.swap_price_impact_percent
+            )
+          : route.swap_price_impact_percent;
 
         return {
           input: {
@@ -919,11 +932,8 @@ export class SkipBridgeProvider implements BridgeProvider {
             // and EVM legs) as a percentage, positive for a loss; the
             // interface wants a fraction, negative for a loss. Absent when
             // the route does not swap.
-            priceImpact: outputRoute.swap_price_impact_percent
-              ? new Dec(outputRoute.swap_price_impact_percent)
-                  .quo(new Dec(100))
-                  .neg()
-                  .toString()
+            priceImpact: swapImpactPercent
+              ? new Dec(swapImpactPercent).quo(new Dec(100)).neg().toString()
               : "0",
           },
           fromChain,
@@ -1028,13 +1038,15 @@ export class SkipBridgeProvider implements BridgeProvider {
 
     // Priced at exactly what the bridge leg delivers, so the swap's minimum
     // output is the tolerance applied to the amount that will arrive.
-    const swapRoute = await this.skipClient.route({
-      source_asset_denom: intermediateDenom,
-      source_asset_chain_id: osmosisChainId,
-      dest_asset_denom: alloyedDenom,
-      dest_asset_chain_id: osmosisChainId,
-      amount_in: bridgeRoute.amount_out,
-    });
+    const swapRoute = await this.skipClient
+      .route({
+        source_asset_denom: intermediateDenom,
+        source_asset_chain_id: osmosisChainId,
+        dest_asset_denom: alloyedDenom,
+        dest_asset_chain_id: osmosisChainId,
+        amount_in: bridgeRoute.amount_out,
+      })
+      .catch(throwAsQuoteError);
     if (
       swapRoute.txs_required !== 1 ||
       !swapRoute.operations.every((operation) => "swap" in operation)
@@ -1044,19 +1056,21 @@ export class SkipBridgeProvider implements BridgeProvider {
       );
     }
 
-    const { msgs } = await this.skipClient.messages({
-      address_list: (
-        swapRoute.required_chain_addresses ?? swapRoute.chain_ids
-      ).map(() => toAddress),
-      source_asset_denom: swapRoute.source_asset_denom,
-      source_asset_chain_id: swapRoute.source_asset_chain_id,
-      dest_asset_denom: swapRoute.dest_asset_denom,
-      dest_asset_chain_id: swapRoute.dest_asset_chain_id,
-      amount_in: swapRoute.amount_in,
-      amount_out: swapRoute.amount_out,
-      operations: swapRoute.operations,
-      slippage_tolerance_percent: slippage.toString(),
-    });
+    const { msgs } = await this.skipClient
+      .messages({
+        address_list: (
+          swapRoute.required_chain_addresses ?? swapRoute.chain_ids
+        ).map(() => toAddress),
+        source_asset_denom: swapRoute.source_asset_denom,
+        source_asset_chain_id: swapRoute.source_asset_chain_id,
+        dest_asset_denom: swapRoute.dest_asset_denom,
+        dest_asset_chain_id: swapRoute.dest_asset_chain_id,
+        amount_in: swapRoute.amount_in,
+        amount_out: swapRoute.amount_out,
+        operations: swapRoute.operations,
+        slippage_tolerance_percent: slippage.toString(),
+      })
+      .catch(throwAsQuoteError);
 
     // Skip returns the swap as one entry point execution. Anything else, or
     // one that does not floor the alloy and pay it to `toAddress`, is a shape
@@ -2349,10 +2363,8 @@ export class SkipBridgeProvider implements BridgeProvider {
      */
     addressOverrides?: Record<string, string>
   ) {
-    const [{ fromBech32, toBech32 }, allSkipChains] = await Promise.all([
-      import("@cosmjs/encoding"),
-      this.getChains(),
-    ]);
+    const [{ fromBech32, fromHex, toBech32 }, allSkipChains] =
+      await Promise.all([import("@cosmjs/encoding"), this.getChains()]);
 
     const sourceChain = allSkipChains.find((c) => c.chain_id === chainIDs[0]);
     if (!sourceChain) {
@@ -2475,6 +2487,22 @@ export class SkipBridgeProvider implements BridgeProvider {
       // bech32 address that can be used to derive the middle hop cosmos
       // chain address.
       if (chain.chain_type === "cosmos") {
+        // On a chain with Ethereum-style keys (coin type 60, e.g. Injective)
+        // an address converted from a cosmos address belongs to no key the
+        // user holds, yet Skip mints or refunds there if a later hop fails.
+        // From an EVM source, the sender's own key is that chain's address.
+        if (
+          fromChain.chainType === "evm" &&
+          chain.bech32_prefix &&
+          this.ctx.chainList.find((c) => c.chain_id === chain.chain_id)
+            ?.slip44 === 60
+        ) {
+          addressList.push(
+            toBech32(chain.bech32_prefix, fromHex(fromAddress.slice(2)))
+          );
+          continue;
+        }
+
         let bech32Address: string | null = null;
         if (fromChain.chainType === "cosmos") bech32Address = fromAddress;
         if (toChain.chainType === "cosmos") bech32Address = toAddress;
