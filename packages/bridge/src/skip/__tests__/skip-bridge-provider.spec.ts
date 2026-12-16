@@ -49,6 +49,8 @@ jest.mock("viem", () => ({
       maxPriorityFeePerGas: BigInt("1000000000"),
     }),
     readContract: jest.fn().mockResolvedValue(BigInt("100")),
+    // Senders are key-held accounts unless a test says otherwise.
+    getCode: jest.fn().mockResolvedValue(undefined),
   })),
   encodeFunctionData: jest.fn().mockReturnValue("0xabcdef"),
   encodePacked: jest.fn().mockReturnValue("0xabcdef"),

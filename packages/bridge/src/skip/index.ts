@@ -584,30 +584,38 @@ export class SkipBridgeProvider implements BridgeProvider {
             // No route, an Axelar one, or one needing a second signature
             // (Skip's two-transaction fallback hops through Injective, which
             // `assertControlledIntermediates` refuses anyway).
-            alloyDeposit = await this.getAlloyDepositRoute({
-              fetchBridgeRoute: () => fetchRoute(false, depositIntermediate),
-              intermediateDenom: depositIntermediate,
-              alloyedDenom: destinationAsset.denom,
-              osmosisChainId: toChain.chainId.toString(),
-              toAddress,
-              slippage,
-            }).catch((e) => {
-              // Skip's own route still delivers the alloy, so keep it rather
-              // than fail the quote.
-              if (direct) {
-                console.warn(
-                  `Skip: keeping Skip's route into ${destinationAsset.denom}, the route through ${depositIntermediate} failed:`,
-                  e instanceof Error ? e.message : e
-                );
-                return undefined;
-              }
-              // With neither route, the direct refusal (e.g. too small for
-              // Axelar's fee) says more, unless it was only "no route".
-              throw directResult.error &&
-                directResult.error.errorType !== "NoQuotesError"
-                ? directResult.error
-                : e;
-            });
+            alloyDeposit = await this.assertSenderHoldsKey(
+              fromChain.chainId.toString(),
+              fromAddress
+            )
+              .then(() =>
+                this.getAlloyDepositRoute({
+                  fetchBridgeRoute: () =>
+                    fetchRoute(false, depositIntermediate),
+                  intermediateDenom: depositIntermediate,
+                  alloyedDenom: destinationAsset.denom,
+                  osmosisChainId: toChain.chainId.toString(),
+                  toAddress,
+                  slippage,
+                })
+              )
+              .catch((e) => {
+                // Skip's own route still delivers the alloy, so keep it rather
+                // than fail the quote.
+                if (direct) {
+                  console.warn(
+                    `Skip: keeping Skip's route into ${destinationAsset.denom}, the route through ${depositIntermediate} failed:`,
+                    e instanceof Error ? e.message : e
+                  );
+                  return undefined;
+                }
+                // With neither route, the direct refusal (e.g. too small for
+                // Axelar's fee) says more, unless it was only "no route".
+                throw directResult.error &&
+                  directResult.error.errorType !== "NoQuotesError"
+                  ? directResult.error
+                  : e;
+              });
             route = alloyDeposit?.bridgeRoute ?? direct!;
           }
         }
@@ -2214,6 +2222,25 @@ export class SkipBridgeProvider implements BridgeProvider {
     });
 
     return provider;
+  }
+
+  /**
+   * The route through an alloy member hops through an intermediate chain,
+   * where a failed transfer refunds to the sender's own key on that chain. A
+   * contract wallet (e.g. a passkey smart wallet) has no key there, so the
+   * route is refused for one. An RPC failure also refuses it.
+   */
+  private async assertSenderHoldsKey(chainId: string, address: string) {
+    const code = await this.getViemProvider(chainId).getCode({
+      address: address as Address,
+    });
+    if (code && code !== "0x") {
+      throw new BridgeQuoteError({
+        bridgeId: SkipBridgeProvider.ID,
+        errorType: "UnsupportedQuoteError",
+        message: "Contract wallets cannot deposit through an alloy member",
+      });
+    }
   }
 
   async getApprovalTransactionRequest(
