@@ -4,11 +4,16 @@ import { makeMinimalAsset } from "@osmosis-labs/utils";
 
 import {
   getTradesUnavailableReason,
+  queryTradesAggregatesSQS,
   queryTradesSQS,
+  SQS_TRADE_WINDOWS,
   type SQSTrade,
   type SQSTradeDirection,
+  type SQSTradesAggregatesResponse,
   type SQSTradeSource,
   type SQSTradesScope,
+  type SQSTradeWindow,
+  type SQSTradeWindowAggregates,
   type TradesUnavailableReason,
 } from "../../sidecar/trades";
 import { DEFAULT_VS_CURRENCY } from "../assets/config";
@@ -144,6 +149,96 @@ export async function getTrades({
       ),
       nextCursor: nextCursor ?? null,
       coverageSince: coverage_since?.timestamp ?? null,
+    };
+  } catch (error) {
+    const reason = getTradesUnavailableReason(error);
+    if (reason) return { available: false, reason };
+    throw error;
+  }
+}
+
+export interface MappedTradeWindowAggregates {
+  buys: number;
+  sells: number;
+  /** Undefined when no buy in the window was priced. Never zero-filled. */
+  buyVolumeUsd: PricePretty | undefined;
+  sellVolumeUsd: PricePretty | undefined;
+  /** Buys with a USD value; the rest are missing from `buyVolumeUsd`. */
+  pricedBuys: number;
+  pricedSells: number;
+  distinctBuyers: number;
+  distinctSellers: number;
+}
+
+export type TradesAggregates =
+  | {
+      available: true;
+      /** Only windows SQS returned. A missing window is absent, not zeroed. */
+      windows: Partial<Record<SQSTradeWindow, MappedTradeWindowAggregates>>;
+      /** Unix seconds of the oldest trade SQS holds, null when not reported. */
+      coverageSince: number | null;
+    }
+  | { available: false; reason: TradesUnavailableReason };
+
+const toUsd = (value: string | null | undefined) =>
+  value !== null && value !== undefined
+    ? new PricePretty(DEFAULT_VS_CURRENCY, new Dec(value))
+    : undefined;
+
+const isCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+function mapWindowAggregates(
+  raw: SQSTradeWindowAggregates
+): MappedTradeWindowAggregates {
+  const counts = [
+    raw.buys,
+    raw.sells,
+    raw.pricedBuys,
+    raw.pricedSells,
+    raw.distinctBuyers,
+    raw.distinctSellers,
+  ];
+  if (!counts.every(isCount)) {
+    throw new Error("Invalid trade aggregates counts from SQS");
+  }
+  return {
+    buys: raw.buys,
+    sells: raw.sells,
+    buyVolumeUsd: toUsd(raw.buyVolumeUsd),
+    sellVolumeUsd: toUsd(raw.sellVolumeUsd),
+    pricedBuys: raw.pricedBuys,
+    pricedSells: raw.pricedSells,
+    distinctBuyers: raw.distinctBuyers,
+    distinctSellers: raw.distinctSellers,
+  };
+}
+
+/** Keeps only the supported windows; unknown keys are dropped. */
+export function mapTradesAggregates(
+  response: SQSTradesAggregatesResponse
+): Partial<Record<SQSTradeWindow, MappedTradeWindowAggregates>> {
+  const windows: Partial<Record<SQSTradeWindow, MappedTradeWindowAggregates>> =
+    {};
+  for (const window of SQS_TRADE_WINDOWS) {
+    const raw = response[window];
+    if (raw) windows[window] = mapWindowAggregates(raw);
+  }
+  return windows;
+}
+
+/** Rolling 24h / 7d buy and sell aggregates for a pool or an asset.
+ *  Returns `available: false` when SQS has not ingested yet or has trades
+ *  disabled, so callers can hide the panel instead of showing zero counts. */
+export async function getTradesAggregates(
+  params: SQSTradesScope & { windows?: SQSTradeWindow[] }
+): Promise<TradesAggregates> {
+  try {
+    const response = await queryTradesAggregatesSQS(params);
+    return {
+      available: true,
+      windows: mapTradesAggregates(response),
+      coverageSince: response.coverage_since?.timestamp ?? null,
     };
   } catch (error) {
     const reason = getTradesUnavailableReason(error);

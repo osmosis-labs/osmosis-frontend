@@ -1229,10 +1229,7 @@
     "ariaViewOn": "查看{name}",
     "collapse": "坍塌",
     "info": {
-      "title": "信息",
-      "show": "展示",
-      "collapse": "坍塌",
-      "moreStats": "更多统计数据"
+      "title": "信息"
     },
     "chart": {
       "xHour": "{h} H",
@@ -1260,6 +1257,28 @@
       "of": "{denom}",
       "viewBackingHistory": "查看储备历史"
     }
+  },
+  "tradesAggregates": {
+    "title": "Trading activity",
+    "window24h": "24h",
+    "window7d": "7d",
+    "since": "Since {time}",
+    "stat": {
+      "totalVolume": "total volume",
+      "pricedVolume": "priced volume",
+      "volume": "Volume",
+      "trades": "Trades",
+      "wallets": "Wallets"
+    },
+    "side": {
+      "buy": "Buy",
+      "sell": "Sell"
+    },
+    "filter": {
+      "activeWallet": "Trades by {wallet}",
+      "clear": "Clear filter"
+    },
+    "empty": "No trading activity yet"
   },
   "tradesStream": {
     "title": "Recent trades",

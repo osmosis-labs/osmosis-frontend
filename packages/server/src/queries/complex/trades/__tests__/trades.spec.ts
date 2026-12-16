@@ -1,15 +1,25 @@
 import { ApiClientError } from "@osmosis-labs/utils";
 
 import { AssetLists as MockAssetLists } from "../../../__tests__/mock-asset-lists";
-import { queryTradesSQS, type SQSTrade } from "../../../sidecar/trades";
-import { getTradeDirection, getTrades } from "../index";
+import {
+  queryTradesAggregatesSQS,
+  queryTradesSQS,
+  type SQSTrade,
+  type SQSTradesAggregatesResponse,
+} from "../../../sidecar/trades";
+import { getTradeDirection, getTrades, getTradesAggregates } from "../index";
 
 jest.mock("../../../sidecar/trades", () => {
   const actual = jest.requireActual("../../../sidecar/trades");
-  return { ...actual, queryTradesSQS: jest.fn() };
+  return {
+    ...actual,
+    queryTradesSQS: jest.fn(),
+    queryTradesAggregatesSQS: jest.fn(),
+  };
 });
 
 const mockedQueryTradesSQS = jest.mocked(queryTradesSQS);
+const mockedQueryTradesAggregatesSQS = jest.mocked(queryTradesAggregatesSQS);
 
 const USDC =
   "ibc/498A0751C798A0D9A389AA3691123DADA57DAA4FE165D5C75894505B876BA6E4";
@@ -134,4 +144,69 @@ describe("getTradeDirection", () => {
     expect(getTradeDirection(makeTrade({ direction: "sell" }))).toBe("sell");
     expect(getTradeDirection(makeTrade({ direction: null }))).toBeNull();
   });
+});
+
+describe("getTradesAggregates", () => {
+  beforeEach(() => mockedQueryTradesAggregatesSQS.mockReset());
+
+  const window = {
+    buys: 47,
+    sells: 53,
+    buyVolumeUsd: "1234.5",
+    sellVolumeUsd: null,
+    pricedBuys: 40,
+    pricedSells: 0,
+    distinctBuyers: 12,
+    distinctSellers: 20,
+  };
+
+  it("keeps a null volume undefined, never zero, and keeps counts as-is", async () => {
+    mockedQueryTradesAggregatesSQS.mockResolvedValue({ "24h": window });
+
+    const result = await getTradesAggregates({ poolId: "1464" });
+    if (!result.available) throw new Error("expected available");
+
+    const day = result.windows["24h"];
+    expect(day?.buys).toBe(47);
+    expect(day?.sells).toBe(53);
+    expect(day?.buyVolumeUsd?.toDec().toString()).toBe(
+      "1234.500000000000000000"
+    );
+    expect(day?.sellVolumeUsd).toBeUndefined();
+  });
+
+  it("leaves a missing window absent and drops unknown windows", async () => {
+    mockedQueryTradesAggregatesSQS.mockResolvedValue({
+      "7d": window,
+      "1h": window,
+    } as SQSTradesAggregatesResponse);
+
+    const result = await getTradesAggregates({ coinMinimalDenom: "uosmo" });
+    if (!result.available) throw new Error("expected available");
+
+    expect(Object.keys(result.windows)).toEqual(["7d"]);
+  });
+
+  it("rejects non-integer counts instead of rendering them", async () => {
+    mockedQueryTradesAggregatesSQS.mockResolvedValue({
+      "24h": { ...window, buys: "47" as unknown as number },
+    });
+
+    await expect(getTradesAggregates({ poolId: "1" })).rejects.toThrow();
+  });
+
+  it.each([
+    [503, "notIngested"],
+    [404, "disabled"],
+  ])(
+    "maps HTTP %d to unavailable (%s), not zero counts",
+    async (status, reason) => {
+      mockedQueryTradesAggregatesSQS.mockRejectedValue(apiError(status));
+
+      await expect(getTradesAggregates({ poolId: "1" })).resolves.toEqual({
+        available: false,
+        reason,
+      });
+    }
+  );
 });

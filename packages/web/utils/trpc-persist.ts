@@ -7,6 +7,7 @@ const PERSIST_EXCLUDED_KEYS = [
   "local.bridgeTransfer.getSupportedAssetsBalances",
   // Live trades: a restored page could predate an SQS restart.
   "local.trades.getTrades",
+  "local.trades.getTradesAggregates",
   "trades.olderPages",
 ];
 

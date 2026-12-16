@@ -1229,10 +1229,7 @@
     "ariaViewOn": "Afficher sur {name}",
     "collapse": "Effondrement",
     "info": {
-      "title": "Info",
-      "show": "Montrer",
-      "collapse": "Effondrement",
-      "moreStats": "Plus de statistiques"
+      "title": "Info"
     },
     "chart": {
       "xHour": "{h} H",
@@ -1260,6 +1257,28 @@
       "of": "de {denom}",
       "viewBackingHistory": "Voir l'historique de la couverture"
     }
+  },
+  "tradesAggregates": {
+    "title": "Trading activity",
+    "window24h": "24h",
+    "window7d": "7d",
+    "since": "Since {time}",
+    "stat": {
+      "totalVolume": "total volume",
+      "pricedVolume": "priced volume",
+      "volume": "Volume",
+      "trades": "Trades",
+      "wallets": "Wallets"
+    },
+    "side": {
+      "buy": "Buy",
+      "sell": "Sell"
+    },
+    "filter": {
+      "activeWallet": "Trades by {wallet}",
+      "clear": "Clear filter"
+    },
+    "empty": "No trading activity yet"
   },
   "tradesStream": {
     "title": "Recent trades",

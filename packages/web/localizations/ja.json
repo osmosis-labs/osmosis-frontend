@@ -1229,10 +1229,7 @@
     "ariaViewOn": "{name}で表示する",
     "collapse": "崩壊",
     "info": {
-      "title": "情報",
-      "show": "見せる",
-      "collapse": "崩壊",
-      "moreStats": "詳しい統計"
+      "title": "情報"
     },
     "chart": {
       "xHour": "{h} H",
@@ -1260,6 +1257,28 @@
       "of": "{denom}",
       "viewBackingHistory": "裏付け資産の履歴を見る"
     }
+  },
+  "tradesAggregates": {
+    "title": "Trading activity",
+    "window24h": "24h",
+    "window7d": "7d",
+    "since": "Since {time}",
+    "stat": {
+      "totalVolume": "total volume",
+      "pricedVolume": "priced volume",
+      "volume": "Volume",
+      "trades": "Trades",
+      "wallets": "Wallets"
+    },
+    "side": {
+      "buy": "Buy",
+      "sell": "Sell"
+    },
+    "filter": {
+      "activeWallet": "Trades by {wallet}",
+      "clear": "Clear filter"
+    },
+    "empty": "No trading activity yet"
   },
   "tradesStream": {
     "title": "Recent trades",
