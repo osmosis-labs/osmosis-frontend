@@ -789,7 +789,7 @@ const MIN_TICK_PRICE = 0.000000000001;
  * Allows the user to input either a set fiat price or a percentage related to the current spot price.
  * Also returns relevant spot price for each direction.
  */
-export const useLimitPrice = ({
+const useLimitPrice = ({
   orderDirection,
   baseDenom,
   quoteDenom,

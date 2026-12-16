@@ -272,8 +272,12 @@ export async function getSharePoolBondDurations({
             aggregateApr = aggregateApr.add(superfluidApr);
           }
 
+          // Without the superfluid module these routes error: no delegations.
           const userDelegations = bech32Address
-            ? await querySuperfluidDelegations({ ...params, bech32Address })
+            ? await querySuperfluidDelegations({
+                ...params,
+                bech32Address,
+              }).catch((e) => captureErrorAndReturn(e, undefined))
             : undefined;
           const userPoolDelegation =
             userDelegations?.superfluid_delegation_records.find(
@@ -282,7 +286,10 @@ export async function getSharePoolBondDurations({
             );
           const userUndelegations =
             bech32Address && !userPoolDelegation
-              ? await querySuperfluidUnelegations({ ...params, bech32Address })
+              ? await querySuperfluidUnelegations({
+                  ...params,
+                  bech32Address,
+                }).catch((e) => captureErrorAndReturn(e, undefined))
               : undefined;
           const userPoolUndelegation =
             userUndelegations?.superfluid_delegation_records.find(

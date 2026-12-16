@@ -71,7 +71,7 @@ function sortByAmount(
  * allowlist, not the balances, so quotes the user holds none of stay listed
  * (the Buy tab always offers the defaults; the Sell tab offers every quote).
  */
-export function getUserQuotes(
+function getUserQuotes(
   balances: { denom: string; coin?: CoinPretty }[],
   tab: string | null
 ): AssetWithBalance[] {

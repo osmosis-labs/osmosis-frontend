@@ -1,5 +1,5 @@
 import { createNodeQuery } from "../../create-node-query";
-import { SuperfluidDelegationRecord } from "./types";
+import { isSuperfluidRouteGone, SuperfluidDelegationRecord } from "./types";
 
 export type SuperfluidDelegations = {
   superfluid_delegation_records: SuperfluidDelegationRecord[];
@@ -24,4 +24,5 @@ export const querySuperfluidDelegations = createNodeQuery<
 >({
   path: ({ bech32Address }) =>
     `/osmosis/superfluid/v1beta1/superfluid_delegations/${bech32Address}`,
+  failFast: isSuperfluidRouteGone,
 });

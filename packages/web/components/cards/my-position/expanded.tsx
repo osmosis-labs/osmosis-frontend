@@ -548,7 +548,7 @@ const PositionButton: FunctionComponent<ComponentProps<typeof Button>> = (
   );
 };
 
-export const AssetsInfo: FunctionComponent<
+const AssetsInfo: FunctionComponent<
   {
     title: string;
     assets?: CoinPretty[];

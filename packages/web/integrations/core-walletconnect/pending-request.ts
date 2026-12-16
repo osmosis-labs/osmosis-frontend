@@ -13,7 +13,7 @@
  *  a deadline: if the browser was suspended (e.g. while the user was in the
  *  wallet app) and the approval is processed before the overdue timer fires, it
  *  still goes through, since the user was never told the request stopped. */
-export const WC_REQUEST_TIMEOUT_MS = 120_000;
+const WC_REQUEST_TIMEOUT_MS = 120_000;
 
 const inFlight = new Set<{ reject: () => void }>();
 
@@ -53,11 +53,6 @@ export function subscribeWalletSigned(listener: () => void) {
   return () => {
     signedListeners.delete(listener);
   };
-}
-
-/** True while any WalletConnect request is waiting on the phone. */
-export function hasPendingWalletRequest() {
-  return inFlight.size > 0;
 }
 
 /**
