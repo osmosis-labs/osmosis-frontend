@@ -2224,13 +2224,15 @@ export class SkipBridgeProvider implements BridgeProvider {
    * The route through an alloy member hops through an intermediate chain,
    * where a failed transfer refunds to the sender's own key on that chain. A
    * contract wallet (e.g. a passkey smart wallet) has no key there, so the
-   * route is refused for one. An RPC failure also refuses it.
+   * route is refused for one. An RPC failure also refuses it. An EIP-7702
+   * delegated account's code is only its delegation designator
+   * (`0xef0100` followed by the delegate address); it keeps its own key.
    */
   private async assertSenderHoldsKey(chainId: string, address: string) {
     const code = await this.getViemProvider(chainId).getCode({
       address: address as Address,
     });
-    if (code && code !== "0x") {
+    if (code && code !== "0x" && !/^0xef0100[0-9a-f]{40}$/i.test(code)) {
       throw new BridgeQuoteError({
         bridgeId: SkipBridgeProvider.ID,
         errorType: "UnsupportedQuoteError",
