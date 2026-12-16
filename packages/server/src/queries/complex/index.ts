@@ -9,4 +9,5 @@ export * from "./pools";
 export * from "./portfolio";
 export * from "./staking";
 export * from "./swap";
+export * from "./trades";
 export * from "./transactions";

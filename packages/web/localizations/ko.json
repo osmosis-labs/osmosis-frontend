@@ -1261,6 +1261,31 @@
       "viewBackingHistory": "담보 자산 내역 보기"
     }
   },
+  "tradesStream": {
+    "title": "Recent trades",
+    "since": "Since {time}",
+    "secondsAgo": "seconds ago",
+    "empty": "No trades yet",
+    "walletEmpty": "No trades by this wallet yet",
+    "valueAtIngest": "USD value captured when the trade was indexed, not at the time of the trade",
+    "columns": {
+      "time": "Time",
+      "type": "Type",
+      "sold": "Sold",
+      "received": "Received",
+      "value": "Value",
+      "wallet": "Wallet",
+      "tx": "Transaction"
+    },
+    "direction": {
+      "buy": "Buy",
+      "sell": "Sell"
+    },
+    "unlistedAsset": "Unlisted asset",
+    "filterByWallet": "Show trades by {wallet}",
+    "copyAddress": "Copy address",
+    "viewTx": "View transaction"
+  },
   "osmosisUpdates": {
     "osmosisUpdates": "오스모시스 업데이트!",
     "seeWhatsNew": "새로운 소식 보기"

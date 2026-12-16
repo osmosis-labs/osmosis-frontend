@@ -10,6 +10,7 @@ import {
   portfolioRouter,
   swapRouter,
   tokenfactoryRouter,
+  tradesRouter,
 } from "@osmosis-labs/trpc";
 
 import { localBridgeTransferRouter } from "~/server/api/routers/local-bridge-transfer";
@@ -34,4 +35,5 @@ export const localRouter = createTRPCRouter({
   pools: poolsRouter,
   swapped: swappedRouter,
   tokenfactory: tokenfactoryRouter,
+  trades: tradesRouter,
 });
