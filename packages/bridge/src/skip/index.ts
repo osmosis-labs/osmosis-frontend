@@ -1381,25 +1381,21 @@ export class SkipBridgeProvider implements BridgeProvider {
       }
 
       // IBC shared origin assets
-      const sharedOriginAssets = Object.keys(assets).flatMap((chainID) => {
-        const chainAssets = assets[chainID].assets;
-
-        return chainAssets.filter((asset) => {
-          const skipChain = skipChains.find(
-            (c) => c.chain_id === asset.origin_chain_id
-          );
-
-          return (
-            // All shared origin assets require Packet Forward Middleware (PFM) to be enabled
-            // so assets can be forwarded to destination chain
-            skipChain?.pfm_enabled &&
-            asset.origin_denom.toLowerCase() ===
-              chainAsset.origin_denom.toLowerCase() &&
-            asset.origin_chain_id === chainAsset.origin_chain_id &&
-            asset.denom.toLowerCase() !== chainAsset.denom.toLowerCase()
-          );
-        });
-      });
+      // Every match has the same origin, which must support forwarding.
+      const originChain = skipChains.find(
+        (c) => c.chain_id === chainAsset.origin_chain_id
+      );
+      const sharedOriginAssets = originChain?.pfm_enabled
+        ? Object.values(assets).flatMap(({ assets }) =>
+            assets.filter(
+              (asset) =>
+                asset.origin_chain_id === chainAsset.origin_chain_id &&
+                asset.origin_denom.toLowerCase() ===
+                  chainAsset.origin_denom.toLowerCase() &&
+                asset.denom.toLowerCase() !== chainAsset.denom.toLowerCase()
+            )
+          )
+        : [];
 
       for (const sharedOriginAsset of sharedOriginAssets) {
         // Shared-origin assets are never route-checked.

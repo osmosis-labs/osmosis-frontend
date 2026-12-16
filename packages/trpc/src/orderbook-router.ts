@@ -3,8 +3,10 @@ import {
   captureErrorAndReturn,
   createSortSchema,
   CursorPaginationSchema,
+  getAssetListIndex,
   getOrderbookActiveOrders,
   getOrderbookActiveOrdersSQS,
+  getOrderbookAsset,
   getOrderbookHistoricalOrders,
   getOrderbookMakerFee,
   getOrderbookPools,
@@ -18,7 +20,6 @@ import {
   queryTx,
 } from "@osmosis-labs/server";
 import { Dec, Int } from "@osmosis-labs/unit";
-import { getAssetFromAssetList } from "@osmosis-labs/utils";
 import { z } from "zod";
 
 import { createTRPCRouter, publicProcedure } from "./api";
@@ -81,24 +82,16 @@ export const orderbookRouter = createTRPCRouter({
           const { userOsmoAddress } = input;
           const pools = await getOrderbookPools();
           const activePools = pools.filter((p) => parseInt(p.poolId) < 2065);
-          const contractAddresses = activePools.map((p) => p.contractAddress);
-
-          if (contractAddresses.length === 0 || userOsmoAddress.length === 0)
-            return [];
-          const promises = contractAddresses.map(
-            async (contractOsmoAddress: string) => {
-              const { baseDenom, quoteDenom } = pools.find(
-                (p) => p.contractAddress === contractOsmoAddress
-              )!;
-
-              const quoteAsset = getAssetFromAssetList({
-                coinMinimalDenom: quoteDenom,
-                assetLists: ctx.assetLists,
-              });
-              const baseAsset = getAssetFromAssetList({
-                coinMinimalDenom: baseDenom,
-                assetLists: ctx.assetLists,
-              });
+          if (!activePools.length || !userOsmoAddress.length) return [];
+          const index = getAssetListIndex(ctx.assetLists);
+          const promises = activePools.map(
+            async ({
+              contractAddress: contractOsmoAddress,
+              baseDenom,
+              quoteDenom,
+            }) => {
+              const quoteAsset = getOrderbookAsset(index, quoteDenom);
+              const baseAsset = getOrderbookAsset(index, baseDenom);
               const orders = await getOrderbookActiveOrders({
                 orderbookAddress: contractOsmoAddress,
                 userOsmoAddress: userOsmoAddress,
@@ -228,25 +221,16 @@ export const orderbookRouter = createTRPCRouter({
     .query(async ({ input, ctx }) => {
       const { userOsmoAddress } = input;
       const pools = await getOrderbookPools();
-      const contractAddresses = pools.map((p) => p.contractAddress);
-
-      if (contractAddresses.length === 0 || userOsmoAddress.length === 0)
-        return [];
-
-      const promises = contractAddresses.map(
-        async (contractOsmoAddress: string) => {
-          const { baseDenom, quoteDenom } = pools.find(
-            (p) => p.contractAddress === contractOsmoAddress
-          )!;
-
-          const quoteAsset = getAssetFromAssetList({
-            coinMinimalDenom: quoteDenom,
-            assetLists: ctx.assetLists,
-          });
-          const baseAsset = getAssetFromAssetList({
-            coinMinimalDenom: baseDenom,
-            assetLists: ctx.assetLists,
-          });
+      if (!pools.length || !userOsmoAddress.length) return [];
+      const index = getAssetListIndex(ctx.assetLists);
+      const promises = pools.map(
+        async ({
+          contractAddress: contractOsmoAddress,
+          baseDenom,
+          quoteDenom,
+        }) => {
+          const quoteAsset = getOrderbookAsset(index, quoteDenom);
+          const baseAsset = getOrderbookAsset(index, baseDenom);
           const orders = await getOrderbookActiveOrders({
             orderbookAddress: contractOsmoAddress,
             userOsmoAddress: userOsmoAddress,

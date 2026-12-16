@@ -40,10 +40,11 @@ export async function sortAssetSearchResults<
     return 2;
   };
 
+  const watched = new Set(watchListDenoms);
   const ranked = assets.map((asset) => ({
     asset,
     matchTier: getMatchTier(asset.coinDenom.toUpperCase()),
-    isWatched: watchListDenoms.includes(asset.coinDenom),
+    isWatched: watched.has(asset.coinDenom),
     volume24h: asset.volume24h,
   }));
 
