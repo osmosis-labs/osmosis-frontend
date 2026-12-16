@@ -439,6 +439,7 @@ export const localBridgeTransferRouter = createTRPCRouter({
     }),
 });
 
+const SOLANA_SYSTEM_PROGRAM_ID = "11111111111111111111111111111111";
 const SERVER_SOLANA_RPC_TIMEOUT_MS = 8_000;
 /** Bound simultaneous price lookups after reading token accounts. */
 const SOLANA_BALANCE_CONCURRENCY = 6;
@@ -544,19 +545,24 @@ async function getSolanaTokenBalances(owner: string, mints: string[]) {
       if (!Array.isArray(result?.value) || result.value.length !== batch.length)
         throw new Error("Missing Solana token accounts");
       for (const [i, account] of result.value.entries()) {
-        if (account === null) continue;
+        // Anyone can send SOL to the unused candidate address, which leaves a
+        // System Program account there. It holds no tokens.
+        if (account === null || account.owner === SOLANA_SYSTEM_PROGRAM_ID)
+          continue;
         const { mint, program } = batch[i];
         const info = account.data?.parsed?.info;
         const amount = info?.tokenAmount?.amount;
         if (
           account.owner !== program ||
           info?.mint !== mint ||
-          info.owner !== owner ||
           typeof amount !== "string" ||
           !/^\d{1,20}$/.test(amount) ||
           balances.has(mint)
         )
           throw new Error("Invalid SPL token account");
+        // Legacy SPL Token lets an ATA's owner be reassigned. This wallet can
+        // no longer spend from it, so it holds none of the mint here.
+        if (info.owner !== owner) continue;
         balances.set(mint, BigInt(amount));
       }
     })

@@ -145,10 +145,6 @@ describe("getSupportedAssetsBalances (solana)", () => {
     ["unparsed data", { ...account, data: ["AAAA", "base64"] }],
     ["wrong program", { ...account, owner: SPL_TOKEN_PROGRAM_ID }],
     [
-      "wrong authority",
-      { ...account, data: { parsed: { info: { ...info, owner: MINT } } } },
-    ],
-    [
       "wrong mint",
       { ...account, data: { parsed: { info: { ...info, mint: OWNER } } } },
     ],
@@ -159,6 +155,27 @@ describe("getSupportedAssetsBalances (solana)", () => {
     await expect(
       caller().getSupportedAssetsBalances({ source: solanaSource(1) })
     ).rejects.toThrow("Invalid SPL token account");
+  });
+
+  it.each([
+    [
+      "SOL sent to the unused candidate",
+      { owner: "11111111111111111111111111111111", data: ["", "base64"] },
+    ],
+    [
+      "a reassigned owner",
+      { ...account, data: { parsed: { info: { ...info, owner: MINT } } } },
+    ],
+  ] as const)("counts %s as no balance", async (_, unspendable) => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(
+        Response.json({ result: { value: [null, unspendable] } })
+      );
+    const [balance] = await caller().getSupportedAssetsBalances({
+      source: solanaSource(1),
+    });
+    expect(balance.amount.toCoin().amount).toBe("0");
   });
 
   it.each([

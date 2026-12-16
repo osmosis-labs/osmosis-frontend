@@ -151,9 +151,19 @@ function filterAssetList(
         )
           exact.set(asset.coinMinimalDenom, asset);
       }
+      // A partial denom (e.g. "ibc/498A" or "factory/osmo1...") still finds
+      // the assets it prefixes, as the previous exact Fuse pass did.
+      const prefixed =
+        exact.size || !query
+          ? []
+          : assetListAssets.filter((asset) =>
+              asset.coinMinimalDenom.toUpperCase().startsWith(query)
+            );
       assetListAssets = exact.size
         ? [...exact.values()].slice(0, params.search.limit)
-        : search(assetListAssets, ["symbol", "name"], params.search, 0.2);
+        : prefixed.length
+          ? prefixed.slice(0, params.search.limit)
+          : search(assetListAssets, ["symbol", "name"], params.search, 0.2);
     }
   }
 
