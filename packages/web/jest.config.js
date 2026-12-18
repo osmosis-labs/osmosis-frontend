@@ -50,6 +50,7 @@ const esmModules = [
   "@dao-dao/cosmiframe", // nests its own uuid@9 (ESM), which the "uuid" entry cannot reach
   "uuid",
   "debounce", // v4 publishes ESM only
+  "@tanstack/(react-table|table-core|react-store|store)", // v9 publishes ESM only
   "lightweight-charts", // v5 publishes ESM only
   "@keplr-wallet/unit",
   "@osmosis-labs/utils",
