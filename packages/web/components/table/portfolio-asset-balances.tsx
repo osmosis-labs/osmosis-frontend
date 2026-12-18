@@ -6,8 +6,8 @@ import {
   CellContext,
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import classNames from "classnames";
@@ -68,11 +68,17 @@ type SortKey = NonNullable<
   RouterInputs["edge"]["assets"]["getUserBridgeAssets"]["sort"]
 >["keyPath"];
 
+// Sorting, filtering and paging happen outside the table; it only lays out rows.
+const assetBalancesTableFeatures = tableFeatures({});
+
 export const PortfolioAssetBalancesTable: FunctionComponent<{
   tableTopPadding?: number;
   hideDust: boolean;
   setHideDust: (value: boolean) => void;
 }> = ({ tableTopPadding = 0, hideDust, setHideDust }) => {
+  // The compiler skipped this component under useReactTable (v8). Keep it
+  // that way: the table instance is stable while its row model changes.
+  "use no memo";
   const { watchListDenoms, toggleWatchAssetDenom } = useUserWatchlist();
 
   const showUnverifiedAssetsFromStore = useUserSettingsStore(
@@ -187,8 +193,11 @@ export const PortfolioAssetBalancesTable: FunctionComponent<{
 
   // #region columns
   const columns = useMemo(() => {
-    const columnHelper = createColumnHelper<AssetRow>();
-    return [
+    const columnHelper = createColumnHelper<
+      typeof assetBalancesTableFeatures,
+      AssetRow
+    >();
+    return columnHelper.columns([
       columnHelper.accessor((row) => row, {
         id: "asset",
         header: t("assets.table.asset"),
@@ -242,7 +251,7 @@ export const PortfolioAssetBalancesTable: FunctionComponent<{
           />
         ),
       }),
-    ];
+    ]);
   }, [
     sortKey,
     sortDirection,
@@ -263,15 +272,10 @@ export const PortfolioAssetBalancesTable: FunctionComponent<{
     return columns.filter(({ id }) => id && !collapsedColIds.includes(id));
   }, [columns, width]);
 
-  // eslint-disable-next-line hooks-compat/incompatible-library -- TanStack Table v8 is not compiler-compatible; the compiler skips this component, which is the intended behavior.
-  const table = useReactTable({
+  const table = useTable({
+    features: assetBalancesTableFeatures,
     data: filteredAssetsData,
     columns: collapsedColumns,
-    manualSorting: true,
-    manualFiltering: true,
-    manualPagination: true,
-    enableFilters: false,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   // #region virtualization
@@ -405,7 +409,7 @@ export const PortfolioAssetBalancesTable: FunctionComponent<{
                 onClick={() => router.push(pushUrl)}
               >
                 {rows[virtualRow.index]
-                  .getVisibleCells()
+                  .getAllCells()
                   .map((cell, index, cells) => (
                     <td
                       className={classNames(
@@ -483,7 +487,12 @@ export const PortfolioAssetBalancesTable: FunctionComponent<{
 // table cells
 
 type AssetCellComponent<TProps = {}> = FunctionComponent<
-  CellContext<AssetRow, AssetRow>["row"]["original"] & TProps
+  CellContext<
+    typeof assetBalancesTableFeatures,
+    AssetRow,
+    AssetRow
+  >["row"]["original"] &
+    TProps
 >;
 
 const BalanceCell: AssetCellComponent = ({ amount, usdValue }) => (

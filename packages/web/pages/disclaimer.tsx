@@ -1,5 +1,6 @@
 import type { NextPage } from "next";
-import { NextSeo } from "next-seo";
+import Head from "next/head";
+import { generateNextSeo } from "next-seo/pages";
 
 import { useFeatureFlags, useTranslation } from "~/hooks";
 
@@ -8,10 +9,12 @@ const Disclaimer: NextPage = () => {
   const flags = useFeatureFlags();
   return (
     <section className="bg-osmoverse-900 pt-20">
-      <NextSeo
-        title={t("seo.disclaimer.title")}
-        description={t("seo.disclaimer.description")}
-      />
+      <Head>
+        {generateNextSeo({
+          title: t("seo.disclaimer.title"),
+          description: t("seo.disclaimer.description"),
+        })}
+      </Head>
       <div className="mx-auto max-w-container overflow-y-auto p-5 md:h-full">
         <div className="text-center">
           <span>Osmosis Disclaimer</span>

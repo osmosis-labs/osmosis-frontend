@@ -1,6 +1,7 @@
+import Head from "next/head";
 import { useRouter } from "next/router";
 import Script from "next/script";
-import { NextSeo } from "next-seo";
+import { generateNextSeo } from "next-seo/pages";
 import { FunctionComponent, useEffect, useMemo, useState } from "react";
 
 import { SkeletonLoader } from "~/components/loaders/skeleton-loader";
@@ -104,7 +105,9 @@ const Pool: FunctionComponent = () => {
           strategy="afterInteractive"
         />
       )}
-      <NextSeo title={t("seo.pool.title", { id: poolId })} />
+      <Head>
+        {generateNextSeo({ title: t("seo.pool.title", { id: poolId }) })}
+      </Head>
       {pool && Boolean(poolId) && !isOrderbookPool && (
         <TradeTokens
           className="md:!p-0"

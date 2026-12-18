@@ -9,7 +9,7 @@ import { CoinPretty, Dec } from "@osmosis-labs/unit";
 import type { KVStore } from "@osmosis-labs/utils";
 import dayjs from "dayjs";
 import { FunctionComponent, useEffect, useRef } from "react";
-import { toast } from "react-toastify";
+import { toast } from "react-toastify/unstyled";
 import { createStore, StoreApi } from "zustand/vanilla";
 
 import { displayToast, ToastType } from "~/components/alert";

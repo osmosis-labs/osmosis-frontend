@@ -14,16 +14,16 @@
     "report-fleet-balances": "npx tsx scripts/report-fleet-balances.ts"
   },
   "dependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.0",
     "@xhmikosr/decompress": "11.1.4"
   },
   "devDependencies": {
     "@cosmjs/cosmwasm-stargate": "0.36.2",
     "@cosmjs/proto-signing": "0.36.2",
     "@cosmjs/stargate": "0.36.2",
-    "@types/node": "22.17.1",
-    "bignumber.js": "9.1.2",
-    "dotenv": "17.2.1",
+    "@types/node": "24.19.5",
+    "bignumber.js": "11.1.5",
+    "dotenv": "18.0.10",
     "tsx": "^4.23.15",
     "typescript": "6.0.3"
   }

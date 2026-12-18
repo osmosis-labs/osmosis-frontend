@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 import { runWithFailureLimit } from "../utils";
 
 const groupsOf = (count: number) =>

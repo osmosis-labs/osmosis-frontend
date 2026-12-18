@@ -1,5 +1,5 @@
 import React, { PropsWithChildren, useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "react-toastify/unstyled";
 
 import { displayToast, ToastType } from "~/components/alert";
 import { Button } from "~/components/ui/button";
