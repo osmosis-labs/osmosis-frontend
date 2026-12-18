@@ -14,7 +14,7 @@
     "report-fleet-balances": "npx tsx scripts/report-fleet-balances.ts"
   },
   "dependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.0",
     "@xhmikosr/decompress": "11.1.4"
   },
   "devDependencies": {
