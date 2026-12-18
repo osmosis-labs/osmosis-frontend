@@ -1,6 +1,7 @@
 import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
 import { Dec, PricePretty } from "@osmosis-labs/unit";
 import { formatICNSName, shorten } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -54,7 +55,7 @@ import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase, ModalBaseProps } from "~/modals/base";
 import { useProfileStore } from "~/stores/profile-store";
 import { formatPretty } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const QRCode = dynamic(() =>
   import("~/components/qrcode").then((module) => module.QRCode)
@@ -63,6 +64,7 @@ const QRCode = dynamic(() =>
 export const ProfileModal: FunctionComponent<
   ModalBaseProps & { icnsName?: string }
 > = memo((props) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { width } = useWindowSize();
   const { currentAvatar, setCurrentAvatar } = useProfileStore();
@@ -96,14 +98,16 @@ export const ProfileModal: FunctionComponent<
 
   const address = walletAddress ?? "";
 
-  const { data: userOsmoAsset } = api.edge.assets.getUserAsset.useQuery(
-    {
-      findMinDenomOrSymbol: "OSMO",
-      userOsmoAddress: walletAddress ?? "",
-    },
-    {
-      enabled: Boolean(walletAddress) && typeof walletAddress === "string",
-    }
+  const { data: userOsmoAsset } = useQuery(
+    api.edge.assets.getUserAsset.queryOptions(
+      {
+        findMinDenomOrSymbol: "OSMO",
+        userOsmoAddress: walletAddress ?? "",
+      },
+      {
+        enabled: Boolean(walletAddress) && typeof walletAddress === "string",
+      }
+    )
   );
 
   const onCopyAddress = () => {
@@ -466,6 +470,7 @@ const OneClickTradingProfileSection: FunctionComponent<{
   setShow1CTSettings: (value: boolean) => void;
   onRestartSession: () => void;
 }> = ({ setShow1CTSettings, onRestartSession }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { isOneClickTradingExpired, oneClickTradingInfo } =
     useOneClickTradingSession();
@@ -474,8 +479,8 @@ const OneClickTradingProfileSection: FunctionComponent<{
   const { address } = useWallet();
 
   const shouldFetchSessionAuthenticator = !!address && !!oneClickTradingInfo;
-  const { data: sessionAuthenticator } =
-    api.local.oneClickTrading.getSessionAuthenticator.useQuery(
+  const { data: sessionAuthenticator } = useQuery(
+    api.local.oneClickTrading.getSessionAuthenticator.queryOptions(
       {
         userOsmoAddress: address ?? "",
         publicKey: oneClickTradingInfo?.publicKey ?? "",
@@ -486,7 +491,8 @@ const OneClickTradingProfileSection: FunctionComponent<{
         staleTime: 15_000, // 15 seconds
         retry: false,
       }
-    );
+    )
+  );
 
   return (
     <div

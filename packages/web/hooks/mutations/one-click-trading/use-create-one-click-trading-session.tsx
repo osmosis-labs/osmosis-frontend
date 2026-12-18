@@ -19,7 +19,11 @@ import {
   unixNanoSecondsToSeconds,
   unixSecondsToNanoSeconds,
 } from "@osmosis-labs/utils";
-import { useMutation, UseMutationOptions } from "@tanstack/react-query";
+import {
+  useMutation,
+  UseMutationOptions,
+  useQueryClient,
+} from "@tanstack/react-query";
 import dayjs from "dayjs";
 
 import { displayToast, ToastType } from "~/components/alert";
@@ -29,7 +33,12 @@ import { OsmosisChainInfo } from "~/config/chain";
 import { useTranslation } from "~/hooks/language";
 import { useWallet } from "~/hooks/use-wallet";
 import { displayHumanizedTime, humanizeTime } from "~/utils/date";
-import { api, RouterInputs, RouterOutputs } from "~/utils/trpc";
+import {
+  RouterInputs,
+  RouterOutputs,
+  type TRPCUtils,
+  useTRPC,
+} from "~/utils/trpc";
 
 export class CreateOneClickSessionError extends Error {
   constructor(message: string) {
@@ -124,6 +133,27 @@ function getOneClickTradingSessionAuthenticator({
   };
 }
 
+type FetchSessionAuthenticator = (
+  input: RouterInputs["local"]["oneClickTrading"]["getSessionAuthenticator"]
+) => Promise<
+  RouterOutputs["local"]["oneClickTrading"]["getSessionAuthenticator"]
+>;
+
+/**
+ * `fallbackGetAuthenticatorId` for {@link getAuthenticatorIdFromTx}: fetches
+ * the session authenticator through the query cache, as
+ * `utils.local.oneClickTrading.getSessionAuthenticator.fetch` did.
+ */
+export function makeFetchSessionAuthenticator({
+  api,
+  queryClient,
+}: TRPCUtils): FetchSessionAuthenticator {
+  return (input) =>
+    queryClient.query(
+      api.local.oneClickTrading.getSessionAuthenticator.queryOptions(input)
+    );
+}
+
 export async function getAuthenticatorIdFromTx({
   events,
   userOsmoAddress,
@@ -133,11 +163,7 @@ export async function getAuthenticatorIdFromTx({
   events: DeliverTxResponse["events"];
   userOsmoAddress: string;
   publicKey: string;
-  fallbackGetAuthenticatorId: (
-    input: RouterInputs["local"]["oneClickTrading"]["getSessionAuthenticator"]
-  ) => Promise<
-    RouterOutputs["local"]["oneClickTrading"]["getSessionAuthenticator"]
-  >;
+  fallbackGetAuthenticatorId: FetchSessionAuthenticator;
 }) {
   let authenticatorId: string | undefined = events
     ?.find(
@@ -278,20 +304,21 @@ export async function makeCreate1CTSessionMessage({
   spendLimitTokenDecimals,
   additionalAuthenticatorsToRemove,
   userOsmoAddress,
-  apiUtils,
+  trpcUtils,
 }: {
   transaction1CTParams: OneClickTradingTransactionParams;
   spendLimitTokenDecimals: number;
   additionalAuthenticatorsToRemove?: bigint[];
   userOsmoAddress: string;
-  apiUtils: ReturnType<typeof api.useUtils>;
+  trpcUtils: TRPCUtils;
 }) {
   let authenticators: ParsedAuthenticator[];
   try {
-    ({ authenticators } =
-      await apiUtils.local.oneClickTrading.getAuthenticators.fetch({
+    ({ authenticators } = await trpcUtils.queryClient.query(
+      trpcUtils.api.local.oneClickTrading.getAuthenticators.queryOptions({
         userOsmoAddress,
-      }));
+      })
+    ));
   } catch (error) {
     throw new CreateOneClickSessionError(
       "Failed to fetch account public key and authenticators."
@@ -420,7 +447,8 @@ export const useCreateOneClickTradingSession = ({
   const walletApi = useWallet();
   const { signAndBroadcast, getChainWallet } = walletApi;
 
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
 
   return useMutation({
@@ -458,7 +486,7 @@ export const useCreateOneClickTradingSession = ({
           spendLimitTokenDecimals,
           additionalAuthenticatorsToRemove,
           userOsmoAddress,
-          apiUtils,
+          trpcUtils: { api, queryClient },
         });
 
       const tx = await new Promise<DeliverTxResponse>((resolve, reject) => {
@@ -487,8 +515,10 @@ export const useCreateOneClickTradingSession = ({
         privateKey: key,
         tx,
         userOsmoAddress,
-        fallbackGetAuthenticatorId:
-          apiUtils.local.oneClickTrading.getSessionAuthenticator.fetch,
+        fallbackGetAuthenticatorId: makeFetchSessionAuthenticator({
+          api,
+          queryClient,
+        }),
         walletApi,
         allowedMessages,
         sessionPeriod,

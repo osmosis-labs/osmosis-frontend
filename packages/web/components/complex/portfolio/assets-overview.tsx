@@ -6,6 +6,7 @@ import type {
 import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
 import { PricePretty } from "@osmosis-labs/unit";
 import { Dec, RatePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import dayjs from "dayjs";
 import { AreaData, Time } from "lightweight-charts";
@@ -31,7 +32,7 @@ import { Button } from "~/components/ui/button";
 import { useTranslation, useWalletSelect, useWindowSize } from "~/hooks";
 import { useBridgeStore } from "~/hooks/bridge";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const CHART_CONTAINER_HEIGHT = 468;
 
@@ -151,6 +152,7 @@ export const AssetsOverview: FunctionComponent<
   unpricedAssets = [],
   isTotalValueFetched,
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { startBridge, fiatRampSelection } = useBridgeStore(
     useShallow((state) => ({
@@ -185,20 +187,22 @@ export const AssetsOverview: FunctionComponent<
     error,
     isFetching: isPortfolioOverTimeFetching,
     refetch: refetchPortfolioOverTime,
-  } = api.local.portfolio.getPortfolioOverTime.useQuery(
-    {
-      address,
-      range,
-    },
-    {
-      enabled: Boolean(isWalletConnected && walletAddress),
-      select: (data) => {
-        if (totalValue && !isTotalValueUnknown && data.length > 0) {
-          data[data.length - 1].value = +totalValue.toDec().toString();
-        }
-        return data;
+  } = useQuery(
+    api.local.portfolio.getPortfolioOverTime.queryOptions(
+      {
+        address,
+        range,
       },
-    }
+      {
+        enabled: Boolean(isWalletConnected && walletAddress),
+        select: (data) => {
+          if (totalValue && !isTotalValueUnknown && data.length > 0) {
+            data[data.length - 1].value = +totalValue.toDec().toString();
+          }
+          return data;
+        },
+      }
+    )
   );
 
   useEffect(() => {

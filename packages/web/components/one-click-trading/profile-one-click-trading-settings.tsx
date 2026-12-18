@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { displayErrorRemovingSessionToast } from "~/components/alert/one-click-trading-toasts";
 import { isRejectedTxErrorMessage } from "~/components/alert/prettify";
 import { OneClickTradingSettings } from "~/components/one-click-trading/one-click-trading-settings";
@@ -5,7 +7,7 @@ import { useOneClickTradingParams, useOneClickTradingSession } from "~/hooks";
 import { useCreateOneClickTradingSession } from "~/hooks/mutations/one-click-trading";
 import { useRemoveOneClickTradingSession } from "~/hooks/mutations/one-click-trading/use-remove-one-click-trading-session";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const ProfileOneClickTradingSettings = ({
   onGoBack,
@@ -14,6 +16,7 @@ export const ProfileOneClickTradingSettings = ({
   onGoBack: () => void;
   onClose: () => void;
 }) => {
+  const api = useTRPC();
   const { oneClickTradingInfo, isOneClickTradingEnabled, isLoadingInfo } =
     useOneClickTradingSession();
   const { address } = useWallet();
@@ -22,17 +25,19 @@ export const ProfileOneClickTradingSettings = ({
   const {
     data: sessionAuthenticator,
     isLoading: isLoadingSessionAuthenticator,
-  } = api.local.oneClickTrading.getSessionAuthenticator.useQuery(
-    {
-      userOsmoAddress: address ?? "",
-      publicKey: oneClickTradingInfo?.publicKey ?? "",
-    },
-    {
-      enabled: shouldFetchSessionAuthenticator,
-      gcTime: 15_000, // 15 seconds
-      staleTime: 15_000, // 15 seconds
-      retry: false,
-    }
+  } = useQuery(
+    api.local.oneClickTrading.getSessionAuthenticator.queryOptions(
+      {
+        userOsmoAddress: address ?? "",
+        publicKey: oneClickTradingInfo?.publicKey ?? "",
+      },
+      {
+        enabled: shouldFetchSessionAuthenticator,
+        gcTime: 15_000, // 15 seconds
+        staleTime: 15_000, // 15 seconds
+        retry: false,
+      }
+    )
   );
 
   const create1CTSession = useCreateOneClickTradingSession({

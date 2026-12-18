@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import Link from "next/link";
 import { FunctionComponent, ReactNode, useMemo } from "react";
@@ -7,7 +8,7 @@ import { SkeletonLoader } from "~/components/loaders/skeleton-loader";
 import { EntityImage } from "~/components/ui/entity-image";
 import { Breakpoint, useTranslation, useWindowSize } from "~/hooks";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { api, RouterOutputs } from "~/utils/trpc";
+import { RouterOutputs, useTRPC } from "~/utils/trpc";
 
 import { CustomClasses } from "../types";
 
@@ -75,19 +76,23 @@ const HighlightsGrid: FunctionComponent<HighlightsProps> = ({
   onSelectAllTopGainers,
   className,
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { width } = useWindowSize();
 
   const isLargeTablet = width < Breakpoint.xl && width > Breakpoint.lg;
 
-  const { data: topNewAssets, isLoading: isTopNewAssetsLoading } =
-    api.edge.assets.getTopNewAssets.useQuery({
+  const { data: topNewAssets, isLoading: isTopNewAssetsLoading } = useQuery(
+    api.edge.assets.getTopNewAssets.queryOptions({
       topN: isLargeTablet ? 3 : undefined,
-    });
+    })
+  );
   const { data: topUpcomingAssets, isLoading: isTopUpcomingAssetsLoading } =
-    api.edge.assets.getTopUpcomingAssets.useQuery({
-      topN: isLargeTablet ? 3 : undefined,
-    });
+    useQuery(
+      api.edge.assets.getTopUpcomingAssets.queryOptions({
+        topN: isLargeTablet ? 3 : undefined,
+      })
+    );
 
   const hasNewAssets =
     !isTopNewAssetsLoading && (topNewAssets ?? []).length > 0;
@@ -116,10 +121,12 @@ const HighlightsGrid: FunctionComponent<HighlightsProps> = ({
   const topGainerCount =
     isLargeTablet || (isHighlightLayoutSettled && isGainersOnly) ? 6 : 3;
   const { data: topGainerAssets, isLoading: isTopGainerAssetsLoading } =
-    api.edge.assets.getTopGainerAssets.useQuery(
-      { topN: topGainerCount },
-      // A failing server times out after about 12 s; one retry is enough.
-      { retry: 1 }
+    useQuery(
+      api.edge.assets.getTopGainerAssets.queryOptions(
+        { topN: topGainerCount },
+        // A failing server times out after about 12 s; one retry is enough.
+        { retry: 1 }
+      )
     );
   // Hidden when it has nothing to show, e.g. while market data is unavailable.
   const hasTopGainers =

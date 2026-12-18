@@ -2,6 +2,7 @@ import type { OneClickTradingInfo } from "@osmosis-labs/tx";
 import { makeRemoveAuthenticatorMsg } from "@osmosis-labs/tx";
 import { OneClickTradingTransactionParams } from "@osmosis-labs/types";
 import { Dec, PricePretty } from "@osmosis-labs/unit";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo } from "react";
 import { useAsync, useLocalStorage } from "react-use";
 import { create } from "zustand";
@@ -15,7 +16,7 @@ import {
 import { useOneClickTradingSession } from "~/hooks/one-click-trading/use-one-click-trading-session";
 import { useWallet } from "~/hooks/use-wallet";
 import { trimPlaceholderZeros } from "~/utils/number";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const use1CTSwapReviewStore = create<{
   transaction1CTParams?: OneClickTradingTransactionParams;
@@ -124,7 +125,8 @@ export function useOneClickTradingSwapReview({
 }
 
 export function use1CTSwapReviewMessages() {
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
 
   const { address } = useWallet();
 
@@ -150,17 +152,19 @@ export function use1CTSwapReviewMessages() {
     data: sessionAuthenticator,
     isLoading: isLoadingSessionAuthenticator,
     error: sessionAuthenticatorError,
-  } = api.local.oneClickTrading.getSessionAuthenticator.useQuery(
-    {
-      userOsmoAddress: address ?? "",
-      publicKey: oneClickTradingInfo?.publicKey ?? "",
-    },
-    {
-      enabled: enabledFetchingSessionAuthenticator,
-      gcTime: 15_000, // 15 seconds
-      staleTime: 15_000, // 15 seconds
-      retry: false,
-    }
+  } = useQuery(
+    api.local.oneClickTrading.getSessionAuthenticator.queryOptions(
+      {
+        userOsmoAddress: address ?? "",
+        publicKey: oneClickTradingInfo?.publicKey ?? "",
+      },
+      {
+        enabled: enabledFetchingSessionAuthenticator,
+        gcTime: 15_000, // 15 seconds
+        staleTime: 15_000, // 15 seconds
+        retry: false,
+      }
+    )
   );
 
   const shouldSend1CTTx = useMemo(() => {
@@ -181,7 +185,7 @@ export function use1CTSwapReviewMessages() {
 
       if (transaction1CTParams.isOneClickEnabled) {
         const result = await makeCreate1CTSessionMessage({
-          apiUtils,
+          trpcUtils: { api, queryClient },
           transaction1CTParams,
           spendLimitTokenDecimals,
           userOsmoAddress: address,
@@ -207,7 +211,8 @@ export function use1CTSwapReviewMessages() {
       };
     }, [
       address,
-      apiUtils,
+      api,
+      queryClient,
       oneClickTradingInfo,
       sessionAuthenticator,
       shouldSend1CTTx,
@@ -240,8 +245,9 @@ function useOneClickRemainingSpendLimit({
   transactionParams?: OneClickTradingTransactionParams;
   oneClickTradingInfo?: OneClickTradingInfo;
 }) {
-  const { data: amountSpentData } =
-    api.local.oneClickTrading.getAmountSpent.useQuery(
+  const api = useTRPC();
+  const { data: amountSpentData } = useQuery(
+    api.local.oneClickTrading.getAmountSpent.queryOptions(
       {
         authenticatorId: oneClickTradingInfo?.authenticatorId ?? "",
         userOsmoAddress: oneClickTradingInfo?.userOsmoAddress ?? "",
@@ -249,7 +255,8 @@ function useOneClickRemainingSpendLimit({
       {
         enabled: enabled && !!oneClickTradingInfo,
       }
-    );
+    )
+  );
 
   const remainingSpendLimit = useMemo(
     () =>

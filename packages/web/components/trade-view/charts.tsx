@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import Script from "next/script";
 import { FunctionComponent, useMemo } from "react";
 
@@ -6,7 +7,7 @@ import { ChartUnavailable } from "~/components/chart/price-historical";
 import { TRADING_VIEW_LOADER_SRC } from "~/components/trade-view/prefetch-chart";
 import { useChartOrderLines } from "~/components/trade-view/use-chart-order-lines";
 import { historicalDatafeed } from "~/utils/trading-view";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * USD price chart of a single asset, as on the asset page. With `quote` (or
@@ -19,9 +20,10 @@ export const AssetUsdChart: FunctionComponent<{
   poolId?: string;
 }> = ({ coinDenom, quote, poolId }) => {
   const priceLines = useChartOrderLines({ base: coinDenom, quote, poolId });
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
   const datafeed = useMemo(
-    () => historicalDatafeed({ apiUtils }),
+    () => historicalDatafeed({ api, queryClient }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );

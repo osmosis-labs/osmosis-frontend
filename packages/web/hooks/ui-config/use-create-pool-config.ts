@@ -1,8 +1,9 @@
 import { fromBech32 } from "@cosmjs/encoding";
 import type { AppCurrency, CoinPretty, RatePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useReducer } from "react";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import {
   CreatePoolBalance,
@@ -102,14 +103,17 @@ export function useCreatePoolConfig(
   bech32Address: string,
   opts: CreatePoolConfigOpts = DefaultCreatePoolOpts
 ): CreatePoolConfig {
+  const api = useTRPC();
   const [state, dispatch] = useReducer(
     createPoolReducer,
     initialCreatePoolState
   );
 
-  const { data: balanceData } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address },
-    { enabled: Boolean(bech32Address) }
+  const { data: balanceData } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
+      { bech32Address },
+      { enabled: Boolean(bech32Address) }
+    )
   );
   const balances = useMemo<CreatePoolBalance[]>(
     () =>

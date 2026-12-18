@@ -3,10 +3,11 @@ import type { OneClickTradingInfo } from "@osmosis-labs/tx";
 import { OneClickTradingTransactionParams } from "@osmosis-labs/types";
 import { Dec, DecUtils, PricePretty } from "@osmosis-labs/unit";
 import { OneClickTradingMaxGasLimit, runIfFn } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import { SetStateAction, useCallback, useMemo, useState } from "react";
 
 import { compare1CTTransactionParams } from "~/components/one-click-trading/one-click-trading-settings";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export function getParametersFromOneClickTradingInfo({
   oneClickTradingInfo,
@@ -64,8 +65,10 @@ export function useOneClickTradingParams({
   oneClickTradingInfo?: OneClickTradingInfo;
   defaultIsOneClickEnabled?: boolean;
 } = {}) {
-  const { data: defaultParams, isLoading } =
-    api.local.oneClickTrading.getParameters.useQuery();
+  const api = useTRPC();
+  const { data: defaultParams, isLoading } = useQuery(
+    api.local.oneClickTrading.getParameters.queryOptions()
+  );
 
   const [draftParams, setDraftParams] = useState<
     OneClickTradingTransactionParams | undefined

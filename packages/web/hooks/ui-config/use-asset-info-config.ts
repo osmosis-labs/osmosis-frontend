@@ -3,11 +3,12 @@ import {
   type TokenHistoricalPrice,
 } from "@osmosis-labs/server";
 import { PricePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import { Time } from "lightweight-charts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { timepointToString } from "~/components/chart/light-weight-charts/utils";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import {
   type AssetChartDataType,
@@ -126,6 +127,7 @@ export const useAssetInfoConfig = (
   coingeckoId?: string,
   realtime?: boolean
 ): AssetInfoConfig => {
+  const api = useTRPC();
   const key = `${denom}|${coinMinimalDenom ?? ""}`;
 
   const [storedUi, setStoredUi] = useState(() => initialUiState(key));
@@ -171,27 +173,29 @@ export const useAssetInfoConfig = (
     dataUpdatedAt: historicalUpdatedAt,
     isLoading,
     isError,
-  } = api.edge.assets.getAssetHistoricalPrice.useQuery(
-    {
-      coinMinimalDenom: coinMinimalDenom ?? denom,
-      timeFrame: {
-        custom: customTimeFrame,
-      },
-      realtime,
-    },
-    {
-      enabled: Boolean(coinMinimalDenom ?? denom),
-      staleTime: realtime ? 3000 : 1000 * 60 * 3,
-      gcTime: realtime ? 3000 : 1000 * 60 * 6,
-      // The procedure's defaults skip focus refetches; realtime prices still
-      // need them.
-      refetchOnWindowFocus: Boolean(realtime),
-      trpc: {
-        context: {
-          skipBatch: true,
+  } = useQuery(
+    api.edge.assets.getAssetHistoricalPrice.queryOptions(
+      {
+        coinMinimalDenom: coinMinimalDenom ?? denom,
+        timeFrame: {
+          custom: customTimeFrame,
         },
+        realtime,
       },
-    }
+      {
+        enabled: Boolean(coinMinimalDenom ?? denom),
+        staleTime: realtime ? 3000 : 1000 * 60 * 3,
+        gcTime: realtime ? 3000 : 1000 * 60 * 6,
+        // The procedure's defaults skip focus refetches; realtime prices still
+        // need them.
+        refetchOnWindowFocus: Boolean(realtime),
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   // CoinGecko fills in when our price history is empty or failed (realtime requests
@@ -215,27 +219,29 @@ export const useAssetInfoConfig = (
     dataUpdatedAt: coingeckoUpdatedAt,
     isLoading: isLoadingCoingecko,
     isError: isErrorCoingecko,
-  } = api.edge.assets.getCoingeckoAssetHistoricalPrice.useQuery(
-    {
-      /**
-       * We need to add a fallback but just to avoid ts errors,
-       * using `enabled` prop we make sure that we do not trigger
-       * the query if the id is undefined
-       */
-      id: coingeckoId ?? "",
-      timeFrame: historicalRange,
-    },
-    {
-      select: selectCoingeckoData,
-      enabled: enableCoinGecko,
-      staleTime: 1000 * 60 * 3, // 3 minutes
-      gcTime: 1000 * 60 * 6, // 6 minutes
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useQuery(
+    api.edge.assets.getCoingeckoAssetHistoricalPrice.queryOptions(
+      {
+        /**
+         * We need to add a fallback but just to avoid ts errors,
+         * using `enabled` prop we make sure that we do not trigger
+         * the query if the id is undefined
+         */
+        id: coingeckoId ?? "",
+        timeFrame: historicalRange,
       },
-    }
+      {
+        select: selectCoingeckoData,
+        enabled: enableCoinGecko,
+        staleTime: 1000 * 60 * 3, // 3 minutes
+        gcTime: 1000 * 60 * 6, // 6 minutes
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   const historicalData =
@@ -264,8 +270,8 @@ export const useAssetInfoConfig = (
   // window + 30min cache so timeframe switches don't refetch and a
   // transitioning asset still recovers within minutes. The pill copy is
   // day-precision anyway, so 5min lag isn't user-visible.
-  const { data: latestPricePoint, dataUpdatedAt: latestUpdatedAt } =
-    api.edge.assets.getAssetLatestPricePoint.useQuery(
+  const { data: latestPricePoint, dataUpdatedAt: latestUpdatedAt } = useQuery(
+    api.edge.assets.getAssetLatestPricePoint.queryOptions(
       {
         coinMinimalDenom: coinMinimalDenom ?? denom,
         realtime,
@@ -276,7 +282,8 @@ export const useAssetInfoConfig = (
         gcTime: 1000 * 60 * 30,
         trpc: { context: { skipBatch: true } },
       }
-    );
+    )
+  );
 
   // A settled `null` (cascade found no data) and `undefined` (not loaded)
   // both mean there is no timestamp.

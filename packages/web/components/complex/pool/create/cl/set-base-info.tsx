@@ -10,6 +10,7 @@ import {
 } from "@headlessui/react";
 import { prepareCreateConcentratedPoolMsg } from "@osmosis-labs/tx";
 import { Dec, RatePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import { Fragment, memo, useMemo, useState } from "react";
 
 import { Icon } from "~/components/assets/icon";
@@ -31,7 +32,7 @@ import { TokenSelectModal } from "~/modals";
 import { useUserSettingsStore } from "~/stores/user-settings-store";
 import { formatPretty } from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 interface SetBaseInfosProps {
   config: CreatePoolConfig;
@@ -55,6 +56,7 @@ export const SetBaseInfos = memo(
     setPoolId,
     onUseExistingPool,
   }: SetBaseInfosProps) => {
+    const api = useTRPC();
     const { t } = useTranslation();
 
     const showUnverifiedAssets = useUserSettingsStore(
@@ -64,11 +66,12 @@ export const SetBaseInfos = memo(
     const { signAndBroadcast, transactionContext } = useWallet();
     const { showPreviewAssets } = useShowPreviewAssets();
 
-    const { data: tokens, isLoading: isLoadingTokens } =
-      api.local.concentratedLiquidity.getTokens.useQuery({
+    const { data: tokens, isLoading: isLoadingTokens } = useQuery(
+      api.local.concentratedLiquidity.getTokens.queryOptions({
         includePreview: showPreviewAssets,
         onlyVerified: showUnverifiedAssets === false,
-      });
+      })
+    );
 
     const quoteTokens = useMemo(() => {
       return tokens
@@ -83,8 +86,9 @@ export const SetBaseInfos = memo(
         });
     }, [tokens, selectedQuote]);
 
-    const { data: clParams } =
-      api.local.concentratedLiquidity.getClParams.useQuery();
+    const { data: clParams } = useQuery(
+      api.local.concentratedLiquidity.getClParams.queryOptions()
+    );
 
     const [selectedSpread, setSelectedSpread] = useState(
       "0.000000000000000000"
@@ -121,16 +125,18 @@ export const SetBaseInfos = memo(
       selectedBase?.token.coinDecimals === 18 &&
       selectedQuote?.token.coinDecimals === 6;
 
-    const { data: basePrice, isLoading: isBasePriceLoading } =
-      api.edge.assets.getAssetPrice.useQuery(
+    const { data: basePrice, isLoading: isBasePriceLoading } = useQuery(
+      api.edge.assets.getAssetPrice.queryOptions(
         { coinMinimalDenom: selectedBase?.token.coinMinimalDenom ?? "" },
         { enabled: is18DecimalBase && !!selectedBase?.token.coinMinimalDenom }
-      );
-    const { data: quotePrice, isLoading: isQuotePriceLoading } =
-      api.edge.assets.getAssetPrice.useQuery(
+      )
+    );
+    const { data: quotePrice, isLoading: isQuotePriceLoading } = useQuery(
+      api.edge.assets.getAssetPrice.queryOptions(
         { coinMinimalDenom: selectedQuote?.token.coinMinimalDenom ?? "" },
         { enabled: is18DecimalBase && !!selectedQuote?.token.coinMinimalDenom }
-      );
+      )
+    );
 
     // Block 18-decimal base paired with 6-decimal quote unless price is known
     // and base is worth at least 100x the quote asset. No price = blocked.

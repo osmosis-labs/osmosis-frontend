@@ -6871,7 +6871,7 @@ __metadata:
     "@osmosis-labs/types": "npm:^1.0.0"
     "@osmosis-labs/unit": "npm:0.10.24-ibc.go.v7.hot.fix"
     "@osmosis-labs/utils": "npm:^1.0.0"
-    "@trpc/server": "npm:^11.19.0"
+    "@trpc/server": "npm:^11.36.12"
     jest: "npm:^30.5.2"
     oxfmt: "npm:^0.79.0"
     oxlint: "npm:^1.97.0"
@@ -7005,10 +7005,9 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^6.1.4"
     "@testing-library/react": "npm:^16.3.3"
-    "@trpc/client": "npm:^11.19.0"
-    "@trpc/next": "npm:^11.19.0"
-    "@trpc/react-query": "npm:^11.19.0"
-    "@trpc/server": "npm:^11.19.0"
+    "@trpc/client": "npm:^11.36.12"
+    "@trpc/server": "npm:^11.36.12"
+    "@trpc/tanstack-react-query": "npm:^11.36.12"
     "@types/debounce": "npm:^1.2.1"
     "@types/jest-in-case": "npm:^1.0.9"
     "@types/jsdom": "npm:^21.1.7"
@@ -10662,62 +10661,51 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@trpc/client@npm:^11.19.0":
-  version: 11.19.0
-  resolution: "@trpc/client@npm:11.19.0"
+"@trpc/client@npm:^11.36.12":
+  version: 11.36.12
+  resolution: "@trpc/client@npm:11.36.12"
   peerDependencies:
-    "@trpc/server": 11.19.0
+    "@trpc/server": 11.36.12
     typescript: ">=5.7.2"
-  bin:
-    intent: bin/intent.js
-  checksum: 10c0/343aeb48bc71940049e2829a2b1e832c504a03e204e3f24a724d6f2248b3267a266029a38fdf0c2d1bdbf7b732e21bec75f264f06c1a278128cc5930ee5ffc08
+  checksum: 10c0/295012ed4c3c7a92fc00b0195a908b328aab1b710d41ad1af08f034079722f1687e6b9b326032b79752032411ef69488a1183e53bf8e2caf28f298818ff552e3
   languageName: node
   linkType: hard
 
-"@trpc/next@npm:^11.19.0":
-  version: 11.19.0
-  resolution: "@trpc/next@npm:11.19.0"
+"@trpc/server@npm:^11.36.12":
+  version: 11.36.12
+  resolution: "@trpc/server@npm:11.36.12"
   peerDependencies:
-    "@tanstack/react-query": ^5.59.15
-    "@trpc/client": 11.19.0
-    "@trpc/react-query": 11.19.0
-    "@trpc/server": 11.19.0
+    "@types/aws-lambda": "*"
+    "@types/express": "*"
+    "@types/ws": "*"
+    fastify: "*"
     next: "*"
-    react: ">=16.8.0"
-    react-dom: ">=16.8.0"
     typescript: ">=5.7.2"
   peerDependenciesMeta:
-    "@tanstack/react-query":
+    "@types/aws-lambda":
       optional: true
-    "@trpc/react-query":
+    "@types/express":
       optional: true
-  bin:
-    intent: bin/intent.js
-  checksum: 10c0/6448038d5c4b1e7a5ce9e7c42a3c5190ad15827f14c0a67faee29150b2c4453bb26f63275f9697a97cdaab1729c5768b4127b722b2d779065a63057d2fa3e76e
+    "@types/ws":
+      optional: true
+    fastify:
+      optional: true
+    next:
+      optional: true
+  checksum: 10c0/7fba6594fafca7829f9bcd8054c48739ac077e88b659308165eba5a4fdd6364160a3d3a5016b6e30f76d4ed7c51e3580bccb9e05d5e2221a6c42920f22dd6ac0
   languageName: node
   linkType: hard
 
-"@trpc/react-query@npm:^11.19.0":
-  version: 11.19.0
-  resolution: "@trpc/react-query@npm:11.19.0"
+"@trpc/tanstack-react-query@npm:^11.36.12":
+  version: 11.36.12
+  resolution: "@trpc/tanstack-react-query@npm:11.36.12"
   peerDependencies:
-    "@tanstack/react-query": ^5.80.3
-    "@trpc/client": 11.19.0
-    "@trpc/server": 11.19.0
+    "@tanstack/react-query": ^5.106.0
+    "@trpc/client": 11.36.12
+    "@trpc/server": 11.36.12
     react: ">=18.2.0"
     typescript: ">=5.7.2"
-  checksum: 10c0/9a68061c81d5680a52019bcea0eca792242771c1a3e40212f269210e913f74440c78ca440fa0bc7cbb14abc4510595412f0a1159a1e1cd0a79d4b0d71f9bd72a
-  languageName: node
-  linkType: hard
-
-"@trpc/server@npm:^11.19.0":
-  version: 11.19.0
-  resolution: "@trpc/server@npm:11.19.0"
-  peerDependencies:
-    typescript: ">=5.7.2"
-  bin:
-    intent: bin/intent.js
-  checksum: 10c0/5f38ffdbbc308fb71bc1ea00bf58012c0c319ec2f94dc3bffc1c9f4f9811e15b87c30405c43e9c55d05a3c8d9de1de104323cea3029ada3b4da7150ba2815273
+  checksum: 10c0/05198b270e775457e1b3904558b4fff5075760ece390b4251d4c4596cb7cf2bfee2033d8fea84227d8634eeeaa8ee316b36d8b5eb3295de361acb15ebb145278
   languageName: node
   linkType: hard
 

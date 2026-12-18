@@ -1,5 +1,6 @@
 import type * as Staking from "@osmosis-labs/types";
 import { CoinPretty, Dec } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import React, { memo, useCallback, useMemo } from "react";
 
@@ -15,7 +16,7 @@ import { Button } from "~/components/ui/button";
 import { OsmosisChainInfo } from "~/config/chain";
 import { Breakpoint, useTranslation, useWindowSize } from "~/hooks";
 import { InactiveDelegation } from "~/utils/inactive-delegations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const ValidatorSquadCard: React.FC<{
   hasInsufficientBalance: boolean;
@@ -33,6 +34,7 @@ export const ValidatorSquadCard: React.FC<{
     inactiveDelegations = [],
     onRedelegate,
   }) => {
+    const api = useTRPC();
     const { t } = useTranslation();
     const statusLabel = useInactiveStatusLabel();
 
@@ -40,9 +42,11 @@ export const ValidatorSquadCard: React.FC<{
 
     const maxVisibleValidators = width > Breakpoint.xl ? 8 : 3;
 
-    const { data: bondedValidators } = api.edge.staking.getValidators.useQuery({
-      status: "Bonded",
-    });
+    const { data: bondedValidators } = useQuery(
+      api.edge.staking.getValidators.queryOptions({
+        status: "Bonded",
+      })
+    );
     const thumbnailByOperator = useMemo(
       () =>
         new Map(
@@ -54,7 +58,9 @@ export const ValidatorSquadCard: React.FC<{
       [bondedValidators]
     );
 
-    const { data: stakingPool } = api.edge.staking.getStakingPool.useQuery();
+    const { data: stakingPool } = useQuery(
+      api.edge.staking.getStakingPool.queryOptions()
+    );
     const totalStakePool = useMemo(
       () =>
         new CoinPretty(

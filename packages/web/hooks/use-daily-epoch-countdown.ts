@@ -1,8 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useEffect } from "react";
 
 import { useNow } from "~/hooks/use-now";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const REWARD_EPOCH_IDENTIFIER = "day";
 
@@ -21,7 +22,10 @@ const RETRY_REFETCH_EVERY_MS = 30_000;
  * Returns null until the epoch query resolves or if the daily epoch isn't found.
  */
 export function useDailyEpochCountdown(): string | null {
-  const { data: epochs, refetch } = api.local.params.getEpochs.useQuery();
+  const api = useTRPC();
+  const { data: epochs, refetch } = useQuery(
+    api.local.params.getEpochs.queryOptions()
+  );
   const now = useNow();
 
   const endTime = epochs?.find(

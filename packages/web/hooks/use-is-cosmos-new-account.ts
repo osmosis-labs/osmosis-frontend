@@ -1,19 +1,23 @@
-import { api } from "~/utils/trpc";
+import { useQuery } from "@tanstack/react-query";
+
+import { useTRPC } from "~/utils/trpc";
 
 export const useIsCosmosNewAccount = ({
   address,
 }: {
   address: string | undefined;
 }) => {
-  const { data, isLoading: areLoadingBalances } =
-    api.local.balances.getUserBalances.useQuery(
+  const api = useTRPC();
+  const { data, isLoading: areLoadingBalances } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
       {
         bech32Address: address!,
       },
       {
         enabled: !!address,
       }
-    );
+    )
+  );
 
   return {
     isNewAccount: areLoadingBalances

@@ -1,5 +1,6 @@
 import { dehydrate, QueryClient } from "@tanstack/react-query";
-import { getQueryKey } from "@trpc/react-query";
+import { createTRPCClient } from "@trpc/client";
+import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import {
   GetStaticPathsResult,
   GetStaticPropsContext,
@@ -42,7 +43,7 @@ import { useAssetInfo } from "~/hooks/use-asset-info";
 import { AssetInfoViewProvider } from "~/hooks/use-asset-info-view";
 import { Breakpoint, useWindowSize } from "~/hooks/window/use-window-size";
 import { PreviousTrade, SwapPreviousTradeKey } from "~/pages";
-import { api } from "~/utils/trpc";
+import type { AppRouter } from "~/server/api/root-router";
 
 type AssetInfoPageStaticProps = InferGetStaticPropsType<typeof getStaticProps>;
 
@@ -351,12 +352,13 @@ export const getStaticProps = async ({ params }: GetStaticPropsContext) => {
   // returns `getAsset(...)`, so seeding directly avoids bundling `appRouter`
   // and its server routers into the frontend Worker.
   const queryClient = new QueryClient();
+  // Only builds the query key: a client without links never sends a request.
+  const api = createTRPCOptionsProxy<AppRouter>({
+    client: createTRPCClient<AppRouter>({ links: [] }),
+    queryClient,
+  });
   queryClient.setQueryData(
-    getQueryKey(
-      api.edge.assets.getUserAsset,
-      { findMinDenomOrSymbol: tokenDenom },
-      "query"
-    ),
+    api.edge.assets.getUserAsset.queryKey({ findMinDenomOrSymbol: tokenDenom }),
     asset
   );
 

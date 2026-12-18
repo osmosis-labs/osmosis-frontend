@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import dayjs from "dayjs";
 import Image from "next/image";
@@ -15,7 +16,7 @@ import { TradeTool } from "~/components/trade-tool";
 import { useTradeViewExpandedParam } from "~/components/trade-view/use-trade-view-expanded";
 import { useFeatureFlags, useTranslation } from "~/hooks";
 import { useNavBarStore } from "~/stores/nav-bar-store";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const SwapPreviousTradeKey = "swap-previous-trade";
 export type PreviousTrade = {
@@ -92,14 +93,17 @@ const Home = () => {
 };
 
 const TopGainers = () => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const router = useRouter();
 
   const { data: topGainerAssets, isLoading: isTopGainerAssetsLoading } =
-    api.edge.assets.getTopGainerAssets.useQuery(
-      { topN: 4 },
-      // A failing server times out after about 12 s; one retry is enough.
-      { retry: 1 }
+    useQuery(
+      api.edge.assets.getTopGainerAssets.queryOptions(
+        { topN: 4 },
+        // A failing server times out after about 12 s; one retry is enough.
+        { retry: 1 }
+      )
     );
 
   // Hidden when it has nothing to show, e.g. while market data is unavailable.
@@ -120,9 +124,9 @@ const TopGainers = () => {
 };
 
 const SwapAdsBanner = () => {
-  const { data, isLoading } = api.local.cms.getSwapAdBanners.useQuery(
-    undefined,
-    {
+  const api = useTRPC();
+  const { data, isLoading } = useQuery(
+    api.local.cms.getSwapAdBanners.queryOptions(undefined, {
       staleTime: 1000 * 60 * 30, // 30 minutes
       gcTime: 1000 * 60 * 30, // 30 minutes
       select: (data) => ({
@@ -133,7 +137,7 @@ const SwapAdsBanner = () => {
             : true
         ),
       }),
-    }
+    })
   );
 
   if (!data?.banners || isLoading) return null;

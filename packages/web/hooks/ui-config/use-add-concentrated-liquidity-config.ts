@@ -21,6 +21,7 @@ import {
   PricePretty,
   RatePretty,
 } from "@osmosis-labs/unit";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 
 import { displayToast } from "~/components/alert/toast";
@@ -35,7 +36,7 @@ import {
 } from "~/hooks/use-swap-slippage";
 import { useLocalStorageState } from "~/hooks/window/use-localstorage-state";
 import type { SlippageSource } from "~/utils/slippage";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { useWallet } from "../use-wallet";
 import {
@@ -608,7 +609,8 @@ export function useAddConcentratedLiquidityConfig(
   addLiquidity: (superfluidValidatorAddress?: string) => Promise<void>;
   increaseLiquidity: (positionId: string) => Promise<void>;
 } & ZapInConfig {
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
 
   const {
     address: walletAddress,
@@ -629,29 +631,36 @@ export function useAddConcentratedLiquidityConfig(
     };
   }, [osmosisChainId]);
 
-  const { data: pool, isFetched: isPoolFetched } =
-    api.local.pools.getPool.useQuery(
+  const { data: pool, isFetched: isPoolFetched } = useQuery(
+    api.local.pools.getPool.queryOptions(
       { poolId },
       {
         refetchInterval: 5_000, // 5 seconds
       }
-    );
-
-  const { data: balances } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address: address },
-    { enabled: Boolean(address), select: selectRawBalances }
+    )
   );
 
-  const { data: baseDepositPrice } = api.edge.assets.getAssetPrice.useQuery({
-    coinMinimalDenom: pool?.reserveCoins[0].currency.coinMinimalDenom ?? "",
-  });
+  const { data: balances } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
+      { bech32Address: address },
+      { enabled: Boolean(address), select: selectRawBalances }
+    )
+  );
 
-  const { data: quoteDepositPrice } = api.edge.assets.getAssetPrice.useQuery({
-    coinMinimalDenom: pool?.reserveCoins[1].currency.coinMinimalDenom ?? "",
-  });
+  const { data: baseDepositPrice } = useQuery(
+    api.edge.assets.getAssetPrice.queryOptions({
+      coinMinimalDenom: pool?.reserveCoins[0].currency.coinMinimalDenom ?? "",
+    })
+  );
 
-  const { data: historicalPriceData } =
-    api.edge.assets.getAssetPairHistoricalPrice.useQuery(
+  const { data: quoteDepositPrice } = useQuery(
+    api.edge.assets.getAssetPrice.queryOptions({
+      coinMinimalDenom: pool?.reserveCoins[1].currency.coinMinimalDenom ?? "",
+    })
+  );
+
+  const { data: historicalPriceData } = useQuery(
+    api.edge.assets.getAssetPairHistoricalPrice.queryOptions(
       {
         poolId,
         baseCoinMinimalDenom:
@@ -661,7 +670,8 @@ export function useAddConcentratedLiquidityConfig(
         timeDuration: "7d",
       },
       { enabled: isPoolFetched }
-    );
+    )
+  );
 
   // Single-asset mode is a per-pool preference, not shareable state.
   const [persistedSingleAssetMode, setPersistedSingleAssetMode] =
@@ -698,7 +708,6 @@ export function useAddConcentratedLiquidityConfig(
     config,
     transactionContext,
     signAndBroadcast,
-    apiUtils,
   });
 
   const {
@@ -752,10 +761,14 @@ export function useAddConcentratedLiquidityConfig(
               else {
                 // refresh pool data and tick data
                 Promise.all([
-                  apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange.invalidate(
-                    { poolId }
+                  queryClient.invalidateQueries(
+                    api.local.concentratedLiquidity.getLiquidityPerTickRange.queryFilter(
+                      { poolId }
+                    )
                   ),
-                  apiUtils.local.pools.getPool.invalidate({ poolId }),
+                  queryClient.invalidateQueries(
+                    api.local.pools.getPool.queryFilter({ poolId })
+                  ),
                 ])
                   .then(() => resolve())
                   .catch(reject);
@@ -779,8 +792,8 @@ export function useAddConcentratedLiquidityConfig(
       poolId,
       transactionContext,
       tickRange,
-      apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange,
-      apiUtils.local.pools.getPool,
+      api,
+      queryClient,
       signAndBroadcast,
     ]
   );
@@ -814,10 +827,14 @@ export function useAddConcentratedLiquidityConfig(
               else {
                 // refresh pool data and tick data
                 Promise.all([
-                  apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange.invalidate(
-                    { poolId }
+                  queryClient.invalidateQueries(
+                    api.local.concentratedLiquidity.getLiquidityPerTickRange.queryFilter(
+                      { poolId }
+                    )
                   ),
-                  apiUtils.local.pools.getPool.invalidate({ poolId }),
+                  queryClient.invalidateQueries(
+                    api.local.pools.getPool.queryFilter({ poolId })
+                  ),
                 ])
                   .then(() => resolve())
                   .catch(reject);
@@ -835,8 +852,8 @@ export function useAddConcentratedLiquidityConfig(
       baseDepositOnly,
       quoteDepositAmountIn,
       transactionContext,
-      apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange,
-      apiUtils.local.pools.getPool,
+      api,
+      queryClient,
       poolId,
       signAndBroadcast,
     ]
@@ -927,14 +944,14 @@ function useZapIn({
   config,
   transactionContext,
   signAndBroadcast,
-  apiUtils,
 }: {
   poolId: string;
   config: AddConcentratedLiquidityConfig;
   transactionContext: ReturnType<typeof useWallet>["transactionContext"];
   signAndBroadcast: ReturnType<typeof useWallet>["signAndBroadcast"];
-  apiUtils: ReturnType<typeof api.useUtils>;
 }): ZapInConfig {
+  const api = useTRPC();
+  const queryClient = useQueryClient();
   const zapSlippageConfig = useSwapSlippageConfig();
 
   const {
@@ -990,11 +1007,12 @@ function useZapIn({
   // tick liquidity. The same simulation runs at submit time for the minima.
   const destination = destinationRoutedInput(quote, poolId);
   const needsMarginalImpact = destination.amount.gt(new Int(0));
-  const { data: liquidityDepths, isError: liquidityDepthsError } =
-    api.local.concentratedLiquidity.getLiquidityPerTickRange.useQuery(
+  const { data: liquidityDepths, isError: liquidityDepthsError } = useQuery(
+    api.local.concentratedLiquidity.getLiquidityPerTickRange.queryOptions(
       { poolId },
       { enabled: needsMarginalImpact }
-    );
+    )
+  );
   let marginalImpact: Dec | undefined;
   const spotSqrtPrice = clPool?.currentSqrtPrice;
   if (
@@ -1079,10 +1097,14 @@ function useZapIn({
             if (tx.code) reject(tx.rawLog);
             else {
               Promise.all([
-                apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange.invalidate(
-                  { poolId }
+                queryClient.invalidateQueries(
+                  api.local.concentratedLiquidity.getLiquidityPerTickRange.queryFilter(
+                    { poolId }
+                  )
                 ),
-                apiUtils.local.pools.getPool.invalidate({ poolId }),
+                queryClient.invalidateQueries(
+                  api.local.pools.getPool.queryFilter({ poolId })
+                ),
               ])
                 .then(() => resolve())
                 .catch(reject);
@@ -1172,13 +1194,16 @@ function useZapIn({
             const depthsError = new Error(
               "Pool liquidity data required for this swap route could not be loaded, please try again"
             );
-            const depths =
-              await apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange
-                .fetch({ poolId })
-                .catch((e) => {
-                  console.error(e);
-                  throw depthsError;
-                });
+            const depths = await queryClient
+              .query(
+                api.local.concentratedLiquidity.getLiquidityPerTickRange.queryOptions(
+                  { poolId }
+                )
+              )
+              .catch((e) => {
+                console.error(e);
+                throw depthsError;
+              });
             if (!depths || depths.length === 0) throw depthsError;
             postSwapSqrtPrice = estimateSqrtPriceAfterSwapIn({
               tokenInAmount: submitDestination.netAmount,
@@ -1258,8 +1283,8 @@ function useZapIn({
       clPool,
       poolId,
       tickRange,
-      apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange,
-      apiUtils.local.pools.getPool,
+      api,
+      queryClient,
       singleAssetDepositAmountIn,
       singleAssetSide,
       transactionContext,

@@ -3,6 +3,7 @@ import { DEFAULT_VS_CURRENCY, MaybeUserAssetCoin } from "@osmosis-labs/server";
 import { Asset } from "@osmosis-labs/types";
 import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
 import { getAssetFromAssetList } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import Image from "next/image";
 import { parseAsBoolean, parseAsString, useQueryState } from "nuqs";
@@ -36,7 +37,7 @@ import { AddFundsModal } from "~/modals/add-funds";
 import { CreateOrderbookModal } from "~/modals/create-orderbook";
 import { formatFiatPrice } from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 type AssetWithBalance = Asset & MaybeUserAssetCoin;
 
@@ -112,6 +113,7 @@ export const PriceSelector = memo(
     initialQuoteDenom = USDC_BASE_DENOM,
     locked = false,
   }: PriceSelectorProps) => {
+    const api = useTRPC();
     const { t } = useTranslation();
 
     const [tab, setTab] = useQueryState("tab");
@@ -192,9 +194,11 @@ export const PriceSelector = memo(
 
     // Bank balances rather than the unpaginated `assets.getUserAssets`, which
     // maps every asset listing and times out, leaving the dropdown empty.
-    const { data: balances } = api.local.balances.getUserBalances.useQuery(
-      { bech32Address: address ?? "" },
-      { enabled: !!address }
+    const { data: balances } = useQuery(
+      api.local.balances.getUserBalances.queryOptions(
+        { bech32Address: address ?? "" },
+        { enabled: !!address }
+      )
     );
 
     const userQuotes = useMemo(
@@ -478,8 +482,9 @@ function HighestBalanceAssetsIcons({
 }: {
   userOsmoAddress: string;
 }) {
-  const { data: userSortedAssets } =
-    api.local.balances.getUserBalances.useQuery(
+  const api = useTRPC();
+  const { data: userSortedAssets } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
       { bech32Address: userOsmoAddress },
       {
         select: (balances) =>
@@ -492,7 +497,8 @@ function HighestBalanceAssetsIcons({
             .slice(0, 5)
             .reverse(),
       }
-    );
+    )
+  );
 
   return (
     <div className="relative flex h-6 w-[88px] items-center">
@@ -540,10 +546,11 @@ const CreatableQuoteItem = ({
   isSelected: boolean;
   onOpenCreate: () => void;
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
 
-  const { data: orderbookVerification, isLoading: isVerifying } =
-    api.edge.orderbooks.verifyOrderbookCreation.useQuery(
+  const { data: orderbookVerification, isLoading: isVerifying } = useQuery(
+    api.edge.orderbooks.verifyOrderbookCreation.queryOptions(
       {
         baseDenom: base,
         quoteDenom: coinMinimalDenom,
@@ -551,7 +558,8 @@ const CreatableQuoteItem = ({
       // An empty base means the "from" param did not resolve to a listed
       // asset; keep the row fail-closed (isVerifying stays true).
       { enabled: !!base }
-    );
+    )
+  );
 
   // Decimals come from the parent's already-loaded asset data: one such row
   // renders per non-selectable quote, so per-row asset queries here would

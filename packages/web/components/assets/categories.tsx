@@ -1,10 +1,11 @@
 import { Popover } from "@headlessui/react";
 import { ASSET_CATEGORY_KEYS } from "@osmosis-labs/types";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { FunctionComponent, useMemo, useRef } from "react";
 
 import { Breakpoint, useTranslation, useWindowSize } from "~/hooks";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { CustomClasses } from "../types";
 import { Icon } from "./icon";
@@ -24,15 +25,17 @@ export const AssetCategoriesSelectors: FunctionComponent<{
   onSelectCategory,
   unselectCategory,
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { width } = useWindowSize();
 
   const divRef = useRef<HTMLDivElement>(null);
 
-  const { data: serverCategoryImageSamples } =
-    api.edge.assets.getCategorySamples.useQuery(undefined, {
+  const { data: serverCategoryImageSamples } = useQuery(
+    api.edge.assets.getCategorySamples.queryOptions(undefined, {
       refetchOnWindowFocus: false,
-    });
+    })
+  );
 
   /** Every category in display order (no images until the server samples load),
    *  with the top market cap samples from the server and the client side ones on top. */

@@ -1,5 +1,6 @@
 import { CoinPretty } from "@osmosis-labs/unit";
 import { getAssetFromAssetList } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import { FunctionComponent, useMemo } from "react";
 
 import { Icon } from "~/components/assets";
@@ -7,7 +8,7 @@ import { SwapTool } from "~/components/swap-tool";
 import { ClientAssetLists as AssetLists } from "~/config/generated/client-asset-lists";
 import { useTranslation } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Wormhole Connect bridges a specific `.wh` variant (e.g. SOL.wh / SUI.wh /
@@ -73,6 +74,7 @@ export const WormholeAlloyConvert: FunctionComponent<{
   toNetwork?: string;
   token?: string;
 }> = ({ toNetwork, token }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { address } = useWallet();
 
@@ -87,9 +89,11 @@ export const WormholeAlloyConvert: FunctionComponent<{
 
   // Use the full balance set (every denom), not the portfolio's top-N
   // allocations — the alloy may be a long-tail holding for the user.
-  const { data: userBalances } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address: address ?? "" },
-    { enabled: !!address }
+  const { data: userBalances } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
+      { bech32Address: address ?? "" },
+      { enabled: !!address }
+    )
   );
 
   const alloyBalance = useMemo<CoinPretty | undefined>(() => {

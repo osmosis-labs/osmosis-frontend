@@ -1,4 +1,5 @@
 import { getAssetFromAssetList } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useEffect, useMemo, useRef } from "react";
@@ -21,7 +22,7 @@ import { useOrderbookSelectableDenoms } from "~/hooks/limit-orders/use-orderbook
 import { useOrderbookCreationFlow } from "~/hooks/limit-orders/use-orderbook-creation-flow";
 import { useOrderbookRatioGuard } from "~/hooks/limit-orders/use-orderbook-ratio-guard";
 import { CreateOrderbookModal } from "~/modals/create-orderbook";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 interface UITradeType {
   id: "market" | "limit";
@@ -40,6 +41,7 @@ export const OrderTypeSelector = ({
   initialQuoteDenom = USDC_BASE_DENOM,
   initialBaseDenom = ATOM_BASE_DENOM,
 }: OrderTypeSelectorProps) => {
+  const api = useTRPC();
   const { t } = useTranslation();
 
   const [type, setType] = useQueryState(
@@ -181,13 +183,17 @@ export const OrderTypeSelector = ({
     setType(id);
   };
 
-  const { data: baseAsset } = api.edge.assets.getUserAsset.useQuery({
-    findMinDenomOrSymbol: base,
-  });
+  const { data: baseAsset } = useQuery(
+    api.edge.assets.getUserAsset.queryOptions({
+      findMinDenomOrSymbol: base,
+    })
+  );
 
-  const { data: quoteAsset } = api.edge.assets.getUserAsset.useQuery({
-    findMinDenomOrSymbol: quote,
-  });
+  const { data: quoteAsset } = useQuery(
+    api.edge.assets.getUserAsset.queryOptions({
+      findMinDenomOrSymbol: quote,
+    })
+  );
 
   // Shared with the quote dropdown's creatable rows so both entry points apply
   // the same fail-closed verdict (loading, refetching, errored or missing
@@ -208,15 +214,17 @@ export const OrderTypeSelector = ({
     data: orderbookVerification,
     isLoading: isVerifying,
     fetchStatus: verifyFetchStatus,
-  } = api.edge.orderbooks.verifyOrderbookCreation.useQuery(
-    { baseDenom: resolvedBase, quoteDenom: resolvedQuote },
-    {
-      enabled:
-        !isLoading &&
-        !hasOrderbook &&
-        !!baseMinimalDenom &&
-        !!quoteMinimalDenom,
-    }
+  } = useQuery(
+    api.edge.orderbooks.verifyOrderbookCreation.queryOptions(
+      { baseDenom: resolvedBase, quoteDenom: resolvedQuote },
+      {
+        enabled:
+          !isLoading &&
+          !hasOrderbook &&
+          !!baseMinimalDenom &&
+          !!quoteMinimalDenom,
+      }
+    )
   );
 
   const isVerifyingInFlight = isVerifying && verifyFetchStatus === "fetching";
