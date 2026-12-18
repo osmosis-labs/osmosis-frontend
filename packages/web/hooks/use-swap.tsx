@@ -26,7 +26,11 @@ import {
   makeMinimalAsset,
   sum,
 } from "@osmosis-labs/utils";
-import { createTRPCReact } from "@trpc/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { parseAsString, useQueryState } from "nuqs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
@@ -52,6 +56,7 @@ import {
 } from "~/hooks/fiat-getters";
 import { useTranslation } from "~/hooks/language";
 import {
+  makeFetchSessionAuthenticator,
   onAdd1CTSession,
   update1CTSessionAfterTrade,
 } from "~/hooks/mutations/one-click-trading";
@@ -67,10 +72,9 @@ import { useEstimateTxFees } from "~/hooks/use-estimate-tx-fees";
 import { useShowPreviewAssets } from "~/hooks/use-show-preview-assets";
 import { useWallet } from "~/hooks/use-wallet";
 import { useUserWatchlist } from "~/hooks/user-settings";
-import type { AppRouter } from "~/server/api/root-router";
 import { trimPlaceholderZeros } from "~/utils/number";
 import { slippageRequiredByFeeError } from "~/utils/slippage";
-import { api, RouterInputs } from "~/utils/trpc";
+import { RouterInputs, useTRPC } from "~/utils/trpc";
 
 import { useAmountInput } from "./input/use-amount-input";
 import { useDebouncedState } from "./use-debounced-state";
@@ -127,7 +131,12 @@ export function useSwap(
     disableQuotes = false,
   }: SwapOptions = { maxSlippage: undefined }
 ) {
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
+  const fetchSessionAuthenticator = useMemo(
+    () => makeFetchSessionAuthenticator({ api, queryClient }),
+    [api, queryClient]
+  );
   const walletApi = useWallet();
   const {
     wallet: account,
@@ -599,9 +608,7 @@ export function useSwap(
                       privateKey: oneClickMessages.key,
                       tx,
                       userOsmoAddress: account?.address ?? "",
-                      fallbackGetAuthenticatorId:
-                        apiUtils.local.oneClickTrading.getSessionAuthenticator
-                          .fetch,
+                      fallbackGetAuthenticatorId: fetchSessionAuthenticator,
                       walletApi,
                       allowedMessages: oneClickMessages.allowedMessages,
                       sessionPeriod: oneClickMessages.sessionPeriod,
@@ -696,9 +703,7 @@ export function useSwap(
                           privateKey: oneClickMessages.key,
                           tx,
                           userOsmoAddress: account?.address ?? "",
-                          fallbackGetAuthenticatorId:
-                            apiUtils.local.oneClickTrading
-                              .getSessionAuthenticator.fetch,
+                          fallbackGetAuthenticatorId: fetchSessionAuthenticator,
                           walletApi,
                           allowedMessages: oneClickMessages.allowedMessages,
                           sessionPeriod: oneClickMessages.sessionPeriod,
@@ -746,7 +751,7 @@ export function useSwap(
     [
       account,
       walletApi,
-      apiUtils.local.oneClickTrading.getSessionAuthenticator.fetch,
+      fetchSessionAuthenticator,
       featureFlags.swapToolSimulateFee,
       hasOverSpendLimitError,
       inAmountInput,
@@ -1011,6 +1016,7 @@ export function useSwapAssets({
   poolId?: string;
   reverse?: boolean;
 } = {}) {
+  const api = useTRPC();
   const { address } = useWallet();
 
   const {
@@ -1051,28 +1057,30 @@ export function useSwapAssets({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = api.edge.assets.getUserAssets.useInfiniteQuery(
-    {
-      poolId,
-      search: queryInput,
-      // ranks watchlisted assets up in search results
-      watchListDenoms: queryInput ? watchListDenoms : undefined,
-      userOsmoAddress: address,
-      includePreview: showPreviewAssets,
-      limit: 50, // items per page
-    },
-    {
-      enabled: canLoadAssets,
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      initialCursor: 0,
-
-      // avoid blocking
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useInfiniteQuery(
+    api.edge.assets.getUserAssets.infiniteQueryOptions(
+      {
+        poolId,
+        search: queryInput,
+        // ranks watchlisted assets up in search results
+        watchListDenoms: queryInput ? watchListDenoms : undefined,
+        userOsmoAddress: address,
+        includePreview: showPreviewAssets,
+        limit: 50, // items per page
       },
-    }
+      {
+        enabled: canLoadAssets,
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        initialCursor: 0,
+
+        // avoid blocking
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   const selectableAssets = useMemo(
@@ -1454,7 +1462,7 @@ function useQueryRouterBestQuote(
   quoteType: QuoteDirection = "out-given-in"
 ) {
   const { address } = useWallet();
-  const trpcReact = createTRPCReact<AppRouter>();
+  const api = useTRPC();
 
   // Callers' `enabled` can be undefined at runtime despite its type, which
   // React Query treats as enabled; never quote without an amount either.
@@ -1484,8 +1492,8 @@ function useQueryRouterBestQuote(
     },
   };
 
-  const inGivenOutQuote =
-    trpcReact.local.quoteRouter.routeTokenInGivenOut.useQuery(
+  const inGivenOutQuote = useQuery(
+    api.local.quoteRouter.routeTokenInGivenOut.queryOptions(
       {
         tokenOutAmount: input.tokenInAmount ?? "",
         tokenOutDenom: input.tokenOut?.coinMinimalDenom ?? "",
@@ -1501,10 +1509,11 @@ function useQueryRouterBestQuote(
         gcTime: 10_000,
         refetchInterval: 10_000,
       }
-    );
+    )
+  );
 
-  const outGivenInQuote =
-    trpcReact.local.quoteRouter.routeTokenOutGivenIn.useQuery(
+  const outGivenInQuote = useQuery(
+    api.local.quoteRouter.routeTokenOutGivenIn.queryOptions(
       {
         tokenInAmount: input.tokenInAmount,
         tokenInDenom: input.tokenIn?.coinMinimalDenom ?? "",
@@ -1515,7 +1524,8 @@ function useQueryRouterBestQuote(
         ...queryOptions,
         enabled: canQuote && quoteType === "out-given-in",
       }
-    );
+    )
+  );
 
   const {
     data: quote,

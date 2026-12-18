@@ -1,6 +1,6 @@
 import { type Search } from "@osmosis-labs/server";
 import { type SortDirection } from "@osmosis-labs/utils";
-import { keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import {
   CellContext,
   createColumnHelper,
@@ -39,7 +39,7 @@ import { ActivateUnverifiedTokenConfirmation } from "~/modals";
 import { useUserSettingsStore } from "~/stores/user-settings-store";
 import { theme } from "~/tailwind.config";
 import { formatPretty } from "~/utils/formatter";
-import { api, RouterInputs, RouterOutputs } from "~/utils/trpc";
+import { RouterInputs, RouterOutputs, useTRPC } from "~/utils/trpc";
 
 import { AssetCategoriesSelectors } from "../assets/categories";
 import { HistoricalPriceSparkline, PriceChange } from "../assets/price";
@@ -86,6 +86,7 @@ export const AssetsInfoTable: FunctionComponent<{
   /** Height of elements above the table in the window. Nav bar is already included. */
   tableTopPadding?: number;
 }> = ({ tableTopPadding = 0 }) => {
+  const api = useTRPC();
   const showUnverifiedAssets = useUserSettingsStore(
     (state) => state.showUnverifiedAssets
   );
@@ -201,43 +202,45 @@ export const AssetsInfoTable: FunctionComponent<{
     isPlaceholderData,
     isFetchingNextPage,
     fetchNextPage,
-  } = api.edge.assets.getMarketAssets.useInfiniteQuery(
-    {
-      limit: 50,
-      search: searchQuery,
-      onlyVerified:
-        selectedCategory === "topGainers"
-          ? true
-          : showUnverifiedAssets === false && !searchQuery,
-      includePreview,
-      sort,
-      watchListDenoms,
-      categories,
-      ...categoryFilters,
-      // variants fold under their canonical asset; search results stay flat
-      groupVariants: !searchQuery,
-      minLiquidity:
-        categoryFilters.minLiquidity ?? (searchQuery ? 0 : undefined),
-    },
-    {
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      initialCursor: 0,
-      // Don't carry rows over from a query that failed: during an outage they'd show
-      // last-known prices while the new filters load.
-      placeholderData: (previousData, previousQuery) =>
-        previousQuery?.state.status === "error"
-          ? undefined
-          : keepPreviousData(previousData),
-      // A failing server times out after about 12 s; one retry is enough.
-      retry: 1,
-
-      // expensive query
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useInfiniteQuery(
+    api.edge.assets.getMarketAssets.infiniteQueryOptions(
+      {
+        limit: 50,
+        search: searchQuery,
+        onlyVerified:
+          selectedCategory === "topGainers"
+            ? true
+            : showUnverifiedAssets === false && !searchQuery,
+        includePreview,
+        sort,
+        watchListDenoms,
+        categories,
+        ...categoryFilters,
+        // variants fold under their canonical asset; search results stay flat
+        groupVariants: !searchQuery,
+        minLiquidity:
+          categoryFilters.minLiquidity ?? (searchQuery ? 0 : undefined),
       },
-    }
+      {
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        initialCursor: 0,
+        // Don't carry rows over from a query that failed: during an outage they'd show
+        // last-known prices while the new filters load.
+        placeholderData: (previousData, previousQuery) =>
+          previousQuery?.state.status === "error"
+            ? undefined
+            : keepPreviousData(previousData),
+        // A failing server times out after about 12 s; one retry is enough.
+        retry: 1,
+
+        // expensive query
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
   // The server reports a market data outage with its own code. Other errors (such as a
   // failed next page) keep the rows already loaded.

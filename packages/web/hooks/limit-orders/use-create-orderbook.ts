@@ -1,12 +1,13 @@
 import { OrderbookPoolCodeIds } from "@osmosis-labs/server";
 import { getOsmosisCodec } from "@osmosis-labs/tx";
 import { AccountStoreNoBroadcastErrorEvent } from "@osmosis-labs/utils";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
 import { OsmosisChainInfo } from "~/config/chain";
 import { useTranslation } from "~/hooks/language";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /** Whether orderbook creation is supported in the current environment (code ID must be known). */
 const IS_ORDERBOOK_CREATION_SUPPORTED =
@@ -293,9 +294,10 @@ export function useCreateOrderbook({
   baseDenom: string;
   quoteDenom: string;
 }) {
+  const api = useTRPC();
   const walletApi = useWallet();
   const { t } = useTranslation();
-  const apiUtils = api.useUtils();
+  const queryClient = useQueryClient();
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | undefined>();
   /** Clears a previous attempt's error; `createOrderbook` also clears it on
@@ -325,16 +327,21 @@ export function useCreateOrderbook({
           });
           if (generation !== discoveryGeneration) return;
           try {
-            const verification =
-              await apiUtils.edge.orderbooks.verifyOrderbookCreation.fetch({
+            const verification = await queryClient.query(
+              api.edge.orderbooks.verifyOrderbookCreation.queryOptions({
                 baseDenom,
                 quoteDenom,
                 fresh: true,
-              });
+              })
+            );
             if (verification.orderbookExists) {
               await Promise.all([
-                apiUtils.edge.orderbooks.getPools.invalidate(),
-                apiUtils.edge.orderbooks.verifyOrderbookCreation.invalidate(),
+                queryClient.invalidateQueries(
+                  api.edge.orderbooks.getPools.pathFilter()
+                ),
+                queryClient.invalidateQueries(
+                  api.edge.orderbooks.verifyOrderbookCreation.pathFilter()
+                ),
               ]);
               return;
             }
@@ -348,7 +355,7 @@ export function useCreateOrderbook({
         }
       }
     })();
-  }, [apiUtils, baseDenom, quoteDenom]);
+  }, [api, queryClient, baseDenom, quoteDenom]);
 
   const refreshOrderbookCaches = useCallback(async () => {
     // The fresh verify bypasses AND repopulates the server-side
@@ -360,12 +367,13 @@ export function useCreateOrderbook({
     // pre-creation list; retry briefly until the pair is reflected.
     let orderbookExists = false;
     for (let attempt = 0; attempt < 3; attempt++) {
-      const verification =
-        await apiUtils.edge.orderbooks.verifyOrderbookCreation.fetch({
+      const verification = await queryClient.query(
+        api.edge.orderbooks.verifyOrderbookCreation.queryOptions({
           baseDenom,
           quoteDenom,
           fresh: true,
-        });
+        })
+      );
       orderbookExists = verification.orderbookExists;
       if (orderbookExists) break;
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -376,24 +384,28 @@ export function useCreateOrderbook({
     // imperative fetch above populated, so they need the procedure-level
     // invalidation to pick up the created orderbook.
     await Promise.all([
-      apiUtils.edge.orderbooks.getPools.invalidate(),
-      apiUtils.edge.orderbooks.verifyOrderbookCreation.invalidate(),
+      queryClient.invalidateQueries(api.edge.orderbooks.getPools.pathFilter()),
+      queryClient.invalidateQueries(
+        api.edge.orderbooks.verifyOrderbookCreation.pathFilter()
+      ),
     ]);
     // Indexing can outlast the retries above: keep reconciling in the
     // background so the new book appears without a reload.
     if (!orderbookExists) scheduleDiscoveryReconcile();
     return orderbookExists;
-  }, [apiUtils, baseDenom, quoteDenom, scheduleDiscoveryReconcile]);
+  }, [api, queryClient, baseDenom, quoteDenom, scheduleDiscoveryReconcile]);
 
   /** Marks the pair created (someone's tx delivered a pool), refreshes
    *  consumers, and lets the flow resolve as success. */
   const settleAsAlreadyCreated = useCallback(async () => {
     markOrderbookJustCreated(baseDenom, quoteDenom, "created");
     await Promise.all([
-      apiUtils.edge.orderbooks.getPools.invalidate(),
-      apiUtils.edge.orderbooks.verifyOrderbookCreation.invalidate(),
+      queryClient.invalidateQueries(api.edge.orderbooks.getPools.pathFilter()),
+      queryClient.invalidateQueries(
+        api.edge.orderbooks.verifyOrderbookCreation.pathFilter()
+      ),
     ]);
-  }, [apiUtils, baseDenom, quoteDenom]);
+  }, [api, queryClient, baseDenom, quoteDenom]);
 
   /**
    * Delivery outcome of a broadcast-accepted tx, from the node's tx endpoint
@@ -404,10 +416,11 @@ export function useCreateOrderbook({
   const fetchBroadcastedTxOutcome = useCallback(
     async (txHash: string): Promise<"delivered" | "failed" | "unknown"> => {
       try {
-        const res =
-          await apiUtils.edge.orderbooks.getCreateOrderbookTxStatus.fetch({
+        const res = await queryClient.query(
+          api.edge.orderbooks.getCreateOrderbookTxStatus.queryOptions({
             txHash,
-          });
+          })
+        );
         if (res.status === "delivered") return "delivered";
         if (res.status === "failed") return "failed";
         return "unknown";
@@ -415,7 +428,7 @@ export function useCreateOrderbook({
         return "unknown";
       }
     },
-    [apiUtils]
+    [api, queryClient]
   );
 
   const createOrderbook = useCallback(async () => {
@@ -485,12 +498,13 @@ export function useCreateOrderbook({
       // onchain enforces pair uniqueness), but bounds the race to roughly a
       // block of sidecar lag.
       const assertPairStillAbsent = async () => {
-        const verification =
-          await apiUtils.edge.orderbooks.verifyOrderbookCreation.fetch({
+        const verification = await queryClient.query(
+          api.edge.orderbooks.verifyOrderbookCreation.queryOptions({
             baseDenom,
             quoteDenom,
             fresh: true,
-          });
+          })
+        );
         if (!verification.endpointFunctional) {
           // Nothing was broadcast, so skip the account store's global
           // onBroadcastFailed handlers (a "transaction failed" toast here
@@ -796,7 +810,8 @@ export function useCreateOrderbook({
     baseDenom,
     quoteDenom,
     t,
-    apiUtils.edge.orderbooks.verifyOrderbookCreation,
+    api,
+    queryClient,
     walletApi,
     signAndBroadcast,
     refreshOrderbookCaches,

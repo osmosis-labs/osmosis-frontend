@@ -1,4 +1,5 @@
 import { CoinPretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import { FunctionComponent, useCallback, useMemo, useState } from "react";
 
 import { SwapTool } from "~/components/swap-tool";
@@ -7,7 +8,7 @@ import { useTranslation } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase } from "~/modals";
 import { formatPretty } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /** Variant a third-party external-interface site recognises in place of the
  *  alloy. Resolved server-side in `getExternalUrls` from the alloy's
@@ -54,6 +55,7 @@ export const ExternalUrlConvertOption: FunctionComponent<{
    *  must run first. */
   children: (props: { href?: string; onClick?: () => void }) => React.ReactNode;
 }> = ({ url, providerName, alloyMinimalDenom, convertToVariant, children }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { address } = useWallet();
 
@@ -79,9 +81,11 @@ export const ExternalUrlConvertOption: FunctionComponent<{
     data: userBalances,
     isFetching: isFetchingBalances,
     isError: isBalancesError,
-  } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address: address ?? "" },
-    { enabled: !!address }
+  } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
+      { bech32Address: address ?? "" },
+      { enabled: !!address }
+    )
   );
 
   const holdsAlloy = useMemo(() => {

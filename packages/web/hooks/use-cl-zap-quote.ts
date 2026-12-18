@@ -1,8 +1,9 @@
 import { Dec } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 
 import { useLatestWhen } from "~/hooks/use-latest-when";
 import { makeRouterErrorFromTrpcError } from "~/hooks/use-swap";
-import { api, RouterOutputs } from "~/utils/trpc";
+import { RouterOutputs, useTRPC } from "~/utils/trpc";
 
 /** SQS out-given-in quote, as returned by the local quote router. */
 export type ClZapQuote =
@@ -37,6 +38,7 @@ export function useClZapQuote({
   tokenOutDenom,
   enabled = true,
 }: UseClZapQuoteParams) {
+  const api = useTRPC();
   let hasPositiveInput = false;
   try {
     hasPositiveInput =
@@ -57,26 +59,28 @@ export function useClZapQuote({
     isLoading,
     isError,
     error,
-  } = api.local.quoteRouter.routeTokenOutGivenIn.useQuery(
-    {
-      tokenInAmount,
-      tokenInDenom,
-      tokenOutDenom,
-    },
-    {
-      enabled: isEnabled,
-      // Quotes go stale quickly — a stale quote makes the swap leg's gas
-      // simulation fail on slippage. Mirror the swap-tool's cadence.
-      staleTime: 5_000,
-      gcTime: 5_000,
-      refetchInterval: 5_000,
-      retry: false,
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useQuery(
+    api.local.quoteRouter.routeTokenOutGivenIn.queryOptions(
+      {
+        tokenInAmount,
+        tokenInDenom,
+        tokenOutDenom,
       },
-    }
+      {
+        enabled: isEnabled,
+        // Quotes go stale quickly — a stale quote makes the swap leg's gas
+        // simulation fail on slippage. Mirror the swap-tool's cadence.
+        staleTime: 5_000,
+        gcTime: 5_000,
+        refetchInterval: 5_000,
+        retry: false,
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   // Hold the last successful quote while the next request loads, so the

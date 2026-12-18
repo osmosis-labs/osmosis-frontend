@@ -1,4 +1,5 @@
 import { RatePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import dynamic from "next/dynamic";
 import { FunctionComponent, useMemo } from "react";
@@ -6,7 +7,7 @@ import { FunctionComponent, useMemo } from "react";
 import { Icon, PoolAssetsIcon, PoolAssetsName } from "~/components/assets";
 import { TradeTool } from "~/components/trade-tool";
 import { useFeatureFlags, useTranslation } from "~/hooks";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { AprBreakdown } from "../cards/apr-breakdown";
 import { SkeletonLoader } from "../loaders/skeleton-loader";
@@ -22,14 +23,19 @@ const noop = () => {};
 export const OrderbookPool: FunctionComponent<{ poolId: string }> = ({
   poolId,
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const featureFlags = useFeatureFlags();
 
   // Pool base data
-  const { data: pool } = api.local.pools.getPool.useQuery({ poolId });
+  const { data: pool } = useQuery(
+    api.local.pools.getPool.queryOptions({ poolId })
+  );
 
   // Orderbook metadata
-  const { data: allOrderbooks } = api.edge.orderbooks.getPools.useQuery();
+  const { data: allOrderbooks } = useQuery(
+    api.edge.orderbooks.getPools.queryOptions()
+  );
   const orderbook = useMemo(
     () => allOrderbooks?.find((ob) => ob.poolId === poolId),
     [allOrderbooks, poolId]
@@ -59,9 +65,11 @@ export const OrderbookPool: FunctionComponent<{ poolId: string }> = ({
   }, [poolReserveCoins, baseDenom, quoteDenom]);
 
   // Maker fee
-  const { data: makerFeeData } = api.edge.orderbooks.getMakerFee.useQuery(
-    { osmoAddress: contractAddress },
-    { enabled: Boolean(contractAddress) }
+  const { data: makerFeeData } = useQuery(
+    api.edge.orderbooks.getMakerFee.queryOptions(
+      { osmoAddress: contractAddress },
+      { enabled: Boolean(contractAddress) }
+    )
   );
 
   // Display denom for TradingView — use the normalized baseDenom from orderbook metadata
@@ -69,11 +77,12 @@ export const OrderbookPool: FunctionComponent<{ poolId: string }> = ({
     baseDenom || (pool?.reserveCoins[0]?.currency.coinMinimalDenom ?? "");
 
   // Incentives / APR
-  const { data: incentives, isLoading: isLoadingIncentives } =
-    api.edge.pools.getPoolIncentives.useQuery(
+  const { data: incentives, isLoading: isLoadingIncentives } = useQuery(
+    api.edge.pools.getPoolIncentives.queryOptions(
       { poolId },
       { enabled: featureFlags.aprBreakdown }
-    );
+    )
+  );
 
   return (
     <main className="m-auto flex min-h-screen max-w-container flex-col gap-8 px-8 py-4 md:gap-4 md:p-4">

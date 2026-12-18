@@ -6,6 +6,7 @@ import {
   noop,
   runIfFn,
 } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import Image from "next/image";
 import React, {
@@ -38,7 +39,7 @@ import { formatSpendLimit } from "~/hooks/one-click-trading/use-one-click-tradin
 import { useEstimateTxFees } from "~/hooks/use-estimate-tx-fees";
 import { useWalletPrompt } from "~/hooks/use-wallet-prompt";
 import { ModalBase, ModalCloseButton } from "~/modals";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 type Classes = "root";
 
@@ -143,6 +144,7 @@ export const OneClickTradingSettings = ({
   externalChanges = [],
   setExternalChanges,
 }: OneClickTradingSettingsProps) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const walletPrompt = useWalletPrompt({
     isLoading: !!isSendingTx || !!isEndingSession,
@@ -166,8 +168,8 @@ export const OneClickTradingSettings = ({
 
   const { isOneClickTradingEnabled, oneClickTradingInfo } =
     useOneClickTradingSession();
-  const { data: amountSpentData } =
-    api.local.oneClickTrading.getAmountSpent.useQuery(
+  const { data: amountSpentData } = useQuery(
+    api.local.oneClickTrading.getAmountSpent.queryOptions(
       {
         authenticatorId: oneClickTradingInfo?.authenticatorId!,
         userOsmoAddress: oneClickTradingInfo?.userOsmoAddress!,
@@ -175,7 +177,8 @@ export const OneClickTradingSettings = ({
       {
         enabled: !!oneClickTradingInfo && isOneClickTradingEnabled,
       }
-    );
+    )
+  );
 
   const { value: removeAuthenticatorMsg } = useAsync(async () => {
     if (!oneClickTradingInfo) return;

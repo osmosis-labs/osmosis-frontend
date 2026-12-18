@@ -1,5 +1,6 @@
 import { MinimalAsset } from "@osmosis-labs/types";
 import { truncate } from "@osmosis-labs/utils";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import debounce from "debounce";
 import { FunctionComponent, useMemo, useRef, useState } from "react";
@@ -23,7 +24,7 @@ import { ActivateUnverifiedTokenConfirmation } from "~/modals/activate-unverifie
 import { useUserSettingsStore } from "~/stores/user-settings-store";
 import { formatPretty } from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { api, RouterOutputs } from "~/utils/trpc";
+import { RouterOutputs, useTRPC } from "~/utils/trpc";
 
 const variantsNotToBeExcluded = ["WBTC"] satisfies (
   | MainnetAssetSymbols
@@ -58,6 +59,7 @@ export const AssetSelectScreen: FunctionComponent<AssetSelectScreenProps> = ({
   type,
   onSelectAsset,
 }) => {
+  const api = useTRPC();
   const { showPreviewAssets } = useShowPreviewAssets();
   const { t } = useTranslation();
   const { isMobile } = useWindowSize();
@@ -96,17 +98,22 @@ export const AssetSelectScreen: FunctionComponent<AssetSelectScreenProps> = ({
   );
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    api.edge.assets.getImmersiveBridgeAssets.useInfiniteQuery(queryParameters, {
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      initialCursor: 0,
+    useInfiniteQuery(
+      api.edge.assets.getImmersiveBridgeAssets.infiniteQueryOptions(
+        queryParameters,
+        {
+          getNextPageParam: (lastPage) => lastPage.nextCursor,
+          initialCursor: 0,
 
-      // avoid blocking
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
-      },
-    });
+          // avoid blocking
+          trpc: {
+            context: {
+              skipBatch: true,
+            },
+          },
+        }
+      )
+    );
 
   const assets = useMemo(
     () => data?.pages.flatMap((page) => page?.items) ?? [],

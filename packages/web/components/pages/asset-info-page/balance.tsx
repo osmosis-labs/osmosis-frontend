@@ -1,5 +1,6 @@
 import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
 import { Dec, PricePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { PropsWithChildren, ReactElement } from "react";
 
@@ -19,7 +20,7 @@ import {
   depositHaltReasonKey,
   withdrawalHaltReasonKey,
 } from "~/utils/halt-reasons";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const ConditionalTooltip = ({
   children,
@@ -34,6 +35,7 @@ const ConditionalTooltip = ({
   );
 
 export const AssetBalance = ({ className }: CustomClasses) => {
+  const api = useTRPC();
   const bridgeAsset = useBridgeStore((state) => state.bridgeAsset);
   const { asset } = useAssetInfo();
   const { t } = useTranslation();
@@ -42,12 +44,14 @@ export const AssetBalance = ({ className }: CustomClasses) => {
 
   const { address, isWalletConnected } = useWallet();
 
-  const { data, isLoading } = api.edge.assets.getUserBridgeAsset.useQuery(
-    {
-      findMinDenomOrSymbol: asset.coinDenom,
-      userOsmoAddress: address,
-    },
-    { enabled: Boolean(address) }
+  const { data, isLoading } = useQuery(
+    api.edge.assets.getUserBridgeAsset.queryOptions(
+      {
+        findMinDenomOrSymbol: asset.coinDenom,
+        userOsmoAddress: address,
+      },
+      { enabled: Boolean(address) }
+    )
   );
 
   if (!isWalletConnected) {

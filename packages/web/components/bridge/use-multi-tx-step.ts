@@ -1,5 +1,6 @@
 import type { TxSnapshot } from "@osmosis-labs/bridge";
 import { type DeliverTxResponse, TxStatusUnknownError } from "@osmosis-labs/tx";
+import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useCallback, useRef, useState } from "react";
 
@@ -16,7 +17,7 @@ import {
   waitForSkipStepArrival,
 } from "~/utils/multi-tx";
 import { checkSolanaSignatureOutcome } from "~/utils/solana";
-import { api, RouterInputs } from "~/utils/trpc";
+import { RouterInputs, useTRPC } from "~/utils/trpc";
 
 // re-exported for existing consumers; the implementations live in a
 // store-free util module so the transfer-history store can use them too
@@ -75,10 +76,11 @@ export type MultiTxStepQuoteParams = Omit<
  * the resume-from-history flow (`useMultiTxResume`).
  */
 export const useMultiTxFinalStep = () => {
+  const api = useTRPC();
   const walletApi = useWallet();
   const { getChainWallet } = walletApi;
   const transferHistoryStore = useTransferHistoryStore();
-  const apiUtils = api.useUtils();
+  const queryClient = useQueryClient();
 
   /** Connects the wallet on the intermediate chain (chain-suggest if
    *  needed) and returns the wallet's own account address there. */
@@ -147,13 +149,14 @@ export const useMultiTxFinalStep = () => {
         }
         if (storageState !== "resumable") return undefined;
 
-        const { transactionStep } =
-          await apiUtils.bridgeTransfer.getTransactionStepByBridge.fetch({
+        const { transactionStep } = await queryClient.query(
+          api.bridgeTransfer.getTransactionStepByBridge.queryOptions({
             ...quoteParams,
             bridge,
             route: routeData,
             step: { chainId: stepChainId, senderAddress },
-          });
+          })
+        );
 
         const gasFee = transactionStep.gasFee;
         // Whether the tx actually left the wallet: signAndBroadcast can
@@ -243,11 +246,7 @@ export const useMultiTxFinalStep = () => {
       }
       return signExclusively();
     },
-    [
-      apiUtils.bridgeTransfer.getTransactionStepByBridge,
-      getChainWallet,
-      transferHistoryStore,
-    ]
+    [api, queryClient, getChainWallet, transferHistoryStore]
   );
 
   return { getIntermediateAccount, signFinalStep };

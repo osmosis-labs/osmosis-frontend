@@ -1,6 +1,7 @@
 import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
 import { Dec, PricePretty } from "@osmosis-labs/unit";
 import { isNil, isNumeric } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { useState } from "react";
 
@@ -21,7 +22,7 @@ import {
   removeCommasFromNumber,
   trimPlaceholderZeros,
 } from "~/utils/number";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 interface ShareOfBalanceOption {
   id: string;
@@ -52,6 +53,7 @@ export const SpendLimitScreen = ({
   setTransaction1CTParams,
   subtitle,
 }: SpendLimitScreenProps) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const [selectedView, setSelectedView] =
     useState<SpendLimitViews>("fixed-amount");
@@ -75,18 +77,20 @@ export const SpendLimitScreen = ({
 
   const { address } = useWallet();
   const { data: userAssetsTotal, isLoading: isLoadingUserAssetsTotal } =
-    api.edge.assets.getUserAssetsTotal.useQuery(
-      {
-        userOsmoAddress: address as string,
-      },
-      {
-        enabled: Boolean(address),
-        trpc: {
-          context: {
-            skipBatch: true,
-          },
+    useQuery(
+      api.edge.assets.getUserAssetsTotal.queryOptions(
+        {
+          userOsmoAddress: address as string,
         },
-      }
+        {
+          enabled: Boolean(address),
+          trpc: {
+            context: {
+              skipBatch: true,
+            },
+          },
+        }
+      )
     );
 
   const parseFixedValue = (value: string) => {

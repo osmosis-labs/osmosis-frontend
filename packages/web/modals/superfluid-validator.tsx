@@ -1,5 +1,6 @@
 import { BondStatus } from "@osmosis-labs/types";
 import { CoinPretty, RatePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import {
   createColumnHelper,
   flexRender,
@@ -29,7 +30,7 @@ import { useFilteredData, useSortedData } from "~/hooks/data";
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase, ModalBaseProps } from "~/modals/base";
 import { theme } from "~/tailwind.config";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 type Validator = {
   address: string;
@@ -50,6 +51,7 @@ export const SuperfluidValidatorModal: FunctionComponent<
     ctaLabel?: string;
   } & ModalBaseProps
 > = (props) => {
+  const api = useTRPC();
   const {
     isSuperfluid = true,
     showDelegated = true,
@@ -64,34 +66,38 @@ export const SuperfluidValidatorModal: FunctionComponent<
 
   const { wallet, address, txTypeInProgress } = useWallet();
 
-  const { data: validators, isLoading: isLoadingAllValidators } =
-    api.edge.staking.getValidators.useQuery({
+  const { data: validators, isLoading: isLoadingAllValidators } = useQuery(
+    api.edge.staking.getValidators.queryOptions({
       status: BondStatus.Bonded,
-    });
+    })
+  );
 
   const {
     data: userValidatorDelegations,
     isLoading: isLoadingUserValidators,
     isPlaceholderData,
-  } = api.edge.staking.getUserDelegations.useQuery(
-    {
-      userOsmoAddress: address ?? "",
-    },
-    {
-      enabled: !!address,
-    }
+  } = useQuery(
+    api.edge.staking.getUserDelegations.queryOptions(
+      {
+        userOsmoAddress: address ?? "",
+      },
+      {
+        enabled: !!address,
+      }
+    )
   );
 
   const isLoadingValidators = isLoadingAllValidators || isLoadingUserValidators;
 
-  const { data: osmoEquivalent, isLoading: isLoadingOsmoEquivalent } =
-    api.edge.staking.getOsmoEquivalent.useQuery(
+  const { data: osmoEquivalent, isLoading: isLoadingOsmoEquivalent } = useQuery(
+    api.edge.staking.getOsmoEquivalent.queryOptions(
       availableBondAmount?.toCoin() ?? { denom: "", amount: "" },
       {
         enabled:
           !!availableBondAmount && availableBondAmount.toDec().isPositive(),
       }
-    );
+    )
+  );
 
   // vals from 0..<1 used to initially & randomly sort validators in `isDelegated` key
   const randomSortVals = useMemo(

@@ -8,7 +8,7 @@ import {
   AssetAlertsResponse,
   getActiveAssetAlerts,
 } from "~/utils/asset-alerts";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Dismissal is persisted under the alert's `localStorageKey` with the same
@@ -28,6 +28,7 @@ const isAlertDismissed = (localStorageKey: string) =>
  * or no wallet is connected.
  */
 export const useAssetAlerts = () => {
+  const api = useTRPC();
   const { address, isWalletConnected: isOsmosisWalletConnected } = useWallet();
   const { isLoading: isWalletLoading } = useWalletSelect();
   const { assetAlerts } = useFeatureFlags();
@@ -55,8 +56,8 @@ export const useAssetAlerts = () => {
     enabled: isEnabled,
   });
 
-  const { data: portfolioAssets } =
-    api.local.portfolio.getPortfolioAssets.useQuery(
+  const { data: portfolioAssets } = useQuery(
+    api.local.portfolio.getPortfolioAssets.queryOptions(
       {
         address: address ?? "",
       },
@@ -64,7 +65,8 @@ export const useAssetAlerts = () => {
         enabled: isEnabled && (alertsData?.alerts?.length ?? 0) > 0,
         refetchOnWindowFocus: false,
       }
-    );
+    )
+  );
 
   // Re-render at the next alert start/end boundary so alerts appear and
   // expire while a session stays open, rescheduling for the boundary after.

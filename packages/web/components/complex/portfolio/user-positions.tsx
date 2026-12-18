@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import { FunctionComponent } from "react";
@@ -8,7 +9,7 @@ import { MyPositionsSection } from "~/components/complex/my-positions-section";
 import { Spinner } from "~/components/loaders";
 import { Button } from "~/components/ui/button";
 import { useTranslation } from "~/hooks";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const UserPositionsSection: FunctionComponent<{ address?: string }> = ({
   address,
@@ -80,8 +81,9 @@ export const UserPositionsSection: FunctionComponent<{ address?: string }> = ({
 };
 
 function useUserPositionsData(address: string | undefined) {
-  const { data: positions, isLoading: isLoadingUserPositions } =
-    api.local.concentratedLiquidity.getUserPositions.useQuery(
+  const api = useTRPC();
+  const { data: positions, isLoading: isLoadingUserPositions } = useQuery(
+    api.local.concentratedLiquidity.getUserPositions.queryOptions(
       {
         userOsmoAddress: address ?? "",
       },
@@ -95,25 +97,28 @@ function useUserPositionsData(address: string | undefined) {
           },
         },
       }
-    );
+    )
+  );
 
   const hasPositions = Boolean(positions?.length);
 
   const { data: allMyPoolDetails, isLoading: isLoadingMyPoolDetails } =
-    api.edge.pools.getUserPools.useQuery(
-      {
-        userOsmoAddress: address ?? "",
-      },
-      {
-        enabled: Boolean(address),
-
-        // expensive query
-        trpc: {
-          context: {
-            skipBatch: true,
-          },
+    useQuery(
+      api.edge.pools.getUserPools.queryOptions(
+        {
+          userOsmoAddress: address ?? "",
         },
-      }
+        {
+          enabled: Boolean(address),
+
+          // expensive query
+          trpc: {
+            context: {
+              skipBatch: true,
+            },
+          },
+        }
+      )
     );
   const hasPools = Boolean(allMyPoolDetails?.length);
 

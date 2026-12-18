@@ -1,6 +1,7 @@
 import type { Bridge, BridgeSupportedAsset } from "@osmosis-labs/bridge";
 import { CoinPretty } from "@osmosis-labs/unit";
 import { isNil, noop } from "@osmosis-labs/utils";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { memo, useMemo, useRef, useState } from "react";
 import { getAddress } from "viem";
 
@@ -13,7 +14,7 @@ import { usePhantomWallet } from "~/hooks/use-phantom-wallet";
 import { useWallet } from "~/hooks/use-wallet";
 import type { BridgeChainWithDisplayInfo } from "~/server/api/routers/bridge-transfer";
 import { refetchUserQueries } from "~/stores";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { AmountScreen } from "./amount-screen";
 import { ReviewScreen } from "./review-screen";
@@ -42,7 +43,8 @@ export const AmountAndReviewScreen = memo(
     selectedAssetDenom,
     onClose,
   }: AmountAndConfirmationScreenProps) => {
-    const apiUtils = api.useUtils();
+    const api = useTRPC();
+    const queryClient = useQueryClient();
     const { setCurrentScreen } = useScreenManager();
 
     const [fromAsset, setFromAsset] = useState<SupportedAssetWithAmount>();
@@ -119,16 +121,18 @@ export const AmountAndReviewScreen = memo(
         : toChainCosmosAccount?.walletInfo.logo;
 
     const { data: assetsInOsmosis, isLoading: isLoadingAssetsInOsmosis } =
-      api.edge.assets.getBridgeAssetWithVariants.useQuery(
-        {
-          findMinDenomOrSymbol: selectedAssetDenom ?? "",
-        },
-        {
-          enabled: !isNil(selectedAssetDenom),
-          gcTime: 10 * 60 * 1000, // 10 minutes
-          staleTime: 10 * 60 * 1000, // 10 minutes
-          throwOnError: true,
-        }
+      useQuery(
+        api.edge.assets.getBridgeAssetWithVariants.queryOptions(
+          {
+            findMinDenomOrSymbol: selectedAssetDenom ?? "",
+          },
+          {
+            enabled: !isNil(selectedAssetDenom),
+            gcTime: 10 * 60 * 1000, // 10 minutes
+            staleTime: 10 * 60 * 1000, // 10 minutes
+            throwOnError: true,
+          }
+        )
       );
 
     /**
@@ -279,7 +283,7 @@ export const AmountAndReviewScreen = memo(
           fromChain?.chainType !== "cosmos" ||
           toChain?.chainType !== "cosmos"
         ) {
-          refetchUserQueries(apiUtils);
+          refetchUserQueries({ api, queryClient });
         }
 
         setToAsset(undefined);

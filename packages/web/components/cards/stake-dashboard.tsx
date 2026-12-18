@@ -5,6 +5,7 @@ import {
 } from "@osmosis-labs/tx";
 import type * as Staking from "@osmosis-labs/types";
 import { CoinPretty, Currency, Dec, PricePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -19,7 +20,7 @@ import { usePrice } from "~/hooks/queries/assets/use-price";
 import { useWallet } from "~/hooks/use-wallet";
 import { formatCoinBalance } from "~/utils/formatter";
 import { InactiveDelegation } from "~/utils/inactive-delegations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const COLLECT_REWARDS_MINIMUM_BALANCE_USD = 0.15;
 
@@ -47,6 +48,7 @@ export const StakeDashboard: React.FC<{
   inactiveDelegations,
   onRedelegate,
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const {
     isReadyToSendTx,
@@ -57,11 +59,12 @@ export const StakeDashboard: React.FC<{
   const address = walletAddress ?? "";
   const osmo = OsmosisChainInfo.stakeCurrency;
 
-  const { data: delegationRewards } =
-    api.edge.staking.getUserDelegationRewards.useQuery(
+  const { data: delegationRewards } = useQuery(
+    api.edge.staking.getUserDelegationRewards.queryOptions(
       { userOsmoAddress: address },
       { enabled: Boolean(address) }
-    );
+    )
+  );
 
   const summedStakeRewards = useMemo(() => {
     const amount = delegationRewards?.total.find(

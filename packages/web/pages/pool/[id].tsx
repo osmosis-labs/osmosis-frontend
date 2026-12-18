@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import Script from "next/script";
 import { NextSeo } from "next-seo";
@@ -13,9 +14,10 @@ import {
 import { useTranslation } from "~/hooks";
 import { useNavBar } from "~/hooks";
 import { TradeTokens } from "~/modals";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const Pool: FunctionComponent = () => {
+  const api = useTRPC();
   const router = useRouter();
   const poolId = typeof router.query.id === "string" ? router.query.id : "";
   const { t } = useTranslation();
@@ -25,9 +27,11 @@ const Pool: FunctionComponent = () => {
     data: pool,
     isError,
     error,
-  } = api.local.pools.getPool.useQuery(
-    { poolId },
-    { enabled: router.isReady && isValidPoolId }
+  } = useQuery(
+    api.local.pools.getPool.queryOptions(
+      { poolId },
+      { enabled: router.isReady && isValidPoolId }
+    )
   );
 
   const isOrderbookPool = pool?.type === "cosmwasm-orderbook";

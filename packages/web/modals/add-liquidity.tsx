@@ -1,5 +1,6 @@
 import type { ConcentratedPoolRawResponse } from "@osmosis-labs/types";
 import { NotInitializedError } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import { FunctionComponent, memo, useState } from "react";
 
 import { AddConcLiquidity } from "~/components/complex/add-conc-liquidity";
@@ -21,7 +22,7 @@ import {
 } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase, ModalBaseProps, ModalCloseButton } from "~/modals/base";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { SuperfluidValidatorModal } from "./superfluid-validator";
 
@@ -38,6 +39,7 @@ export const AddLiquidityModal: FunctionComponent<
     onAddLiquidity?: (result: Promise<void>) => void;
   } & ModalBaseProps
 > = memo((props) => {
+  const api = useTRPC();
   const { poolId } = props;
   const { t } = useTranslation();
 
@@ -104,8 +106,9 @@ export const AddLiquidityModal: FunctionComponent<
   );
 
   // initialize pool data stores once root pool store is loaded
-  const { data: pool, isLoading: isPoolLoading } =
-    api.local.pools.getPool.useQuery({ poolId });
+  const { data: pool, isLoading: isPoolLoading } = useQuery(
+    api.local.pools.getPool.queryOptions({ poolId })
+  );
 
   // Prefer the caller-provided type so we can pick the correct UI synchronously;
   // fall back to the fetched pool type for callers that only pass an id. Callers

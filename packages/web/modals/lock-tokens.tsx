@@ -1,4 +1,5 @@
 import { BondDuration } from "@osmosis-labs/server";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { Duration } from "dayjs/plugin/duration";
 import { FunctionComponent, useEffect, useMemo, useState } from "react";
@@ -11,7 +12,7 @@ import { useConnectWalletModalRedirect } from "~/hooks";
 import { useAmountInput } from "~/hooks/input/use-amount-input";
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase, ModalBaseProps } from "~/modals/base";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const LockShares: FunctionComponent<
   {
@@ -22,6 +23,7 @@ export const LockShares: FunctionComponent<
     bondDurations?: BondDuration[];
   } & ModalBaseProps
 > = (props) => {
+  const api = useTRPC();
   const {
     poolId,
     amountConfig: config,
@@ -33,8 +35,8 @@ export const LockShares: FunctionComponent<
   const { address: walletAddress, txTypeInProgress } = useWallet();
   const address = walletAddress ?? "";
 
-  const { data: bondDurations_ } =
-    api.edge.pools.getSharePoolBondDurations.useQuery(
+  const { data: bondDurations_ } = useQuery(
+    api.edge.pools.getSharePoolBondDurations.queryOptions(
       {
         poolId: poolId,
         userOsmoAddress: address,
@@ -49,7 +51,8 @@ export const LockShares: FunctionComponent<
           },
         },
       }
-    );
+    )
+  );
   const bondDurations = useMemo(
     () =>
       (givenBondDurations ?? bondDurations_ ?? []).filter((bd) => bd.bondable),

@@ -11,6 +11,7 @@ import {
 } from "@osmosis-labs/tx";
 import type { ConcentratedPoolRawResponse } from "@osmosis-labs/types";
 import { CoinPretty, Dec, Int } from "@osmosis-labs/unit";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { displayToast } from "~/components/alert/toast";
@@ -23,7 +24,7 @@ import {
 } from "~/hooks/use-swap-slippage";
 import { useZapOutQuote } from "~/hooks/use-zap-out-quote";
 import type { SlippageSource } from "~/utils/slippage";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { useWallet } from "../use-wallet";
 import {
@@ -128,7 +129,8 @@ export function useRemoveConcentratedLiquidityConfig(
    *  a never-resolving query can't trap the user with no path to withdraw. */
   isPoolLoading: boolean;
 } {
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
 
   const {
     wallet: account,
@@ -160,8 +162,9 @@ export function useRemoveConcentratedLiquidityConfig(
 
   // The pool's current sqrt price (micro basis) is what the swap executes
   // against, so the value-rebalance math uses it rather than fiat oracle prices.
-  const { data: pool, isLoading: isPoolLoading } =
-    api.local.pools.getPool.useQuery({ poolId });
+  const { data: pool, isLoading: isPoolLoading } = useQuery(
+    api.local.pools.getPool.queryOptions({ poolId })
+  );
   const currentSqrtPrice =
     pool?.type === "concentrated"
       ? new BigDec((pool.raw as ConcentratedPoolRawResponse).current_sqrt_price)
@@ -294,13 +297,14 @@ export function useRemoveConcentratedLiquidityConfig(
     .filter((route) => route.pools.length === 1 && route.pools[0].id === poolId)
     .reduce((sum, route) => sum.add(route.initialAmount), new Int(0));
   const needsDepthAdjustment = poolRoutedInput.gt(new Int(0));
-  const { data: liquidityDepths, isError: isDepthsError } =
-    api.local.concentratedLiquidity.getLiquidityPerTickRange.useQuery(
+  const { data: liquidityDepths, isError: isDepthsError } = useQuery(
+    api.local.concentratedLiquidity.getLiquidityPerTickRange.queryOptions(
       { poolId },
       // Refreshed with the 5s requote: another LP's withdrawal while the
       // modal is open would otherwise leave the min-out on stale depths.
       { enabled: needsDepthAdjustment, refetchInterval: 5_000 }
-    );
+    )
+  );
 
   // The swap-leg execution plan: the slippage-scaled per-leg routes and the
   // resulting tokenOutMinAmount. Derived once and used both for submission and
@@ -487,8 +491,12 @@ export function useRemoveConcentratedLiquidityConfig(
                 reject(tx.rawLog);
               } else {
                 // refresh tick data
-                apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange
-                  .invalidate({ poolId })
+                queryClient
+                  .invalidateQueries(
+                    api.local.concentratedLiquidity.getLiquidityPerTickRange.queryFilter(
+                      { poolId }
+                    )
+                  )
                   .finally(() => resolve());
               }
             }
@@ -500,11 +508,12 @@ export function useRemoveConcentratedLiquidityConfig(
         }
       }),
     [
+      api,
       config.effectiveLiquidity,
       account,
       transactionContext,
       position.id,
-      apiUtils,
+      queryClient,
       poolId,
       signAndBroadcast,
     ]
@@ -567,8 +576,12 @@ export function useRemoveConcentratedLiquidityConfig(
             (tx) => {
               if (tx.code) reject(tx.rawLog);
               else {
-                apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange
-                  .invalidate({ poolId })
+                queryClient
+                  .invalidateQueries(
+                    api.local.concentratedLiquidity.getLiquidityPerTickRange.queryFilter(
+                      { poolId }
+                    )
+                  )
                   .finally(() => resolve());
               }
             }
@@ -584,6 +597,7 @@ export function useRemoveConcentratedLiquidityConfig(
         }
       }),
     [
+      api,
       config.effectiveLiquidity,
       account,
       quotedSwap,
@@ -593,7 +607,7 @@ export function useRemoveConcentratedLiquidityConfig(
       signAndBroadcast,
       poolId,
       position.id,
-      apiUtils,
+      queryClient,
     ]
   );
 

@@ -4,6 +4,11 @@ import type { CoinPrimitive } from "@osmosis-labs/types";
 import { MinimalAsset } from "@osmosis-labs/types";
 import { Dec } from "@osmosis-labs/unit";
 import { getAssetFromAssetList, type SortDirection } from "@osmosis-labs/utils";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { ClientAssetLists as AssetLists } from "~/config/generated/client-asset-lists";
@@ -11,7 +16,7 @@ import { useClosedOrdersStore } from "~/hooks/limit-orders/use-closed-orders";
 import { useFeatureFlags } from "~/hooks/use-feature-flags";
 import { useSwapAsset } from "~/hooks/use-swap";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Retrieves all available orderbooks for the current chain.
@@ -22,8 +27,10 @@ const useOrderbooks = (): {
   orderbooks: Orderbook[];
   isLoading: boolean;
 } => {
-  const { data: orderbooks, isLoading } =
-    api.edge.orderbooks.getPools.useQuery();
+  const api = useTRPC();
+  const { data: orderbooks, isLoading } = useQuery(
+    api.edge.orderbooks.getPools.queryOptions()
+  );
 
   return { orderbooks: orderbooks ?? [], isLoading };
 };
@@ -34,17 +41,19 @@ const useOrderbooks = (): {
  * @returns A state including an array of selectable base denom strings, selectable base denom assets, selectable quote assets organised by base assets in the form of an object and a loading boolean.
  */
 export const useOrderbookSelectableDenoms = () => {
+  const api = useTRPC();
   const { orderbooks, isLoading } = useOrderbooks();
 
-  const { data: selectableAssetPages } =
-    api.edge.assets.getUserAssets.useInfiniteQuery(
+  const { data: selectableAssetPages } = useInfiniteQuery(
+    api.edge.assets.getUserAssets.infiniteQueryOptions(
       {},
       {
         enabled: true,
         getNextPageParam: (lastPage: any) => lastPage.nextCursor,
         initialCursor: 0,
       }
-    );
+    )
+  );
 
   // Determine selectable base denoms from orderbooks in the form of denom strings
   const selectableBaseDenoms = useMemo(() => {
@@ -159,10 +168,11 @@ export const useOrderbook = ({
   baseDenom: string;
   quoteDenom: string;
 }) => {
+  const api = useTRPC();
   const { address } = useWallet();
   const { orderbooks, isLoading: isOrderbookLoading } = useOrderbooks();
-  const { data: selectableAssetPages } =
-    api.edge.assets.getUserAssets.useInfiniteQuery(
+  const { data: selectableAssetPages } = useInfiniteQuery(
+    api.edge.assets.getUserAssets.infiniteQueryOptions(
       {
         userOsmoAddress: address,
         includePreview: false,
@@ -180,7 +190,8 @@ export const useOrderbook = ({
           },
         },
       }
-    );
+    )
+  );
 
   const selectableAssets = useMemo(
     () =>
@@ -249,17 +260,20 @@ export const useOrderbook = ({
  * @returns {Object} An object containing the maker fee and the loading state.
  */
 const useMakerFee = ({ orderbookAddress }: { orderbookAddress: string }) => {
+  const api = useTRPC();
   const {
     data: makerFeeData,
     isLoading,
     error,
-  } = api.edge.orderbooks.getMakerFee.useQuery(
-    {
-      osmoAddress: orderbookAddress,
-    },
-    {
-      enabled: !!orderbookAddress,
-    }
+  } = useQuery(
+    api.edge.orderbooks.getMakerFee.queryOptions(
+      {
+        osmoAddress: orderbookAddress,
+      },
+      {
+        enabled: !!orderbookAddress,
+      }
+    )
   );
 
   const makerFee = useMemo(() => {
@@ -294,6 +308,7 @@ const useOrdersQuery = ({
   /** Sorts within each status group, across all pages. */
   sort?: { keyPath: OrderSortKey; direction: SortDirection };
 }) => {
+  const api = useTRPC();
   const { sqsActiveOrders } = useFeatureFlags();
   const { orderbooks } = useOrderbooks();
   const addresses = orderbooks.map(({ contractAddress }) => contractAddress);
@@ -307,28 +322,30 @@ const useOrdersQuery = ({
     hasNextPage: hasSQSOrdersNextPage,
     refetch: refetchSQSOrders,
     isRefetching: isSQSOrdersRefetching,
-  } = api.local.orderbooks.getAllOrdersSQS.useInfiniteQuery(
-    {
-      userOsmoAddress: userAddress,
-      limit: pageSize,
-      filter,
-      sort,
-    },
-    {
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      initialCursor: 0,
-      refetchInterval,
-      gcTime: refetchInterval,
-      staleTime: refetchInterval,
-      enabled: !!userAddress && addresses.length > 0 && sqsActiveOrders,
-      refetchOnMount: true,
-      trpc: {
-        abortOnUnmount: true,
-        context: {
-          skipBatch: true,
-        },
+  } = useInfiniteQuery(
+    api.local.orderbooks.getAllOrdersSQS.infiniteQueryOptions(
+      {
+        userOsmoAddress: userAddress,
+        limit: pageSize,
+        filter,
+        sort,
       },
-    }
+      {
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        initialCursor: 0,
+        refetchInterval,
+        gcTime: refetchInterval,
+        staleTime: refetchInterval,
+        enabled: !!userAddress && addresses.length > 0 && sqsActiveOrders,
+        refetchOnMount: true,
+        trpc: {
+          abortOnUnmount: true,
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   const {
@@ -341,27 +358,29 @@ const useOrdersQuery = ({
     hasNextPage: hasNodeOrdersNextPage,
     refetch: refetchNodeOrders,
     isRefetching: isNodeOrdersRefetching,
-  } = api.edge.orderbooks.getAllOrders.useInfiniteQuery(
-    {
-      userOsmoAddress: userAddress,
-      limit: pageSize,
-      sort,
-    },
-    {
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      initialCursor: 0,
-      refetchInterval,
-      gcTime: refetchInterval,
-      staleTime: refetchInterval,
-      enabled: !!userAddress && addresses.length > 0 && !sqsActiveOrders,
-      refetchOnMount: true,
-      trpc: {
-        abortOnUnmount: true,
-        context: {
-          skipBatch: true,
-        },
+  } = useInfiniteQuery(
+    api.edge.orderbooks.getAllOrders.infiniteQueryOptions(
+      {
+        userOsmoAddress: userAddress,
+        limit: pageSize,
+        sort,
       },
-    }
+      {
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        initialCursor: 0,
+        refetchInterval,
+        gcTime: refetchInterval,
+        staleTime: refetchInterval,
+        enabled: !!userAddress && addresses.length > 0 && !sqsActiveOrders,
+        refetchOnMount: true,
+        trpc: {
+          abortOnUnmount: true,
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   const orders = sqsActiveOrders ? sqsOrders : nodeOrders;
@@ -453,15 +472,20 @@ const ORDER_REFETCH_DELAYS_MS = [1000, 2000, 4000];
  * back without the order; the later refetches pick it up.
  */
 export const useInvalidateOrderbookOrders = () => {
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
   return useCallback(() => {
     for (const delay of ORDER_REFETCH_DELAYS_MS) {
       setTimeout(() => {
-        apiUtils.local.orderbooks.getAllOrdersSQS.invalidate();
-        apiUtils.edge.orderbooks.getAllOrders.invalidate();
+        queryClient.invalidateQueries(
+          api.local.orderbooks.getAllOrdersSQS.pathFilter()
+        );
+        queryClient.invalidateQueries(
+          api.edge.orderbooks.getAllOrders.pathFilter()
+        );
       }, delay);
     }
-  }, [apiUtils]);
+  }, [api, queryClient]);
 };
 
 /**
@@ -478,11 +502,12 @@ const useClaimableOrdersQuery = ({
   disabled?: boolean;
   refetchInterval?: number;
 }) => {
+  const api = useTRPC();
   const { orderbooks } = useOrderbooks();
   const { sqsActiveOrders } = useFeatureFlags();
   const addresses = orderbooks.map(({ contractAddress }) => contractAddress);
-  const { data: claimableOrders, isLoading } =
-    api.local.orderbooks.getAllOrdersSQS.useInfiniteQuery(
+  const { data: claimableOrders, isLoading } = useInfiniteQuery(
+    api.local.orderbooks.getAllOrdersSQS.infiniteQueryOptions(
       {
         userOsmoAddress: userAddress,
         filter: "filled",
@@ -502,10 +527,11 @@ const useClaimableOrdersQuery = ({
           },
         },
       }
-    );
+    )
+  );
 
-  const { data: nodeClaimableOrders, isLoading: nodeIsLoading } =
-    api.edge.orderbooks.getClaimableOrders.useQuery(
+  const { data: nodeClaimableOrders, isLoading: nodeIsLoading } = useQuery(
+    api.edge.orderbooks.getClaimableOrders.queryOptions(
       {
         userOsmoAddress: userAddress,
       },
@@ -523,7 +549,8 @@ const useClaimableOrdersQuery = ({
           },
         },
       }
-    );
+    )
+  );
 
   const orders = useMemo(() => {
     if (!sqsActiveOrders) return nodeClaimableOrders;

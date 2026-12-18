@@ -8,6 +8,7 @@ import {
 } from "@osmosis-labs/tx";
 import type * as StakingType from "@osmosis-labs/types";
 import { CoinPretty, Dec, Int } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { AlertBanner } from "~/components/alert-banner";
@@ -28,7 +29,7 @@ import { useWalletSelect } from "~/hooks/use-wallet-select";
 import { StakeLearnMoreModal } from "~/modals/stake-learn-more-modal";
 import { ValidatorNextStepModal } from "~/modals/validator-next-step";
 import { ValidatorSquadModal } from "~/modals/validator-squad-modal";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /** Stable fallbacks, so the memos below keep their identity while loading. */
 const NO_VALIDATOR_PREFERENCES: { val_oper_address: string; weight: string }[] =
@@ -37,6 +38,7 @@ const NO_DELEGATIONS: StakingType.Delegation[] = [];
 const NO_VALIDATORS: StakingType.Validator[] = [];
 
 export const Staking: React.FC = memo(() => {
+  const api = useTRPC();
   const [activeTab, setActiveTab] = useState<StakeOrUnstake>("Stake");
   const [showValidatorModal, setShowValidatorModal] = useState(false);
   // only the stake flow also delegates the entered amount; every other entry
@@ -63,9 +65,11 @@ export const Staking: React.FC = memo(() => {
   const osmo = OsmosisChainInfo.stakeCurrency;
 
   const { data: validatorPreferences, isFetching: isFetchingValPrefs } =
-    api.edge.staking.getUserValidatorPreferences.useQuery(
-      { userOsmoAddress: address },
-      { enabled: Boolean(address) }
+    useQuery(
+      api.edge.staking.getUserValidatorPreferences.queryOptions(
+        { userOsmoAddress: address },
+        { enabled: Boolean(address) }
+      )
     );
   const userValidatorPreferences =
     validatorPreferences ?? NO_VALIDATOR_PREFERENCES;
@@ -79,11 +83,12 @@ export const Staking: React.FC = memo(() => {
     }
   }, [isWalletConnected]);
 
-  const { data: delegations, isFetched: isDelegationsFetched } =
-    api.edge.staking.getUserDelegations.useQuery(
+  const { data: delegations, isFetched: isDelegationsFetched } = useQuery(
+    api.edge.staking.getUserDelegations.queryOptions(
       { userOsmoAddress: address },
       { enabled: Boolean(address) }
-    );
+    )
+  );
   const userValidatorDelegations = delegations ?? NO_DELEGATIONS;
 
   // Max stake leaves the fee at the high gas price; delegateToValidatorSet
@@ -140,11 +145,12 @@ export const Staking: React.FC = memo(() => {
     return { currency: osmo, amount: primitiveAmount, denom: osmo };
   }, [osmo, primitiveAmount]);
 
-  const { data: unbondingDelegations } =
-    api.edge.staking.getUserUnbondingDelegations.useQuery(
+  const { data: unbondingDelegations } = useQuery(
+    api.edge.staking.getUserUnbondingDelegations.queryOptions(
       { userOsmoAddress: address },
       { enabled: Boolean(address) }
-    );
+    )
+  );
 
   const usersValidatorsMap = useMemo(() => {
     const delegationsMap = new Map<string, StakingType.Delegation>();
@@ -271,9 +277,11 @@ export const Staking: React.FC = memo(() => {
 
   const { stakingAPR, isLoadingApr } = useGetApr();
 
-  const { data: bondedValidators } = api.edge.staking.getValidators.useQuery({
-    status: "Bonded",
-  });
+  const { data: bondedValidators } = useQuery(
+    api.edge.staking.getValidators.queryOptions({
+      status: "Bonded",
+    })
+  );
   const activeValidators = bondedValidators ?? NO_VALIDATORS;
 
   const { inactiveDelegations } = useInactiveDelegations();

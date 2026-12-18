@@ -1,10 +1,11 @@
 import { type AssetVariant, isOneToOnePoolType } from "@osmosis-labs/server";
 import { getSwapMessages, type QuoteOutGivenIn } from "@osmosis-labs/tx";
 import { Dec } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { useConvertibleAssetVariants } from "~/hooks/use-convertible-asset-variants";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { useCoinFiatValue } from "./queries/assets/use-coin-fiat-value";
 import { useWallet } from "./use-wallet";
@@ -33,6 +34,7 @@ export function useConvertVariant(
   givenVariantOrCoinMinimalDenom?: AssetVariant | string,
   enabled = true
 ) {
+  const api = useTRPC();
   const {
     wallet: account,
     address,
@@ -71,22 +73,24 @@ export function useConvertVariant(
     data: quote,
     isError: isQuoteError,
     isLoading: isQuoteLoading,
-  } = api.local.quoteRouter.routeTokenOutGivenIn.useQuery(
-    {
-      tokenInDenom: variant?.amount.currency.coinMinimalDenom ?? "",
-      tokenInAmount: variant?.amount.toCoin().amount ?? "",
-      tokenOutDenom: variant?.canonicalAsset?.coinMinimalDenom ?? "",
-    },
-    {
-      // Coerce: an undefined `variant` would otherwise make `enabled` undefined,
-      // which React Query treats as enabled.
-      enabled: Boolean(
-        enabled &&
-        variant &&
-        variant.amount.currency.coinMinimalDenom &&
-        variant.canonicalAsset?.coinMinimalDenom
-      ),
-    }
+  } = useQuery(
+    api.local.quoteRouter.routeTokenOutGivenIn.queryOptions(
+      {
+        tokenInDenom: variant?.amount.currency.coinMinimalDenom ?? "",
+        tokenInAmount: variant?.amount.toCoin().amount ?? "",
+        tokenOutDenom: variant?.canonicalAsset?.coinMinimalDenom ?? "",
+      },
+      {
+        // Coerce: an undefined `variant` would otherwise make `enabled` undefined,
+        // which React Query treats as enabled.
+        enabled: Boolean(
+          enabled &&
+          variant &&
+          variant.amount.currency.coinMinimalDenom &&
+          variant.canonicalAsset?.coinMinimalDenom
+        ),
+      }
+    )
   );
 
   /** Resolves when conversion is successfully committed on chain (not just broadcasted). Rejects with an error message if something goes wrong. */

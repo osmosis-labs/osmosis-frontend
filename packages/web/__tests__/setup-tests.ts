@@ -103,12 +103,6 @@ jest.mock("@chain-registry/client", () => {
   };
 });
 
-// Point the app's `api` hooks at the tRPC context provided by test-utils.
-jest.mock("~/utils/trpc", () => ({
-  ...jest.requireActual("~/utils/trpc"),
-  api: jest.requireActual("~/__tests__/trpc-react").trpcReact,
-}));
-
 // Flags come from `mockFeatureFlags` in test-utils instead of `/api/flags`. A test file
 // that mocks this module itself replaces this. `use-feature-flags.spec.ts` tests the hook.
 jest.mock("~/hooks/use-feature-flags", () => ({

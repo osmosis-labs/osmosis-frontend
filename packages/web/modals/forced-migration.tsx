@@ -4,6 +4,7 @@ import {
   getDeepValue,
   shorten,
 } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { useRouter } from "next/router";
 import {
@@ -39,7 +40,7 @@ import {
   ActiveForcedMigration,
   getPositionExitTolerancePercent,
 } from "~/utils/forced-migrations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const PORTFOLIO_PATHNAME = "/portfolio";
 
@@ -142,9 +143,10 @@ const ForcedPositionMigrateModal: FunctionComponent<{
   tolerancePercent: number;
   onClose: () => void;
 }> = ({ holding, tolerancePercent, onClose }) => {
+  const api = useTRPC();
   const { address } = useWallet();
-  const { data: position, isFetched } =
-    api.local.concentratedLiquidity.getUserPositions.useQuery(
+  const { data: position, isFetched } = useQuery(
+    api.local.concentratedLiquidity.getUserPositions.queryOptions(
       { userOsmoAddress: address ?? "", forPoolId: holding.poolId },
       {
         enabled: Boolean(address),
@@ -154,7 +156,8 @@ const ForcedPositionMigrateModal: FunctionComponent<{
               position.position.position_id === holding.positionId
           ),
       }
-    );
+    )
+  );
   const {
     mappedMigration,
     eligibility,

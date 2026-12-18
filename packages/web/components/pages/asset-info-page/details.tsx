@@ -1,6 +1,7 @@
 import { fromBech32 } from "@cosmjs/encoding";
 import { Dec, PricePretty } from "@osmosis-labs/unit";
 import { shorten } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import Link from "next/link";
 import { FunctionComponent, ReactNode, useMemo, useState } from "react";
@@ -20,7 +21,7 @@ import {
 import { useTranslation } from "~/hooks";
 import { useAssetInfo } from "~/hooks/use-asset-info";
 import { formatPretty } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 type AdminState =
   | { kind: "alloyed" }
@@ -51,6 +52,7 @@ function classifyAdmin(
 const TEXT_CHAR_LIMIT = 450;
 
 export const AssetDetails = ({ className }: CustomClasses) => {
+  const api = useTRPC();
   const [isExpanded, setIsExpanded] = useState(false);
   const { t } = useTranslation();
 
@@ -78,11 +80,12 @@ export const AssetDetails = ({ className }: CustomClasses) => {
     (isTokenFactory &&
       (asset?.coinMinimalDenom?.split("/")[2] ?? "") === "alloyed");
   // Alloyed assets are governance-controlled — skip the admin query
-  const { data: authorityMetadata } =
-    api.local.tokenfactory.getDenomAuthorityMetadata.useQuery(
+  const { data: authorityMetadata } = useQuery(
+    api.local.tokenfactory.getDenomAuthorityMetadata.queryOptions(
       { denom: asset?.coinMinimalDenom ?? "" },
       { enabled: isTokenFactory && !isAlloyed && !!asset?.coinMinimalDenom }
-    );
+    )
+  );
   const admin = authorityMetadata?.admin;
   const adminState = useMemo(() => {
     if (!isTokenFactory || !asset?.coinMinimalDenom) return undefined;
@@ -379,6 +382,7 @@ const formatCompact = (value: PricePretty | Dec | number) => {
 };
 
 export const AssetStats = (props: CustomClasses) => {
+  const api = useTRPC();
   const { className } = props;
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -390,10 +394,11 @@ export const AssetStats = (props: CustomClasses) => {
     denom: tokenDenom,
   } = useAssetInfo();
 
-  const { data: market, isLoading: isLoadingMarket } =
-    api.edge.assets.getMarketAsset.useQuery({
+  const { data: market, isLoading: isLoadingMarket } = useQuery(
+    api.edge.assets.getMarketAsset.queryOptions({
       findMinDenomOrSymbol: tokenDenom,
-    });
+    })
+  );
 
   const stats: Stat[] = useMemo(() => {
     const data = [

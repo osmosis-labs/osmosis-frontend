@@ -2,6 +2,7 @@ import { prepareExitPoolMsg } from "@osmosis-labs/tx";
 import type { WeightedPoolRawResponse } from "@osmosis-labs/types";
 import { Dec, Int } from "@osmosis-labs/unit";
 import { NoAvailableSharesError } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import { FunctionComponent, useCallback, useState } from "react";
 
 import {
@@ -12,7 +13,7 @@ import { tError } from "~/components/localization";
 import { useConnectWalletModalRedirect, useTranslation } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase, ModalBaseProps } from "~/modals/base";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const RemoveLiquidityModal: FunctionComponent<
   {
@@ -21,6 +22,7 @@ export const RemoveLiquidityModal: FunctionComponent<
   } & ModalBaseProps &
     RemovableShareLiquidity
 > = (props) => {
+  const api = useTRPC();
   const { poolId } = props;
   const { t } = useTranslation();
 
@@ -34,10 +36,11 @@ export const RemoveLiquidityModal: FunctionComponent<
 
   const [percentage, setPercentage] = useState("50");
 
-  const { data: pool, isLoading: isLoadingPool } =
-    api.edge.pools.getSharePool.useQuery({
+  const { data: pool, isLoading: isLoadingPool } = useQuery(
+    api.edge.pools.getSharePool.queryOptions({
       poolId,
-    });
+    })
+  );
 
   const removeLiquidity = useCallback(
     () =>

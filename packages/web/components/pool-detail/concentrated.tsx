@@ -1,6 +1,7 @@
 import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
 import type { ConcentratedPoolRawResponse } from "@osmosis-labs/types";
 import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -29,7 +30,7 @@ import { useWallet } from "~/hooks/use-wallet";
 import { AddLiquidityModal, IncentivizePoolModal } from "~/modals";
 import { ConcentratedLiquidityLearnMoreModal } from "~/modals/concentrated-liquidity-intro";
 import { formatPretty, getPriceExtendedFormatOptions } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 import { removeQueryParam } from "~/utils/url";
 
 import { AprBreakdown } from "../cards/apr-breakdown";
@@ -54,6 +55,7 @@ const OpenCreatePositionSearchParam = "open_create_position";
 
 export const ConcentratedLiquidityPool: FunctionComponent<{ poolId: string }> =
   memo(({ poolId }) => {
+    const api = useTRPC();
     const { t } = useTranslation();
     const { isLoading: isWalletLoading } = useWalletSelect();
     const { incentivizePool } = useFeatureFlags();
@@ -66,13 +68,16 @@ export const ConcentratedLiquidityPool: FunctionComponent<{ poolId: string }> =
     >(null);
 
     // Query pool data for state detection
-    const { data: poolData } = api.local.pools.getPool.useQuery({ poolId });
+    const { data: poolData } = useQuery(
+      api.local.pools.getPool.queryOptions({ poolId })
+    );
 
-    const { data: superfluidPoolIds } =
-      api.edge.pools.getSuperfluidPoolIds.useQuery();
+    const { data: superfluidPoolIds } = useQuery(
+      api.edge.pools.getSuperfluidPoolIds.queryOptions()
+    );
 
-    const { data: userPositions, isFetched: isUserPositionsFetched } =
-      api.local.concentratedLiquidity.getUserPositions.useQuery(
+    const { data: userPositions, isFetched: isUserPositionsFetched } = useQuery(
+      api.local.concentratedLiquidity.getUserPositions.queryOptions(
         {
           userOsmoAddress: address ?? "",
           forPoolId: poolId,
@@ -80,7 +85,8 @@ export const ConcentratedLiquidityPool: FunctionComponent<{ poolId: string }> =
         {
           enabled: !isWalletLoading && Boolean(address),
         }
-      );
+      )
+    );
 
     const userHasPositionInPool = userPositions && userPositions.length > 0;
 
@@ -504,18 +510,20 @@ const UserAssetsAndExternalIncentives: FunctionComponent<{
   poolId: string;
   onIncentivize: () => void;
 }> = ({ poolId, onIncentivize }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const featureFlags = useFeatureFlags();
   const { isLoading: isWalletLoading } = useWalletSelect();
   const { address } = useWallet();
 
-  const { data: poolGaugeIncentives } =
-    api.edge.pools.getPoolGaugeIncentives.useQuery({ poolId });
+  const { data: poolGaugeIncentives } = useQuery(
+    api.edge.pools.getPoolGaugeIncentives.queryOptions({ poolId })
+  );
 
   const hasIncentives = Boolean(poolGaugeIncentives);
 
-  const { data: userPositions } =
-    api.local.concentratedLiquidity.getUserPositions.useQuery(
+  const { data: userPositions } = useQuery(
+    api.local.concentratedLiquidity.getUserPositions.queryOptions(
       {
         userOsmoAddress: address ?? "",
         forPoolId: poolId,
@@ -523,7 +531,8 @@ const UserAssetsAndExternalIncentives: FunctionComponent<{
       {
         enabled: !isWalletLoading && Boolean(address),
       }
-    );
+    )
+  );
 
   const userPoolAssets = useMemo(() => {
     const coinSums = new Map<string, CoinPretty>();
@@ -550,8 +559,8 @@ const UserAssetsAndExternalIncentives: FunctionComponent<{
   );
   const numUserPositions = userPositions?.length ?? 0;
 
-  const { data: incentives, isLoading: isLoadingIncentives } =
-    api.edge.pools.getPoolIncentives.useQuery(
+  const { data: incentives, isLoading: isLoadingIncentives } = useQuery(
+    api.edge.pools.getPoolIncentives.queryOptions(
       {
         poolId,
       },
@@ -559,7 +568,8 @@ const UserAssetsAndExternalIncentives: FunctionComponent<{
         // Flags are undefined until the feature flags load; undefined would enable the query.
         enabled: Boolean(featureFlags.aprBreakdown),
       }
-    );
+    )
+  );
 
   return (
     // On phones this becomes a two-column grid: Total balance with the

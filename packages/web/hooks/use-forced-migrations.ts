@@ -14,7 +14,7 @@ import {
   isForcedMigrationSnoozed,
   parseForcedMigrations,
 } from "~/utils/forced-migrations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const FORCED_MIGRATIONS_FILE_PATH = "cms/forced-migrations.json";
 
@@ -60,6 +60,7 @@ const useSessionSnoozeStore = create<{
 }));
 
 export const useForcedMigrations = () => {
+  const api = useTRPC();
   const { address, isWalletConnected: isOsmosisWalletConnected } = useWallet();
   const { isLoading: isWalletLoading } = useWalletSelect();
   const { forcedMigrations } = useFeatureFlags();
@@ -101,14 +102,16 @@ export const useForcedMigrations = () => {
     isFetchedAfterMount: isPortfolioFetched,
     isError: isPortfolioError,
     refetch: refetchPortfolio,
-  } = api.local.portfolio.getPortfolioAssets.useQuery(
-    {
-      address: address ?? "",
-    },
-    {
-      enabled: isEnabled && migrations.length > 0,
-      refetchOnWindowFocus: false,
-    }
+  } = useQuery(
+    api.local.portfolio.getPortfolioAssets.queryOptions(
+      {
+        address: address ?? "",
+      },
+      {
+        enabled: isEnabled && migrations.length > 0,
+        refetchOnWindowFocus: false,
+      }
+    )
   );
 
   const fromDenoms = useMemo(
@@ -123,12 +126,14 @@ export const useForcedMigrations = () => {
     isFetchedAfterMount: isHoldingsFetched,
     isError: isHoldingsError,
     refetch: refetchHoldings,
-  } = api.local.portfolio.getForcedMigrationHoldings.useQuery(
-    { address: address ?? "", denoms: fromDenoms },
-    {
-      enabled: isEnabled && fromDenoms.length > 0,
-      refetchOnWindowFocus: false,
-    }
+  } = useQuery(
+    api.local.portfolio.getForcedMigrationHoldings.queryOptions(
+      { address: address ?? "", denoms: fromDenoms },
+      {
+        enabled: isEnabled && fromDenoms.length > 0,
+        refetchOnWindowFocus: false,
+      }
+    )
   );
 
   /** Whether `activeMigrations` is final for now: nothing is gated on, or

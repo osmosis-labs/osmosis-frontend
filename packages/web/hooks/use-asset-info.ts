@@ -1,34 +1,40 @@
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { useMemo } from "react";
 
 import { COINGECKO_PUBLIC_URL, TWITTER_PUBLIC_URL } from "~/config";
 import { useCurrentLanguage } from "~/hooks/user-settings";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const useAssetInfo = () => {
+  const api = useTRPC();
   const language = useCurrentLanguage();
   const router = useRouter();
   const denom = (router.query.denom as string[]).join("/");
 
-  const { data: asset, isLoading } = api.edge.assets.getUserAsset.useQuery(
-    {
-      findMinDenomOrSymbol: denom,
-    },
-    {
-      refetchOnMount: false,
-      refetchOnWindowFocus: false,
-    }
+  const { data: asset, isLoading } = useQuery(
+    api.edge.assets.getUserAsset.queryOptions(
+      {
+        findMinDenomOrSymbol: denom,
+      },
+      {
+        refetchOnMount: false,
+        refetchOnWindowFocus: false,
+      }
+    )
   );
 
-  const { data: details } = api.local.cms.getTokenInfos.useQuery(
-    {
-      coinMinimalDenom: asset?.coinMinimalDenom ?? "",
-    },
-    {
-      refetchOnMount: false,
-      refetchOnWindowFocus: false,
-      enabled: !!asset?.coinMinimalDenom,
-    }
+  const { data: details } = useQuery(
+    api.local.cms.getTokenInfos.queryOptions(
+      {
+        coinMinimalDenom: asset?.coinMinimalDenom ?? "",
+      },
+      {
+        refetchOnMount: false,
+        refetchOnWindowFocus: false,
+        enabled: !!asset?.coinMinimalDenom,
+      }
+    )
   );
 
   const description = useMemo(() => {
@@ -40,13 +46,14 @@ export const useAssetInfo = () => {
     [details?.coingeckoID, asset]
   );
 
-  const { data: coingeckoCoin, isLoading: isLoadingCoingeckoCoin } =
-    api.edge.assets.getCoingeckoCoin.useQuery(
+  const { data: coingeckoCoin, isLoading: isLoadingCoingeckoCoin } = useQuery(
+    api.edge.assets.getCoingeckoCoin.queryOptions(
       { coinGeckoId: coinGeckoId! },
       {
         enabled: coinGeckoId !== undefined,
       }
-    );
+    )
+  );
 
   const twitterUrl = useMemo(() => {
     if (details?.twitterURL) {
