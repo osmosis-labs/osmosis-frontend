@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { PoolCard } from "~/components/cards";
@@ -8,9 +9,10 @@ import { ShowMoreButton } from "~/components/ui/button";
 import { useHideDustUserSetting, useTranslation, useWindowSize } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
 import { formatPretty } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const MyPoolsCardsGrid = () => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { isMobile } = useWindowSize();
   const titleRef = useRef<HTMLHeadingElement | null>(null);
@@ -24,20 +26,22 @@ export const MyPoolsCardsGrid = () => {
     data: allMyPoolDetails,
     isLoading: isLoadingMyPoolDetails,
     isError,
-  } = api.edge.pools.getUserPools.useQuery(
-    {
-      userOsmoAddress: address ?? "",
-    },
-    {
-      enabled: Boolean(address),
-
-      // expensive query
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useQuery(
+    api.edge.pools.getUserPools.queryOptions(
+      {
+        userOsmoAddress: address ?? "",
       },
-    }
+      {
+        enabled: Boolean(address),
+
+        // expensive query
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   // Apply the dust filter to the full user-pool list, then slice for display.

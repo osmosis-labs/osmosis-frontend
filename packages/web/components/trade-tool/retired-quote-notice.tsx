@@ -1,4 +1,5 @@
 import { getAssetFromAssetList } from "@osmosis-labs/utils";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FunctionComponent, useMemo } from "react";
 
@@ -9,7 +10,7 @@ import { useTranslation } from "~/hooks";
 import { findOrderbookByDenoms } from "~/hooks/limit-orders/use-orderbook";
 import { useOrderbookCreationFlow } from "~/hooks/limit-orders/use-orderbook-creation-flow";
 import { CreateOrderbookModal } from "~/modals/create-orderbook";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Shown in place of the Buy/Sell widget on an orderbook pool page whose quote
@@ -23,10 +24,12 @@ export const RetiredQuoteNotice: FunctionComponent<{
   baseDenom: string;
   quoteDenom: string;
 }> = ({ baseDenom, quoteDenom }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
-  const apiUtils = api.useUtils();
-  const { data: orderbooks, isLoading } =
-    api.edge.orderbooks.getPools.useQuery();
+  const queryClient = useQueryClient();
+  const { data: orderbooks, isLoading } = useQuery(
+    api.edge.orderbooks.getPools.queryOptions()
+  );
   const sibling = useMemo(
     () => findOrderbookByDenoms(orderbooks ?? [], baseDenom, USDC_BASE_DENOM),
     [orderbooks, baseDenom]
@@ -48,7 +51,8 @@ export const RetiredQuoteNotice: FunctionComponent<{
   const creationFlow = useOrderbookCreationFlow({
     baseDenom,
     quoteDenom: USDC_BASE_DENOM,
-    onCreated: () => apiUtils.edge.orderbooks.getPools.invalidate(),
+    onCreated: () =>
+      queryClient.invalidateQueries(api.edge.orderbooks.getPools.pathFilter()),
   });
 
   return (

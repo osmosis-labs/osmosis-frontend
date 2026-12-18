@@ -1,20 +1,24 @@
 import { WalletStatus } from "@cosmos-kit/core";
+import { useQuery } from "@tanstack/react-query";
 import { FunctionComponent } from "react";
 
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBaseProps } from "~/modals";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /** Assumed wallet connected */
 export const Swapped: FunctionComponent<
   { assetKey: string } & Pick<ModalBaseProps, "isOpen" | "onRequestClose">
 > = () => {
+  const api = useTRPC();
   const { address, walletStatus } = useWallet();
 
   const isConnected = walletStatus === WalletStatus.Connected && !!address;
-  const { data: signature } = api.local.swapped.getSignature.useQuery(
-    { walletAddress: address ?? "" },
-    { enabled: isConnected }
+  const { data: signature } = useQuery(
+    api.local.swapped.getSignature.queryOptions(
+      { walletAddress: address ?? "" },
+      { enabled: isConnected }
+    )
   );
 
   if (!isConnected) return null;

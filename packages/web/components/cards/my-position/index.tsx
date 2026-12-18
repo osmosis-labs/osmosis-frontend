@@ -1,5 +1,6 @@
 import type { UserPosition } from "@osmosis-labs/server";
 import { Dec } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { FunctionComponent, ReactNode, useState } from "react";
 
@@ -15,7 +16,7 @@ import {
   formatPriceWithUserPrecision,
   getFullPrecisionPrice,
 } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /** User's concentrated liquidity position.  */
 export const MyPositionCard: FunctionComponent<{
@@ -23,6 +24,7 @@ export const MyPositionCard: FunctionComponent<{
   position: UserPosition;
   showSelectedRange?: boolean;
 }> = (props) => {
+  const api = useTRPC();
   const { address } = useWallet();
   const { showLinkToPool = false, position, showSelectedRange } = props;
   const {
@@ -35,8 +37,8 @@ export const MyPositionCard: FunctionComponent<{
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(true);
 
-  const { data: positionPerformance } =
-    api.local.concentratedLiquidity.getPositionHistoricalPerformance.useQuery(
+  const { data: positionPerformance } = useQuery(
+    api.local.concentratedLiquidity.getPositionHistoricalPerformance.queryOptions(
       {
         position: position.position,
       },
@@ -47,26 +49,29 @@ export const MyPositionCard: FunctionComponent<{
           },
         },
       }
-    );
+    )
+  );
 
   const {
     data: positionDetails,
     isLoading: isLoadingPositionDetails,
     isError: hasPositionDetailsError,
-  } = api.local.concentratedLiquidity.getPositionDetails.useQuery(
-    {
-      position: position.position,
-      userOsmoAddress: address ?? "",
-    },
-    {
-      enabled: Boolean(address),
-
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useQuery(
+    api.local.concentratedLiquidity.getPositionDetails.queryOptions(
+      {
+        position: position.position,
+        userOsmoAddress: address ?? "",
       },
-    }
+      {
+        enabled: Boolean(address),
+
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   return (

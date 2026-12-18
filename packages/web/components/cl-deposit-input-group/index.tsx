@@ -5,6 +5,7 @@ import {
   DecUtils,
   RatePretty,
 } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import Image from "next/image";
 import { FunctionComponent, useMemo } from "react";
@@ -14,7 +15,7 @@ import { EntityImage } from "~/components/ui/entity-image";
 import { useTranslation } from "~/hooks";
 import { useCoinFiatValue } from "~/hooks/queries/assets/use-coin-fiat-value";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const DepositAmountGroup: FunctionComponent<{
   currency?: Currency;
@@ -37,6 +38,7 @@ export const DepositAmountGroup: FunctionComponent<{
   priceInputClass,
   outOfRangeClassName,
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { address: walletAddress } = useWallet();
   const address = walletAddress ?? "";
@@ -56,14 +58,16 @@ export const DepositAmountGroup: FunctionComponent<{
     )
   );
 
-  const { data: walletBalance } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address: address },
-    {
-      enabled: !!walletAddress,
-      select: (balances) =>
-        balances.find(({ denom }) => denom === currency?.coinMinimalDenom)
-          ?.coin ?? (currency ? new CoinPretty(currency, 0) : undefined),
-    }
+  const { data: walletBalance } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
+      { bech32Address: address },
+      {
+        enabled: !!walletAddress,
+        select: (balances) =>
+          balances.find(({ denom }) => denom === currency?.coinMinimalDenom)
+            ?.coin ?? (currency ? new CoinPretty(currency, 0) : undefined),
+      }
+    )
   );
 
   if (outOfRange) {

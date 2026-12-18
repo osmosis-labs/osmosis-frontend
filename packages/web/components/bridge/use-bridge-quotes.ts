@@ -12,6 +12,7 @@ import { type DeliverTxResponse, TxStatusUnknownError } from "@osmosis-labs/tx";
 import { CoinPretty, Dec, DecUtils, RatePretty } from "@osmosis-labs/unit";
 import { getEvmExplorerUrl, isNil } from "@osmosis-labs/utils";
 import type { Transaction, VersionedTransaction } from "@solana/web3.js";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDebounce, useUnmount } from "react-use";
@@ -57,7 +58,7 @@ import {
   getSolanaRpcProxyUrl,
   waitForSolanaSignature,
 } from "~/utils/solana";
-import { api, RouterInputs } from "~/utils/trpc";
+import { RouterInputs, useTRPC } from "~/utils/trpc";
 
 const refetchInterval = 30 * 1000; // 30 seconds
 
@@ -230,6 +231,7 @@ export const useBridgeQuotes = ({
   onRequestClose: () => void;
   onTransfer?: () => void;
 }) => {
+  const api = useTRPC();
   const transferHistoryStore = useTransferHistoryStore();
   const {
     connector: evmConnector,
@@ -454,9 +456,9 @@ export const useBridgeQuotes = ({
     ...fastTransferBridges.map((bridge) => ({ bridge, fastTransfer: true })),
   ];
 
-  const quoteResults = api.useQueries((t) =>
-    quoteRequests.map(({ bridge, fastTransfer }) =>
-      t.bridgeTransfer.getQuoteByBridge(
+  const quoteResults = useQueries({
+    queries: quoteRequests.map(({ bridge, fastTransfer }) =>
+      api.bridgeTransfer.getQuoteByBridge.queryOptions(
         {
           ...(quoteParams as Required<typeof quoteParams>),
           bridge,
@@ -609,8 +611,8 @@ export const useBridgeQuotes = ({
           },
         }
       )
-    )
-  );
+    ),
+  });
 
   /** Standard and fast quotes alike. */
   const successfulQuoteResults = useMemo(() => {
@@ -1023,8 +1025,8 @@ export const useBridgeQuotes = ({
     return someError?.message.includes("taproot");
   }, [someError]);
 
-  const bridgeTransaction =
-    api.bridgeTransfer.getTransactionRequestByBridge.useQuery(
+  const bridgeTransaction = useQuery(
+    api.bridgeTransfer.getTransactionRequestByBridge.queryOptions(
       {
         ...(quoteParams as Required<typeof quoteParams>),
         fromAmount: inputAmount.toString(),
@@ -1045,7 +1047,8 @@ export const useBridgeQuotes = ({
           Object.values(quoteParams).every((param) => !isNil(param)),
         refetchInterval: 30 * 1000, // 30 seconds
       }
-    );
+    )
+  );
 
   useUnmount(() => {
     setSelectedBridgeProvider(null);

@@ -14,13 +14,14 @@ import {
   isValidNumericalRawInput,
   normalizeDecimalSeparator,
 } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { mulPrice } from "~/hooks/queries/assets/use-coin-fiat-value";
 import { usePrice } from "~/hooks/queries/assets/use-price";
 import { useDebouncedState } from "~/hooks/use-debounced-state";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /** Drops digits past `decimals` fractional places, so an amount never has
  *  more precision than the asset's base unit. Expects an already valid raw
@@ -57,15 +58,17 @@ export function useAmountInput({
     isFetched: boolean;
   };
 }) {
+  const api = useTRPC();
   // query user balance for currency
   const { address } = useWallet();
-  const { data: walletBalances, isFetched: isWalletBalancesFetched } =
-    api.local.balances.getUserBalances.useQuery(
+  const { data: walletBalances, isFetched: isWalletBalancesFetched } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
       {
         bech32Address: address ?? "",
       },
       { enabled: Boolean(address) && !balanceOverride }
-    );
+    )
+  );
   const isBalancesFetched = balanceOverride
     ? balanceOverride.isFetched
     : isWalletBalancesFetched;

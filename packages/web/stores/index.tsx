@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import React, { PropsWithChildren, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 
@@ -6,54 +7,99 @@ import { Button } from "~/components/ui/button";
 import { useTranslation } from "~/hooks";
 import { RootStore } from "~/stores/root";
 import { getTransferHistoryStore } from "~/stores/transfer-history-instance";
-import { api } from "~/utils/trpc";
+import { type TRPCUtils, useTRPC } from "~/utils/trpc";
 
 export const storeContext = React.createContext<RootStore | null>(null);
 
 /** Once data is invalidated, React Query will automatically refetch data
  *  when the dependent component becomes visible. */
-export function refetchUserQueries(apiUtils: ReturnType<typeof api.useUtils>) {
-  apiUtils.edge.assets.getUserAsset.invalidate();
-  apiUtils.edge.assets.getUserAssets.invalidate();
-  apiUtils.edge.assets.getUserMarketAsset.invalidate();
-  apiUtils.edge.assets.getUserAssetsTotal.invalidate();
-  apiUtils.edge.assets.getUserBridgeAsset.invalidate();
-  apiUtils.edge.assets.getUserBridgeAssets.invalidate();
-  apiUtils.edge.staking.getUserDelegations.invalidate();
-  apiUtils.edge.staking.getUserUnbondingDelegations.invalidate();
-  apiUtils.edge.staking.getUserDelegationRewards.invalidate();
-  apiUtils.edge.staking.getUserValidatorPreferences.invalidate();
-  apiUtils.edge.staking.getUserDelegatorValidators.invalidate();
-  apiUtils.local.concentratedLiquidity.getUserPositions.invalidate();
-  apiUtils.local.concentratedLiquidity.getPositionDetails.invalidate();
-  apiUtils.edge.pools.getSharePool.invalidate();
-  apiUtils.edge.pools.getPool.invalidate();
-  apiUtils.edge.pools.getUserSharePool.invalidate();
-  apiUtils.edge.pools.getSharePoolBondDurations.invalidate();
-  apiUtils.local.balances.getUserBalances.invalidate();
-  apiUtils.local.bridgeTransfer.getSupportedAssetsBalances.invalidate();
-  apiUtils.edge.assets.getImmersiveBridgeAssets.invalidate();
-  apiUtils.local.orderbooks.getAllOrdersSQS.invalidate();
-  apiUtils.local.portfolio.getPortfolioAssets.invalidate();
-  apiUtils.local.portfolio.getForcedMigrationHoldings.invalidate();
-  apiUtils.local.portfolio.getPortfolioOverTime.invalidate();
+export function refetchUserQueries({ api, queryClient }: TRPCUtils) {
+  void queryClient.invalidateQueries(api.edge.assets.getUserAsset.pathFilter());
+  void queryClient.invalidateQueries(
+    api.edge.assets.getUserAssets.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.assets.getUserMarketAsset.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.assets.getUserAssetsTotal.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.assets.getUserBridgeAsset.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.assets.getUserBridgeAssets.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.staking.getUserDelegations.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.staking.getUserUnbondingDelegations.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.staking.getUserDelegationRewards.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.staking.getUserValidatorPreferences.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.staking.getUserDelegatorValidators.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.local.concentratedLiquidity.getUserPositions.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.local.concentratedLiquidity.getPositionDetails.pathFilter()
+  );
+  void queryClient.invalidateQueries(api.edge.pools.getSharePool.pathFilter());
+  void queryClient.invalidateQueries(api.edge.pools.getPool.pathFilter());
+  void queryClient.invalidateQueries(
+    api.edge.pools.getUserSharePool.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.pools.getSharePoolBondDurations.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.local.balances.getUserBalances.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.local.bridgeTransfer.getSupportedAssetsBalances.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.edge.assets.getImmersiveBridgeAssets.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.local.orderbooks.getAllOrdersSQS.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.local.portfolio.getPortfolioAssets.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.local.portfolio.getForcedMigrationHoldings.pathFilter()
+  );
+  void queryClient.invalidateQueries(
+    api.local.portfolio.getPortfolioOverTime.pathFilter()
+  );
   // Add delay before invalidating transactions since it can take a few seconds
   // for transactions to be indexed in the backend after broadcast
   setTimeout(() => {
-    apiUtils.edge.transactions.getTransactions.invalidate();
+    void queryClient.invalidateQueries(
+      api.edge.transactions.getTransactions.pathFilter()
+    );
   }, 8_000);
 }
 
 const EXCEEDS_1CT_NETWORK_FEE_LIMIT_TOAST_ID = "exceeds-1ct-network-fee-limit";
 
 export const StoreProvider = ({ children }: PropsWithChildren) => {
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
   const { t } = useTranslation();
   const [rootStore] = useState(
     () =>
       new RootStore({
         txEvents: {
-          onFulfill: () => refetchUserQueries(apiUtils),
+          onFulfill: () => refetchUserQueries({ api, queryClient }),
 
           /**
            * This event is triggered when the network fee limit is exceeded.
@@ -97,9 +143,9 @@ export const StoreProvider = ({ children }: PropsWithChildren) => {
   // tRPC queries when a bridge transfer completes.
   useEffect(() => {
     getTransferHistoryStore().setOnAccountTransferSuccess(() =>
-      refetchUserQueries(apiUtils)
+      refetchUserQueries({ api, queryClient })
     );
-  }, [apiUtils]);
+  }, [api, queryClient]);
 
   return (
     <storeContext.Provider value={rootStore}>{children}</storeContext.Provider>

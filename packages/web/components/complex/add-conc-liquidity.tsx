@@ -5,6 +5,7 @@ import {
 } from "@headlessui/react";
 import type { Pool } from "@osmosis-labs/server";
 import { CoinPretty, Dec, DecUtils, RatePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import debounce from "debounce";
 import dynamic from "next/dynamic";
@@ -52,7 +53,7 @@ import {
 } from "~/hooks/ui-config/use-historical-and-depth-data";
 import { formatPretty, getPriceExtendedFormatOptions } from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { Tooltip } from "../tooltip";
 
@@ -102,11 +103,14 @@ export const AddConcLiquidity: FunctionComponent<
     onRequestClose: () => void;
   } & CustomClasses
 > = memo(({ className, addLiquidityConfig, zap, actionButton }) => {
+  const api = useTRPC();
   const { poolId } = addLiquidityConfig;
 
-  const { data: pool } = api.local.pools.getPool.useQuery({
-    poolId,
-  });
+  const { data: pool } = useQuery(
+    api.local.pools.getPool.queryOptions({
+      poolId,
+    })
+  );
 
   return (
     <div className={classNames("flex flex-col gap-5", className)}>
@@ -129,6 +133,7 @@ const AddConcLiqView: FunctionComponent<
     isInactivePool?: boolean;
   } & CustomClasses
 > = memo(({ addLiquidityConfig, zap, actionButton, pool, isInactivePool }) => {
+  const api = useTRPC();
   const { isMobile } = useWindowSize();
   const {
     poolId,
@@ -170,16 +175,20 @@ const AddConcLiqView: FunctionComponent<
     }
   }, [isInactivePool, fullRange, setFullRange]);
 
-  const { data: superfluidPoolIds } =
-    api.edge.pools.getSuperfluidPoolIds.useQuery();
-  const isSuperfluidPool = Boolean(superfluidPoolIds?.includes(poolId));
-  const { data: superfluidApr } = api.edge.pools.getSuperfluidPoolApr.useQuery(
-    { poolId },
-    { enabled: isSuperfluidPool }
+  const { data: superfluidPoolIds } = useQuery(
+    api.edge.pools.getSuperfluidPoolIds.queryOptions()
   );
-  const { data: stakingParams } = api.edge.staking.getStakingParams.useQuery(
-    undefined,
-    { enabled: isSuperfluidPool }
+  const isSuperfluidPool = Boolean(superfluidPoolIds?.includes(poolId));
+  const { data: superfluidApr } = useQuery(
+    api.edge.pools.getSuperfluidPoolApr.queryOptions(
+      { poolId },
+      { enabled: isSuperfluidPool }
+    )
+  );
+  const { data: stakingParams } = useQuery(
+    api.edge.staking.getStakingParams.queryOptions(undefined, {
+      enabled: isSuperfluidPool,
+    })
   );
 
   const { yRange, xRange, depthChartData, setPriceRange } = chartConfig;
@@ -187,12 +196,13 @@ const AddConcLiqView: FunctionComponent<
   const sfStakingDisabled = !fullRange || Boolean(addLiqError);
 
   // the full range tick range is already [minTick, maxTick]
-  const { data: currentRangeApr, isFetching: isRangeAprFetching } =
-    api.edge.pools.getPriceRangeApr.useQuery({
+  const { data: currentRangeApr, isFetching: isRangeAprFetching } = useQuery(
+    api.edge.pools.getPriceRangeApr.queryOptions({
       poolId,
       lowerTickIndex: Number(tickRange[0].toString()),
       upperTickIndex: Number(tickRange[1].toString()),
-    });
+    })
+  );
   // sync the price range of the add liq config and the chart config
   // sync the initial hover price
   // TODO: this is a code smell. the chart config should observe the add liq config

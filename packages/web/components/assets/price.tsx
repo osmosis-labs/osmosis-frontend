@@ -1,14 +1,14 @@
 import { CommonPriceChartTimeFrame } from "@osmosis-labs/server";
 import { PricePretty, RatePretty } from "@osmosis-labs/unit";
 import { Dec } from "@osmosis-labs/unit";
-import { keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { FunctionComponent, useMemo } from "react";
 
 import { Icon } from "~/components/assets/icon";
 import { useTranslation } from "~/hooks";
 import { theme } from "~/tailwind.config";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { Sparkline } from "../chart/sparkline";
 import { CustomClasses } from "../types";
@@ -85,10 +85,11 @@ export const HistoricalPriceSparkline: FunctionComponent<{
   height?: number;
   width?: number;
 }> = ({ coinMinimalDenom, timeFrame, height, width }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
 
-  const { data: recentPrices, isLoading } =
-    api.edge.assets.getAssetHistoricalPrice.useQuery(
+  const { data: recentPrices, isLoading } = useQuery(
+    api.edge.assets.getAssetHistoricalPrice.queryOptions(
       {
         coinMinimalDenom,
         timeFrame,
@@ -97,7 +98,8 @@ export const HistoricalPriceSparkline: FunctionComponent<{
         staleTime: 1000 * 30, // 30 secs
         placeholderData: keepPreviousData,
       }
-    );
+    )
+  );
 
   const recentPriceCloses = useMemo(
     () => (recentPrices ? recentPrices.map((p) => p.close) : []),

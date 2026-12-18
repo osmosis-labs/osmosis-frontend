@@ -1,5 +1,5 @@
 import { SortDirection } from "@osmosis-labs/utils";
-import { keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import {
   CellContext,
   createColumnHelper,
@@ -28,7 +28,7 @@ import { PoolQuickActionCell } from "~/components/table/cells";
 import { SortHeader } from "~/components/table/headers/sort";
 import { AprDisclaimerTooltip } from "~/components/tooltip/apr-disclaimer";
 import { Breakpoint, useTranslation, useWindowSize } from "~/hooks";
-import { api, RouterOutputs } from "~/utils/trpc";
+import { RouterOutputs, useTRPC } from "~/utils/trpc";
 
 import { Tooltip } from "../tooltip";
 
@@ -107,6 +107,7 @@ interface PoolsTableProps {
 }
 
 export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { width } = useWindowSize();
   const router = useRouter();
@@ -182,59 +183,61 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = api.local.pools.getPools.useInfiniteQuery(
-    {
-      limit,
-      search: filters.searchQuery
-        ? {
-            query: filters.searchQuery,
-          }
-        : undefined,
-      denoms: filters.denoms,
-      // These are all of the pools that we support fetching.
-      // When transmuter is selected, include both transmuter and alloyed pools
-      types: [
-        ...filters.poolTypesFilter.reduce(
-          (acc, type) => {
-            if (type === "cosmwasm-transmuter") {
-              acc.push(
-                "cosmwasm-transmuter" as const,
-                "cosmwasm-alloyed" as const
-              );
-            } else {
-              acc.push(type);
+  } = useInfiniteQuery(
+    api.local.pools.getPools.infiniteQueryOptions(
+      {
+        limit,
+        search: filters.searchQuery
+          ? {
+              query: filters.searchQuery,
             }
-            return acc;
-          },
-          [] as (PoolTypeFilter | "cosmwasm-alloyed")[]
-        ),
-        "cosmwasm",
-      ],
-      incentiveTypes: filters.poolIncentivesFilter ?? incentiveTypes,
-      sort: sortKey
-        ? {
-            keyPath: sortKey,
-            direction: sortParams.allPoolsSortDir,
-          }
-        : undefined,
-      // Drop the liquidity floor while searching, mirroring the assets table:
-      // a pool the user asks for by name should be findable even below the
-      // browsing threshold (orderbook pools also report 0 liquidity to SQS).
-      minLiquidityUsd: filters.searchQuery ? 0 : minLiquidityUsd,
-    },
-    {
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      initialCursor: 0,
-
-      placeholderData: keepPreviousData,
-
-      // expensive query
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+          : undefined,
+        denoms: filters.denoms,
+        // These are all of the pools that we support fetching.
+        // When transmuter is selected, include both transmuter and alloyed pools
+        types: [
+          ...filters.poolTypesFilter.reduce(
+            (acc, type) => {
+              if (type === "cosmwasm-transmuter") {
+                acc.push(
+                  "cosmwasm-transmuter" as const,
+                  "cosmwasm-alloyed" as const
+                );
+              } else {
+                acc.push(type);
+              }
+              return acc;
+            },
+            [] as (PoolTypeFilter | "cosmwasm-alloyed")[]
+          ),
+          "cosmwasm",
+        ],
+        incentiveTypes: filters.poolIncentivesFilter ?? incentiveTypes,
+        sort: sortKey
+          ? {
+              keyPath: sortKey,
+              direction: sortParams.allPoolsSortDir,
+            }
+          : undefined,
+        // Drop the liquidity floor while searching, mirroring the assets table:
+        // a pool the user asks for by name should be findable even below the
+        // browsing threshold (orderbook pools also report 0 liquidity to SQS).
+        minLiquidityUsd: filters.searchQuery ? 0 : minLiquidityUsd,
       },
-    }
+      {
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        initialCursor: 0,
+
+        placeholderData: keepPreviousData,
+
+        // expensive query
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   const firstPage = poolsPagesData?.pages[0];

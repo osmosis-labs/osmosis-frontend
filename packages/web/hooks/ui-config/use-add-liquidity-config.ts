@@ -21,11 +21,12 @@ import {
   type RatePretty,
 } from "@osmosis-labs/unit";
 import { getAssetFromAssetList } from "@osmosis-labs/utils";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useReducer, useRef } from "react";
 
 import { displayToast, ToastType } from "~/components/alert";
 import { ClientAssetLists as AssetLists } from "~/config/generated/client-asset-lists";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { useWallet, type WalletSnapshot } from "../use-wallet";
 import {
@@ -263,6 +264,7 @@ export function useAddLiquidityConfig(
   config: AddLiquidityConfig;
   addLiquidity: () => Promise<void>;
 } {
+  const api = useTRPC();
   const {
     wallet: account,
     address: walletAddress,
@@ -271,10 +273,14 @@ export function useAddLiquidityConfig(
   } = useWallet(osmosisChainId);
   const address = walletAddress ?? "";
 
-  const { data: pool } = api.local.pools.getPool.useQuery({ poolId });
-  const { data: balances } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address: address },
-    { enabled: Boolean(address) }
+  const { data: pool } = useQuery(
+    api.local.pools.getPool.queryOptions({ poolId })
+  );
+  const { data: balances } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
+      { bech32Address: address },
+      { enabled: Boolean(address) }
+    )
   );
 
   const poolData = useMemo(
@@ -380,7 +386,7 @@ export function useAddLiquidityConfig(
     };
   }, [state, ctx, scopeKey, poolData, balanceMap, poolId]);
 
-  const apiUtils = api.useUtils();
+  const queryClient = useQueryClient();
   // The button only disables once the tx is signing, which is after the fresh
   // pool fetch, so a click while a submit is in flight joins that submit
   // instead of starting a second one. Every caller gets a promise that
@@ -397,7 +403,9 @@ export function useAddLiquidityConfig(
           signAndBroadcast,
           transactionContext,
           fetchPool: () =>
-            apiUtils.local.pools.getPool.fetch({ poolId }, { staleTime: 0 }),
+            queryClient.query(
+              api.local.pools.getPool.queryOptions({ poolId }, { staleTime: 0 })
+            ),
           onFulfill: resolve,
         });
       } catch (e: any) {
@@ -421,9 +429,10 @@ export function useAddLiquidityConfig(
     return submit;
   }, [
     account,
-    apiUtils.local.pools.getPool,
+    api,
     config,
     poolId,
+    queryClient,
     signAndBroadcast,
     transactionContext,
   ]);

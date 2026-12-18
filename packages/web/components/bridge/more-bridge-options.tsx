@@ -1,4 +1,5 @@
 import type { Bridge, BridgeAsset } from "@osmosis-labs/bridge";
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import React, { FunctionComponent } from "react";
@@ -9,7 +10,7 @@ import { SkeletonLoader } from "~/components/loaders";
 import { useTranslation } from "~/hooks";
 import { ModalBase, ModalBaseProps } from "~/modals";
 import type { BridgeChainWithDisplayInfo } from "~/server/api/routers/bridge-transfer";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 type ExternalUrl = {
   urlProviderName: string;
@@ -40,10 +41,11 @@ function ExternalProviderList({
   toAddress,
   bridges,
 }: MoreBridgeOptionsProps) {
+  const api = useTRPC();
   const { t } = useTranslation();
 
-  const { data: externalUrlsData, isLoading: isLoadingExternalUrls } =
-    api.bridgeTransfer.getExternalUrls.useQuery(
+  const { data: externalUrlsData, isLoading: isLoadingExternalUrls } = useQuery(
+    api.bridgeTransfer.getExternalUrls.queryOptions(
       {
         bridges,
         fromAsset,
@@ -63,7 +65,8 @@ function ExternalProviderList({
           },
         },
       }
-    );
+    )
+  );
 
   if (isLoadingExternalUrls) {
     return (

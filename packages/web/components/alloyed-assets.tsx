@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo } from "react";
 
@@ -7,7 +8,7 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { ALLOYED_ASSETS_DASHBOARD_URL } from "~/config/env";
 import { useTranslation } from "~/hooks";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Backing history page for an alloyed asset on the alloy dashboard. The
@@ -29,18 +30,20 @@ interface AlloyedAssetsSectionProps {
 }
 
 export const AlloyedAssetsSection = (props: AlloyedAssetsSectionProps) => {
+  const api = useTRPC();
   const { contractAddress, title, denom, coinMinimalDenom, className } = props;
   const { t } = useTranslation();
 
-  const { data: alloyedAssets, isLoading } =
-    api.edge.pools.getTransmuterTotalPoolLiquidity.useQuery(
+  const { data: alloyedAssets, isLoading } = useQuery(
+    api.edge.pools.getTransmuterTotalPoolLiquidity.queryOptions(
       {
         contractAddress,
       },
       {
         enabled: Boolean(contractAddress),
       }
-    );
+    )
+  );
 
   // Largest share of the alloy first; assets without a percentage go last.
   const sortedAlloyedAssets = useMemo(

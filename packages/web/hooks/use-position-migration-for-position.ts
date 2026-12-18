@@ -1,6 +1,7 @@
 import type { ConcentratedPoolRawResponse } from "@osmosis-labs/types";
 import { Dec } from "@osmosis-labs/unit";
 import { MultiEndpointClient } from "@osmosis-labs/utils";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { OsmosisChain } from "~/config/generated/osmosis-chain";
@@ -28,7 +29,7 @@ import {
   rescalePositionValueUsd,
   validatePositionMigrationsResponse,
 } from "~/utils/position-migrations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Hedged client over every configured Osmosis LCD, so the safety recheck is
@@ -149,6 +150,7 @@ export const usePositionMigrationForPosition = ({
    */
   maxDivergencePercentOverride?: number;
 }) => {
+  const api = useTRPC();
   const {
     migrations,
     priceDivergenceTiers: cmsPriceDivergenceTiers,
@@ -158,7 +160,7 @@ export const usePositionMigrationForPosition = ({
     cmsPriceDivergenceTiers,
     maxDivergencePercentOverride
   );
-  const apiUtils = api.useUtils();
+  const queryClient = useQueryClient();
   const { address } = useWallet();
   const userOsmoAddress = address ?? "";
 
@@ -219,8 +221,13 @@ export const usePositionMigrationForPosition = ({
       fetchChainPoolState(mapped.toPoolId.toString()),
       fetchChainPositionState(positionId, poolId),
       userOsmoAddress
-        ? apiUtils.local.concentratedLiquidity.getPositionDetails
-            .fetch({ position: positionId, userOsmoAddress }, { staleTime: 0 })
+        ? queryClient
+            .query(
+              api.local.concentratedLiquidity.getPositionDetails.queryOptions(
+                { position: positionId, userOsmoAddress },
+                { staleTime: 0 }
+              )
+            )
             .catch(() => undefined)
         : undefined,
     ]);
@@ -258,6 +265,7 @@ export const usePositionMigrationForPosition = ({
       minAmountTolerance: freshConfig.minAmountTolerance,
     };
   }, [
+    api,
     mapped,
     lockStateKnown,
     positionValueUsd,
@@ -266,7 +274,7 @@ export const usePositionMigrationForPosition = ({
     positionId,
     poolId,
     userOsmoAddress,
-    apiUtils,
+    queryClient,
     maxDivergencePercentOverride,
   ]);
 
@@ -276,16 +284,18 @@ export const usePositionMigrationForPosition = ({
      transaction path never trusts these - the confirm-time and pre-broadcast
      rechecks read the chain uncached. */
   const POOL_REFETCH_INTERVAL_MS = 15_000;
-  const { data: fromPoolData, isFetching: isFetchingFromPool } =
-    api.local.pools.getPool.useQuery(
+  const { data: fromPoolData, isFetching: isFetchingFromPool } = useQuery(
+    api.local.pools.getPool.queryOptions(
       { poolId },
       { enabled: Boolean(mapped), refetchInterval: POOL_REFETCH_INTERVAL_MS }
-    );
-  const { data: toPoolData, isFetching: isFetchingToPool } =
-    api.local.pools.getPool.useQuery(
+    )
+  );
+  const { data: toPoolData, isFetching: isFetchingToPool } = useQuery(
+    api.local.pools.getPool.queryOptions(
       { poolId: mapped?.toPoolId.toString() ?? "" },
       { enabled: Boolean(mapped), refetchInterval: POOL_REFETCH_INTERVAL_MS }
-    );
+    )
+  );
 
   /* True while either pool is being refetched: the displayed eligibility may
      be about to change, so callers disable the migrate actions rather than

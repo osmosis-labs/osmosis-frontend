@@ -15,6 +15,7 @@ import {
 } from "@osmosis-labs/unit";
 import { normalizeUrl, truncate } from "@osmosis-labs/utils";
 import { RankingInfo, rankItem } from "@tanstack/match-sorter-utils";
+import { useQuery } from "@tanstack/react-query";
 import {
   CellContext,
   FilterFn,
@@ -55,7 +56,7 @@ import {
   InactiveDelegation,
   splitRedelegations,
 } from "~/utils/inactive-delegations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 // stable reference so the memos below don't recompute while loading
 const NO_VALIDATORS: Staking.Validator[] = [];
@@ -137,6 +138,7 @@ export const ValidatorSquadModal: FunctionComponent<
   usersValidatorSetPreferenceMap,
   isRedelegating = false,
 }) => {
+  const api = useTRPC();
   // chain
   const { chainId } = OsmosisChainInfo;
 
@@ -151,16 +153,19 @@ export const ValidatorSquadModal: FunctionComponent<
   const { t, language } = useTranslation();
 
   const { inactiveDelegations } = useInactiveDelegations();
-  const { data: delegatorValidators = NO_VALIDATORS } =
-    api.edge.staking.getUserDelegatorValidators.useQuery(
+  const { data: delegatorValidators = NO_VALIDATORS } = useQuery(
+    api.edge.staking.getUserDelegatorValidators.queryOptions(
       { userOsmoAddress: walletAddress ?? "" },
       { enabled: Boolean(walletAddress) }
-    );
+    )
+  );
 
   const [globalFilter, setGlobalFilter] = useState("");
   const [showTopThird, setShowTopThird] = useState(false);
 
-  const { data: stakingPool } = api.edge.staking.getStakingPool.useQuery();
+  const { data: stakingPool } = useQuery(
+    api.edge.staking.getStakingPool.queryOptions()
+  );
   const totalStakePool = useMemo(
     () =>
       new CoinPretty(
@@ -170,9 +175,11 @@ export const ValidatorSquadModal: FunctionComponent<
     [stakingPool?.bondedTokens]
   );
 
-  const { data: bondedValidators } = api.edge.staking.getValidators.useQuery({
-    status: "Bonded",
-  });
+  const { data: bondedValidators } = useQuery(
+    api.edge.staking.getValidators.queryOptions({
+      status: "Bonded",
+    })
+  );
   const thumbnailByOperator = useMemo(
     () =>
       new Map(

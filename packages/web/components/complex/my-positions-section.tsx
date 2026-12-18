@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { FunctionComponent, useState } from "react";
 
 import { MyPositionCard } from "~/components/cards";
@@ -6,7 +7,7 @@ import { SkeletonLoader } from "~/components/loaders/skeleton-loader";
 import { ShowMoreButton } from "~/components/ui/button";
 import { useTranslation, useWalletSelect } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const INITIAL_POSITION_CNT = 3;
 
@@ -15,6 +16,7 @@ export const MyPositionsSection: FunctionComponent<{
   forPoolId?: string;
   showSelectedRange?: boolean;
 }> = ({ forPoolId, showSelectedRange = true }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { address } = useWallet();
   const { isLoading: isWalletLoading } = useWalletSelect();
@@ -24,21 +26,23 @@ export const MyPositionsSection: FunctionComponent<{
     data: positions,
     isLoading,
     isError,
-  } = api.local.concentratedLiquidity.getUserPositions.useQuery(
-    {
-      userOsmoAddress: address ?? "",
-      forPoolId,
-    },
-    {
-      enabled: Boolean(address) && !isWalletLoading,
-
-      // expensive query
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useQuery(
+    api.local.concentratedLiquidity.getUserPositions.queryOptions(
+      {
+        userOsmoAddress: address ?? "",
+        forPoolId,
       },
-    }
+      {
+        enabled: Boolean(address) && !isWalletLoading,
+
+        // expensive query
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   const visiblePositions = (positions ?? []).slice(

@@ -14,6 +14,7 @@ import {
 } from "@osmosis-labs/tx";
 import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
 import { getAssetFromAssetList, shorten } from "@osmosis-labs/utils";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import classNames from "classnames";
 import { FunctionComponent, ReactNode, useState } from "react";
 
@@ -42,7 +43,7 @@ import {
 import { formatFiatPrice, formatPretty } from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
 import { ChainPositionResponse } from "~/utils/position-migrations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const getListedAsset = (denom: string) =>
   getAssetFromAssetList({ coinMinimalDenom: denom, assetLists: AssetLists });
@@ -471,7 +472,10 @@ const PoolSummary: FunctionComponent<{
 const PoolTypeAndSpread: FunctionComponent<{ poolId: string }> = ({
   poolId,
 }) => {
-  const { data: pool } = api.local.pools.getPool.useQuery({ poolId });
+  const api = useTRPC();
+  const { data: pool } = useQuery(
+    api.local.pools.getPool.queryOptions({ poolId })
+  );
   if (!pool) return null;
   return (
     <span
@@ -574,10 +578,11 @@ const MigratablePoolRow: FunctionComponent<{
 
 /** Runs one signed action with a loading flag and a user-facing error. */
 function useHoldingTx() {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { wallet, txTypeInProgress, signAndBroadcast, transactionContext } =
     useWallet();
-  const apiUtils = api.useUtils();
+  const queryClient = useQueryClient();
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
@@ -595,7 +600,9 @@ function useHoldingTx() {
       console.error("Forced migration position action failed", e);
       // The previews (CL guard, share-exit minimums) may be what's stale, so
       // a retry should check against fresh amounts.
-      void apiUtils.local.portfolio.getForcedMigrationHoldings.invalidate();
+      void queryClient.invalidateQueries(
+        api.local.portfolio.getForcedMigrationHoldings.pathFilter()
+      );
       // Shown rather than only logged, as the migrate modal does: e.g. an
       // order filling just before its cancel fails simulation, and nothing
       // else tells the user it didn't go through.
@@ -650,6 +657,7 @@ const WithdrawAction: FunctionComponent<{
   oldDenom: string;
   tolerancePercent: number;
 }> = ({ holding, migration, oldDenom, tolerancePercent }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { run, isRunning, isDisabled, error } = useHoldingTx();
   // Current prices for the CL guard's value comparison.
@@ -662,15 +670,16 @@ const WithdrawAction: FunctionComponent<{
   const oldDenomCoinAmount =
     holding.coins.find(({ denom }) => denom === oldDenom)?.amount ??
     holding.oldDenomAmount;
-  const { data: quote, isError: isQuoteError } =
-    api.local.quoteRouter.routeTokenOutGivenIn.useQuery(
+  const { data: quote, isError: isQuoteError } = useQuery(
+    api.local.quoteRouter.routeTokenOutGivenIn.queryOptions(
       {
         tokenInDenom: oldDenom,
         tokenInAmount: oldDenomCoinAmount,
         tokenOutDenom: migration.toDenom,
       },
       { refetchOnWindowFocus: false }
-    );
+    )
+  );
   const canConvert = Boolean(quote) && !isQuoteError;
 
   const withdraw = () =>

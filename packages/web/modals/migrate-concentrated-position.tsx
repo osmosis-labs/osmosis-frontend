@@ -1,6 +1,7 @@
 import type { UserPosition } from "@osmosis-labs/server";
 import { prepareMigrateConcentratedLiquidityPositionMsg } from "@osmosis-labs/tx";
 import { CoinPretty, Dec, Int } from "@osmosis-labs/unit";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { FunctionComponent, useCallback, useMemo, useState } from "react";
 
@@ -22,7 +23,7 @@ import {
   isMigrationRevalidationCurrent,
   MigrationRevalidation,
 } from "~/utils/position-migrations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Moves a concentrated liquidity position to an equivalent pool, keeping the
@@ -62,6 +63,7 @@ export const MigrateConcentratedPositionModal: FunctionComponent<
     revalidate: () => Promise<MigrationRevalidation | undefined>;
   } & ModalBaseProps
 > = (props) => {
+  const api = useTRPC();
   const {
     position,
     toPoolId,
@@ -133,9 +135,11 @@ export const MigrateConcentratedPositionModal: FunctionComponent<
     currentCoins,
   ]);
 
-  const { data: toPoolData } = api.local.pools.getPool.useQuery({
-    poolId: toPoolId,
-  });
+  const { data: toPoolData } = useQuery(
+    api.local.pools.getPool.queryOptions({
+      poolId: toPoolId,
+    })
+  );
   const toCoin = (predicate: (denom: string) => boolean) =>
     toPoolData?.reserveCoins.find((coin) =>
       predicate(coin.currency.coinMinimalDenom)
@@ -172,7 +176,7 @@ export const MigrateConcentratedPositionModal: FunctionComponent<
     signAndBroadcast,
     transactionContext,
   } = useWallet(chainId);
-  const apiUtils = api.useUtils();
+  const queryClient = useQueryClient();
 
   /* For a full-range or ultra-wide position the range-edge maxima are
      astronomical noise, so the risk figure shown is position-scaled instead
@@ -183,12 +187,14 @@ export const MigrateConcentratedPositionModal: FunctionComponent<
      balance must never read as a zero cap with a live action. */
   const needsBalanceBound =
     maxWalletDraw !== undefined && !maxWalletDraw.isInformative;
-  const { data: walletBalances } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address: accountAddress ?? "" },
-    {
-      enabled: Boolean(accountAddress) && needsBalanceBound,
-      refetchInterval: 15_000,
-    }
+  const { data: walletBalances } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
+      { bech32Address: accountAddress ?? "" },
+      {
+        enabled: Boolean(accountAddress) && needsBalanceBound,
+        refetchInterval: 15_000,
+      }
+    )
   );
   const balancesReady = !needsBalanceBound || walletBalances !== undefined;
   const balanceCoin = (currency: CoinPretty["currency"]) =>
@@ -238,11 +244,12 @@ export const MigrateConcentratedPositionModal: FunctionComponent<
     const address = accountAddress;
     if (!address) return;
     try {
-      const positions =
-        await apiUtils.local.concentratedLiquidity.getUserPositions.fetch(
+      const positions = await queryClient.query(
+        api.local.concentratedLiquidity.getUserPositions.queryOptions(
           { userOsmoAddress: address, forPoolId: poolId },
           { staleTime: 0 }
-        );
+        )
+      );
       if (Array.isArray(positions) && positions.length === 0)
         // Awaited so a rejected navigation lands in this catch instead of
         // escaping as an unhandled rejection.
@@ -250,7 +257,7 @@ export const MigrateConcentratedPositionModal: FunctionComponent<
     } catch {
       // Stay put.
     }
-  }, [router, poolId, accountAddress, apiUtils]);
+  }, [api, router, poolId, accountAddress, queryClient]);
 
   const migrate = useCallback(async () => {
     if (!account) return;
@@ -295,7 +302,9 @@ export const MigrateConcentratedPositionModal: FunctionComponent<
         (tx) => {
           if (!tx.code) {
             // Both pools' tick data and the user's position list change.
-            apiUtils.local.concentratedLiquidity.invalidate();
+            queryClient.invalidateQueries(
+              api.local.concentratedLiquidity.pathFilter()
+            );
             props.onRequestClose();
             void routeAwayIfPoolEmptied();
           }
@@ -318,7 +327,8 @@ export const MigrateConcentratedPositionModal: FunctionComponent<
     rawPosition.lower_tick,
     rawPosition.upper_tick,
     t,
-    apiUtils.local.concentratedLiquidity,
+    api,
+    queryClient,
     props,
     routeAwayIfPoolEmptied,
     signAndBroadcast,

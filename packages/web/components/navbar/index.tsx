@@ -55,7 +55,7 @@ import {
   getMatchedSymbolsText,
   interpolateBannerText,
 } from "~/utils/asset-alerts";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 import { removeQueryParam } from "~/utils/url";
 
 export const NavBar: FunctionComponent<
@@ -347,6 +347,7 @@ export const NavBar: FunctionComponent<
 const WalletInfo: FunctionComponent<
   CustomClasses & { onOpenProfile: () => void; icnsName?: string }
 > = memo(({ className, onOpenProfile, icnsName }) => {
+  const api = useTRPC();
   const currentAvatar = useProfileStore((state) => state.currentAvatar);
   const { onOpenWalletSelect } = useWalletSelect();
   const { isOneClickTradingEnabled } = useOneClickTradingSession();
@@ -364,8 +365,8 @@ const WalletInfo: FunctionComponent<
   const { address: walletAddress, isWalletConnected: walletConnected } =
     useWallet();
 
-  const { data: userOsmoAsset, isLoading: isLoadingUserOsmoAsset } =
-    api.edge.assets.getUserAsset.useQuery(
+  const { data: userOsmoAsset, isLoading: isLoadingUserOsmoAsset } = useQuery(
+    api.edge.assets.getUserAsset.queryOptions(
       {
         findMinDenomOrSymbol: "OSMO",
         userOsmoAddress: walletAddress as string,
@@ -373,7 +374,8 @@ const WalletInfo: FunctionComponent<
       {
         enabled: Boolean(walletAddress) && typeof walletAddress === "string",
       }
-    );
+    )
+  );
 
   useEffect(() => {
     if (walletConnected && walletAddress) {

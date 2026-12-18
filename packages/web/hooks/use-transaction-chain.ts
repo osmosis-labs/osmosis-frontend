@@ -8,27 +8,33 @@ import {
   TonChainInfo,
   XrplChainInfo,
 } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const useTransactionChain = ({ chain }: { chain: BridgeChain }) => {
-  const { data: cosmosChain } = api.edge.chains.getCosmosChain.useQuery(
-    {
-      findChainNameOrId: chain!.chainId.toString(),
-    },
-    {
-      enabled: chain?.chainType === "cosmos",
-      throwOnError: false,
-    }
+  const api = useTRPC();
+  const { data: cosmosChain } = useQuery(
+    api.edge.chains.getCosmosChain.queryOptions(
+      {
+        findChainNameOrId: chain!.chainId.toString(),
+      },
+      {
+        enabled: chain?.chainType === "cosmos",
+        throwOnError: false,
+      }
+    )
   );
-  const { data: evmChain } = api.edge.chains.getEvmChain.useQuery(
-    {
-      chainId: Number(chain!.chainId),
-    },
-    {
-      enabled: chain?.chainType === "evm",
-      throwOnError: false,
-    }
+  const { data: evmChain } = useQuery(
+    api.edge.chains.getEvmChain.queryOptions(
+      {
+        chainId: Number(chain!.chainId),
+      },
+      {
+        enabled: chain?.chainType === "evm",
+        throwOnError: false,
+      }
+    )
   );
 
   const { chainPrettyName, chainLogoUri } = (() => {

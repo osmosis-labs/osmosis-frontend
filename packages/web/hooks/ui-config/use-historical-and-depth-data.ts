@@ -6,9 +6,10 @@ import type {
 } from "@osmosis-labs/server";
 import { Currency } from "@osmosis-labs/types";
 import { Dec } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import {
   createValueStore,
@@ -78,60 +79,66 @@ const EMPTY_LIQUIDITY: ActiveLiquidityPerTickRange[] = [];
 export function useHistoricalAndLiquidityData(
   poolId: string
 ): HistoricalAndLiquidityData {
+  const api = useTRPC();
   const [historicalRange, setHistoricalRange] = useState<TimeDuration>("7d");
   const [zoom, setZoom] = useState(INITIAL_ZOOM);
   const [priceRange, setPriceRange] = useState<[Dec, Dec] | null>(null);
   const [hoverStore] = useState(() => createValueStore(0));
   const setHoverPrice = hoverStore.set;
 
-  const { data: pool } = api.local.pools.getPool.useQuery(
-    {
-      poolId,
-    },
-    {
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  const { data: pool } = useQuery(
+    api.local.pools.getPool.queryOptions(
+      {
+        poolId,
       },
-    }
+      {
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   // Check if pool is empty (has no initial liquidity)
   // Only applies to concentrated liquidity pools
   const isEmptyPool = isEmptyConcentratedPool(pool);
 
-  const { data: activeLiquidityData } =
-    api.local.concentratedLiquidity.getLiquidityPerTickRange.useQuery(
+  const { data: activeLiquidityData } = useQuery(
+    api.local.concentratedLiquidity.getLiquidityPerTickRange.queryOptions(
       {
         poolId,
       },
       {
         enabled: !isEmptyPool, // Don't fetch liquidity data for empty pools
       }
-    );
+    )
+  );
 
   const {
     data: historicalPriceData,
     isLoading,
     isError,
-  } = api.edge.assets.getAssetPairHistoricalPrice.useQuery(
-    {
-      poolId,
-      baseCoinMinimalDenom:
-        pool?.reserveCoins[0].currency.coinMinimalDenom ?? "",
-      quoteCoinMinimalDenom:
-        pool?.reserveCoins[1].currency.coinMinimalDenom ?? "",
-      timeDuration: historicalRange,
-    },
-    {
-      enabled: Boolean(pool) && !isEmptyPool, // Don't fetch historical data for empty pools
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useQuery(
+    api.edge.assets.getAssetPairHistoricalPrice.queryOptions(
+      {
+        poolId,
+        baseCoinMinimalDenom:
+          pool?.reserveCoins[0].currency.coinMinimalDenom ?? "",
+        quoteCoinMinimalDenom:
+          pool?.reserveCoins[1].currency.coinMinimalDenom ?? "",
+        timeDuration: historicalRange,
       },
-    }
+      {
+        enabled: Boolean(pool) && !isEmptyPool, // Don't fetch historical data for empty pools
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   // While a new range loads, keep the last loaded points so the depth

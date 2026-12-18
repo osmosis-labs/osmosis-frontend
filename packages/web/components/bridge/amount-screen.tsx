@@ -7,6 +7,7 @@ import { BridgeChain } from "@osmosis-labs/bridge";
 import { MinimalAsset } from "@osmosis-labs/types";
 import { IntPretty } from "@osmosis-labs/unit";
 import { isNil, noop, shorten } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import {
   Dispatch,
@@ -53,7 +54,7 @@ import {
   withdrawalHaltReasonKey,
 } from "~/utils/halt-reasons";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { ChainLogo } from "../assets/chain-logo";
 import { LinkifiedText } from "../linkified-text";
@@ -165,6 +166,7 @@ export const AmountScreen = memo(
 
     onConfirm,
   }: AmountScreenProps) => {
+    const api = useTRPC();
     const { setCurrentScreen } = useScreenManager();
     const walletApi = useWallet();
     const { t } = useTranslation();
@@ -277,13 +279,15 @@ export const AmountScreen = memo(
       chainThatNeedsConnectionIsManual,
     ]);
 
-    const { data: osmosisChain } = api.edge.chains.getCosmosChain.useQuery(
-      {
-        findChainNameOrId: OsmosisChainInfo.chainId,
-      },
-      {
-        throwOnError: true,
-      }
+    const { data: osmosisChain } = useQuery(
+      api.edge.chains.getCosmosChain.queryOptions(
+        {
+          findChainNameOrId: OsmosisChainInfo.chainId,
+        },
+        {
+          throwOnError: true,
+        }
+      )
     );
 
     const canonicalAsset = assetsInOsmosis?.[0];

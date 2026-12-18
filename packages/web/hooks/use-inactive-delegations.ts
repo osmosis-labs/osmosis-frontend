@@ -1,4 +1,5 @@
 import { Int } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import {
@@ -6,7 +7,7 @@ import {
   getStakeToEnterActiveSet,
   InactiveDelegation,
 } from "~/utils/inactive-delegations";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { useWallet } from "./use-wallet";
 
@@ -22,19 +23,23 @@ export function useInactiveDelegations({
   inactiveDelegations: InactiveDelegation[];
   isLoaded: boolean;
 } {
+  const api = useTRPC();
   const { address: walletAddress } = useWallet();
   // an empty address never fetches, so nothing loads while disabled
   const address = enabled ? (walletAddress ?? "") : "";
 
-  const { data: delegations } = api.edge.staking.getUserDelegations.useQuery(
-    { userOsmoAddress: address },
-    { enabled: Boolean(address) }
-  );
-  const { data: validators } =
-    api.edge.staking.getUserDelegatorValidators.useQuery(
+  const { data: delegations } = useQuery(
+    api.edge.staking.getUserDelegations.queryOptions(
       { userOsmoAddress: address },
       { enabled: Boolean(address) }
-    );
+    )
+  );
+  const { data: validators } = useQuery(
+    api.edge.staking.getUserDelegatorValidators.queryOptions(
+      { userOsmoAddress: address },
+      { enabled: Boolean(address) }
+    )
+  );
 
   const isLoaded =
     address.length > 0 && Boolean(delegations) && Boolean(validators);
@@ -58,10 +63,15 @@ export function useInactiveDelegations({
 export function useStakeToEnterActiveSet(): (
   validatorTokens: Int
 ) => Int | undefined {
-  const { data: bondedValidators } = api.edge.staking.getValidators.useQuery({
-    status: "Bonded",
-  });
-  const { data: stakingParams } = api.edge.staking.getStakingParams.useQuery();
+  const api = useTRPC();
+  const { data: bondedValidators } = useQuery(
+    api.edge.staking.getValidators.queryOptions({
+      status: "Bonded",
+    })
+  );
+  const { data: stakingParams } = useQuery(
+    api.edge.staking.getStakingParams.queryOptions()
+  );
 
   const maxValidators = stakingParams?.maxValidators;
   const isLoaded = Boolean(bondedValidators) && maxValidators !== undefined;

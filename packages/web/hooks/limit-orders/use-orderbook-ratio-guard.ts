@@ -1,6 +1,7 @@
 import { Dec, Int } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Lowest price per minimal unit (quote minimal units per base minimal unit) a
@@ -37,6 +38,7 @@ export function useOrderbookRatioGuard({
   baseDecimals?: number;
   quoteDecimals?: number;
 }) {
+  const api = useTRPC();
   // With equal or fewer base decimals the minimal-unit price is at least the
   // display price, so only a base with more decimals can fall under the floor.
   const needsRatioCheck =
@@ -49,18 +51,22 @@ export function useOrderbookRatioGuard({
     isLoading: isBasePriceLoading,
     isFetching: isBasePriceFetching,
     isError: isBasePriceError,
-  } = api.edge.assets.getAssetPrice.useQuery(
-    { coinMinimalDenom: baseDenom },
-    { enabled: needsRatioCheck && !!baseDenom }
+  } = useQuery(
+    api.edge.assets.getAssetPrice.queryOptions(
+      { coinMinimalDenom: baseDenom },
+      { enabled: needsRatioCheck && !!baseDenom }
+    )
   );
   const {
     data: quotePrice,
     isLoading: isQuotePriceLoading,
     isFetching: isQuotePriceFetching,
     isError: isQuotePriceError,
-  } = api.edge.assets.getAssetPrice.useQuery(
-    { coinMinimalDenom: quoteDenom },
-    { enabled: needsRatioCheck && !!quoteDenom }
+  } = useQuery(
+    api.edge.assets.getAssetPrice.queryOptions(
+      { coinMinimalDenom: quoteDenom },
+      { enabled: needsRatioCheck && !!quoteDenom }
+    )
   );
 
   const isSettled =

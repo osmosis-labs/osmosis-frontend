@@ -10,6 +10,7 @@ import {
   isValidNumericalRawInput,
   normalizeDecimalSeparator,
 } from "@osmosis-labs/utils";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { useAsync } from "react-use";
 
@@ -19,6 +20,7 @@ import { useAmountInput } from "~/hooks/input/use-amount-input";
 import { useTranslation } from "~/hooks/language";
 import { useOrderbook } from "~/hooks/limit-orders/use-orderbook";
 import {
+  makeFetchSessionAuthenticator,
   onAdd1CTSession,
   update1CTSessionAfterTrade,
 } from "~/hooks/mutations/one-click-trading";
@@ -32,7 +34,7 @@ import { useWallet } from "~/hooks/use-wallet";
 import { formatPretty, getPriceExtendedFormatOptions } from "~/utils/formatter";
 import { getQuotePegStatus } from "~/utils/limit-quote-peg";
 import { countDecimals, trimPlaceholderZeros } from "~/utils/number";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 function getNormalizationFactor(
   baseAssetDecimals: number,
@@ -77,7 +79,12 @@ export const usePlaceLimit = ({
   quoteType = "out-given-in",
   limitOnly = false,
 }: UsePlaceLimitParams) => {
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
+  const fetchSessionAuthenticator = useMemo(
+    () => makeFetchSessionAuthenticator({ api, queryClient }),
+    [api, queryClient]
+  );
   const { t } = useTranslation();
   const walletApi = useWallet();
   const {
@@ -146,9 +153,11 @@ export const usePlaceLimit = ({
     data: quoteOnchainPrice,
     isFetchedAfterMount: isQuoteOnchainPriceFetched,
     isError: isQuoteOnchainPriceError,
-  } = api.edge.assets.getAssetPrice.useQuery(
-    { coinMinimalDenom: quoteAsset?.coinMinimalDenom ?? "" },
-    { enabled: isQuotePegChecked, refetchInterval: 30_000 }
+  } = useQuery(
+    api.edge.assets.getAssetPrice.queryOptions(
+      { coinMinimalDenom: quoteAsset?.coinMinimalDenom ?? "" },
+      { enabled: isQuotePegChecked, refetchInterval: 30_000 }
+    )
   );
   // A failed refetch keeps the last price: treat it as unknown, not current.
   const quotePrice = isQuoteOnchainPriceError
@@ -420,9 +429,7 @@ export const usePlaceLimit = ({
                     privateKey: oneClickMessages.key,
                     tx,
                     userOsmoAddress: account?.address ?? "",
-                    fallbackGetAuthenticatorId:
-                      apiUtils.local.oneClickTrading.getSessionAuthenticator
-                        .fetch,
+                    fallbackGetAuthenticatorId: fetchSessionAuthenticator,
                     walletApi,
                     allowedMessages: oneClickMessages.allowedMessages,
                     sessionPeriod: oneClickMessages.sessionPeriod,
@@ -477,9 +484,7 @@ export const usePlaceLimit = ({
                         privateKey: oneClickMessages.key,
                         tx,
                         userOsmoAddress: account?.address ?? "",
-                        fallbackGetAuthenticatorId:
-                          apiUtils.local.oneClickTrading.getSessionAuthenticator
-                            .fetch,
+                        fallbackGetAuthenticatorId: fetchSessionAuthenticator,
                         walletApi,
                         allowedMessages: oneClickMessages.allowedMessages,
                         sessionPeriod: oneClickMessages.sessionPeriod,
@@ -526,7 +531,7 @@ export const usePlaceLimit = ({
       shouldSend1CTTx,
       signAndBroadcast,
       account?.address,
-      apiUtils.local.oneClickTrading.getSessionAuthenticator.fetch,
+      fetchSessionAuthenticator,
       walletApi,
       t,
     ]
@@ -534,11 +539,12 @@ export const usePlaceLimit = ({
 
   // Read bank balances directly, as the swap tool does. The unpaginated
   // `assets.getUserAssets` query maps every asset listing and times out.
-  const { data: balances, isFetched: isBalancesFetched } =
-    api.local.balances.getUserBalances.useQuery(
+  const { data: balances, isFetched: isBalancesFetched } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
       { bech32Address: address ?? "" },
       { enabled: !!address }
-    );
+    )
+  );
 
   const baseTokenBalance = useMemo(() => {
     if (!baseAsset || !balances) return;
@@ -804,6 +810,7 @@ const useLimitPrice = ({
   orderbookAddress?: string;
   normalizationFactor?: Dec;
 }) => {
+  const api = useTRPC();
   const [priceLocked, setPriceLock] = useState(false);
 
   const {
@@ -812,19 +819,21 @@ const useLimitPrice = ({
     isFetchedAfterMount: isSpotPriceFetched,
     isError: isSpotPriceError,
     isRefetching: isSpotPriceRefetching,
-  } = api.edge.assets.getAssetPrice.useQuery(
-    {
-      coinMinimalDenom: baseDenom ?? "",
-    },
-    {
-      refetchInterval: 5000,
-      // A locked price stops polling, except while there is no usable price.
-      enabled: (query) =>
-        !!baseDenom &&
-        (!priceLocked ||
-          query.state.data === undefined ||
-          query.state.status === "error"),
-    }
+  } = useQuery(
+    api.edge.assets.getAssetPrice.queryOptions(
+      {
+        coinMinimalDenom: baseDenom ?? "",
+      },
+      {
+        refetchInterval: 5000,
+        // A locked price stops polling, except while there is no usable price.
+        enabled: (query) =>
+          !!baseDenom &&
+          (!priceLocked ||
+            query.state.data === undefined ||
+            query.state.status === "error"),
+      }
+    )
   );
   // Only a price fetched since mount and not followed by a failure is current:
   // the persisted cache restores prices up to a day old, and a failed refetch

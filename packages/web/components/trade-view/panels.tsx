@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { CSSProperties, FunctionComponent } from "react";
 
@@ -7,7 +8,7 @@ import { useCanonicalOrderbookForPair } from "~/components/trade-view/hooks";
 import { OrderBook } from "~/components/trade-view/order-book";
 import { OrderbookYourOrders } from "~/components/trade-view/your-orders";
 import { trimPlaceholderZeros } from "~/utils/number";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * The trade widget's selected pair, as minimal denoms, and optionally the
@@ -20,9 +21,12 @@ export interface TradeViewPair {
 }
 
 function useAssetSymbol(coinMinimalDenom?: string) {
-  const { data } = api.edge.assets.getUserAsset.useQuery(
-    { findMinDenomOrSymbol: coinMinimalDenom ?? "" },
-    { enabled: Boolean(coinMinimalDenom) }
+  const api = useTRPC();
+  const { data } = useQuery(
+    api.edge.assets.getUserAsset.queryOptions(
+      { findMinDenomOrSymbol: coinMinimalDenom ?? "" },
+      { enabled: Boolean(coinMinimalDenom) }
+    )
   );
   return data?.coinMinimalDenom === coinMinimalDenom
     ? data?.coinDenom

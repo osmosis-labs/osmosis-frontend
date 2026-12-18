@@ -16,7 +16,7 @@ import type {
   SearchSymbolsCallback,
   Timezone,
 } from "~/public/tradingview";
-import { api } from "~/utils/trpc";
+import type { TRPCUtils } from "~/utils/trpc";
 
 const configurationData: DatafeedConfiguration = {
   supported_resolutions: ["5", "15", "60", "240", "1440"] as ResolutionString[],
@@ -35,11 +35,10 @@ const configurationData: DatafeedConfiguration = {
   ],
 };
 
-export const historicalDatafeed: ({
-  apiUtils,
-}: {
-  apiUtils: ReturnType<typeof api.useUtils>;
-}) => IBasicDataFeed = ({ apiUtils }) => ({
+export const historicalDatafeed: (utils: TRPCUtils) => IBasicDataFeed = ({
+  api,
+  queryClient,
+}) => ({
   onReady(callback: OnReadyCallback) {
     setTimeout(() => callback(configurationData), 0);
   },
@@ -57,9 +56,11 @@ export const historicalDatafeed: ({
     onError: ErrorCallback
   ) => {
     try {
-      const asset = await apiUtils.edge.assets.getUserAsset.fetch({
-        findMinDenomOrSymbol: denom,
-      });
+      const asset = await queryClient.query(
+        api.edge.assets.getUserAsset.queryOptions({
+          findMinDenomOrSymbol: denom,
+        })
+      );
 
       const pricescale = 10 ** 6;
 
@@ -140,19 +141,21 @@ export const historicalDatafeed: ({
 
       let bars: TokenHistoricalPrice[] = [];
 
-      bars = await apiUtils.edge.assets.getAssetHistoricalPrice.fetch(
-        {
-          coinMinimalDenom: symbolInfo.base_name
-            ? symbolInfo.base_name[0]
-            : symbolInfo.name,
-          timeFrame: {
-            custom: customTimeFrame,
+      bars = await queryClient.query(
+        api.edge.assets.getAssetHistoricalPrice.queryOptions(
+          {
+            coinMinimalDenom: symbolInfo.base_name
+              ? symbolInfo.base_name[0]
+              : symbolInfo.name,
+            timeFrame: {
+              custom: customTimeFrame,
+            },
+            realtime: true,
           },
-          realtime: true,
-        },
-        // The procedure's defaults keep non-realtime history fresh for 60s;
-        // realtime bars must always be fetched.
-        { staleTime: 0 }
+          // The procedure's defaults keep non-realtime history fresh for 60s;
+          // realtime bars must always be fetched.
+          { staleTime: 0 }
+        )
       );
 
       if (bars.length === 0 || bars.length < countBack) {
