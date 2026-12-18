@@ -61,7 +61,7 @@
     "jest-watch-typeahead": "^3.0.1",
     "knip": "^6.55.0",
     "lint-staged": "^17.7.0",
-    "msw": "^2.15.0",
+    "msw": "^3.0.10",
     "oxfmt": "^0.79.0",
     "oxlint": "^1.97.0",
     "sherif": "1.13.0",

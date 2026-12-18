@@ -60,9 +60,18 @@ const esmModules = [
   "nuqs",
   "rettime",
   "until-async",
+  // msw 3 and its runtime dependencies publish ESM only.
   "msw",
+  "@msw",
   "@mswjs",
   "@open-draft",
+  "cookie",
+  // jsdom 31 (imported by config/utils.ts) depends on ESM-only packages.
+  // The is-* packages are already listed for the unified pipeline below.
+  "@exodus",
+  "bcp-47(-match)?",
+  "parse5(-parser-stream)?",
+  "entities",
   // react-markdown 10 and its unified pipeline publish ESM only.
   "react-markdown",
   "(remark|rehype|mdast|hast|micromark|unist)(-.*)?",
