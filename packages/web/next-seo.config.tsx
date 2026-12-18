@@ -1,4 +1,5 @@
-import { DefaultSeo, DefaultSeoProps } from "next-seo";
+import Head from "next/head";
+import { type DefaultSeoProps, generateDefaultSeo } from "next-seo/pages";
 
 import { useTranslation } from "~/hooks";
 
@@ -58,5 +59,5 @@ export const SEO: React.FC = () => {
     },
   };
 
-  return <DefaultSeo {...config} />;
+  return <Head>{generateDefaultSeo(config)}</Head>;
 };

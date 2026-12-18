@@ -4,8 +4,8 @@ import {
   CellContext,
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import classNames from "classnames";
@@ -106,7 +106,13 @@ interface PoolsTableProps {
   minLiquidityUsd?: number;
 }
 
+// Sorting, filtering and paging happen on the server; the table only lays out rows.
+const poolsTableFeatures = tableFeatures({});
+
 export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
+  // The compiler skipped this component under useReactTable (v8). Keep it
+  // that way: the table instance is stable while its row model changes.
+  "use no memo";
   const { t } = useTranslation();
   const { width } = useWindowSize();
   const router = useRouter();
@@ -153,14 +159,14 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
       setVolumeUnavailableFiltersKey(undefined);
       setSortKey(key);
     },
-    [setSortKey]
+    [setSortKey, setVolumeUnavailableFiltersKey]
   );
   const selectSortDirection = useCallback(
     (dir: SortDirection) => {
       setVolumeUnavailableFiltersKey(undefined);
       setSortDirection(dir);
     },
-    [setSortDirection]
+    [setSortDirection, setVolumeUnavailableFiltersKey]
   );
   // While the fallback is active the Liquidity header is highlighted but the sort is
   // still volume; clicking it makes liquidity the sort before toggling its direction.
@@ -250,6 +256,7 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
       return;
     }
     if (firstPage.items.every((pool) => !pool.market?.volume24hUsd)) {
+      // eslint-disable-next-line hooks-compat/set-state-in-effect -- Pre-existing; surfaced once useReactTable stopped short-circuiting the compiler lint. The component opts out with "use no memo".
       setVolumeUnavailableFiltersKey(filtersKey);
     }
   }, [sortKey, isPlaceholderData, isFetching, firstPage, filtersKey]);
@@ -268,15 +275,15 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
 
   // Define columns
   const columns = useMemo(() => {
-    const columnHelper = createColumnHelper<Pool>();
+    const columnHelper = createColumnHelper<typeof poolsTableFeatures, Pool>();
 
-    const allColumns = [
+    const allColumns = columnHelper.columns([
       columnHelper.accessor((row) => row, {
         id: "pool",
         header: t("pools.allPools.sort.poolName"),
         cell: PoolCompositionCell,
       }),
-    ];
+    ]);
 
     allColumns.push(
       columnHelper.accessor(
@@ -409,14 +416,10 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
     return columns.filter(({ id }) => id && !collapsedColIds.includes(id));
   }, [columns, width, shouldDisplayFeesData]);
 
-  // eslint-disable-next-line hooks-compat/incompatible-library -- TanStack Table v8 is not compiler-compatible; the compiler skips this component, which is the intended behavior.
-  const table = useReactTable({
+  const table = useTable({
+    features: poolsTableFeatures,
     data: poolsData,
     columns: collapsedColumns,
-    manualSorting: true,
-    manualFiltering: true,
-    manualPagination: true,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   const { rows } = table.getRowModel();
@@ -514,7 +517,7 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
                   key={row.id}
                   onClick={() => router.push("/pool/" + row.original.id)}
                 >
-                  {row.getVisibleCells().map((cell) => (
+                  {row.getAllCells().map((cell) => (
                     <td
                       className={classNames(
                         "transition-colors duration-200 ease-in-out xs:px-1",
@@ -563,7 +566,7 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
 };
 
 type PoolCellComponent<TProps = {}> = FunctionComponent<
-  CellContext<Pool, Pool> & TProps
+  CellContext<typeof poolsTableFeatures, Pool, Pool> & TProps
 >;
 
 const PoolCompositionCell: PoolCellComponent = ({

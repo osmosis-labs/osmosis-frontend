@@ -20,6 +20,9 @@ const config = {
     // Resolve absolute imports (matches `~/*` in tsconfig.json)
     "^~/(.*)$": "<rootDir>/$1",
     "^msw/node$": require.resolve("msw/node"),
+    // v5 exports only an `import` condition, which Jest's CJS resolver skips.
+    "^lightweight-charts$":
+      "<rootDir>/../../node_modules/lightweight-charts/dist/lightweight-charts.production.mjs",
   },
   watchPlugins: [
     "jest-watch-typeahead/filename",
@@ -46,6 +49,9 @@ const esmModules = [
   "@cosmos-kit/core",
   "@dao-dao/cosmiframe", // nests its own uuid@9 (ESM), which the "uuid" entry cannot reach
   "uuid",
+  "debounce", // v4 publishes ESM only
+  "@tanstack/(react-table|table-core|react-store|store)", // v9 publishes ESM only
+  "lightweight-charts", // v5 publishes ESM only
   "@keplr-wallet/unit",
   "@osmosis-labs/utils",
   "wagmi",

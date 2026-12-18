@@ -1,7 +1,7 @@
 import type { DeliverTxResponse } from "@osmosis-labs/tx";
 import { isSlippageError, TxStatusUnknownError } from "@osmosis-labs/tx";
 import type { AppCurrency, ChainInfoWithExplorer } from "@osmosis-labs/types";
-import { toast } from "react-toastify";
+import { toast } from "react-toastify/unstyled";
 
 import { displayToast } from "~/components/alert/toast";
 import { ToastType } from "~/components/alert/types";

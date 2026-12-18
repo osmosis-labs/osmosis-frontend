@@ -3,8 +3,8 @@ import { CoinPretty, RatePretty } from "@osmosis-labs/unit";
 import {
   createColumnHelper,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import classNames from "classnames";
@@ -41,6 +41,9 @@ type Validator = {
 
 const defaultSortKey = "isDelegated";
 
+// Sorting and filtering happen before the table; it only lays out rows.
+const validatorTableFeatures = tableFeatures({});
+
 export const SuperfluidValidatorModal: FunctionComponent<
   {
     isSuperfluid?: boolean;
@@ -50,6 +53,9 @@ export const SuperfluidValidatorModal: FunctionComponent<
     ctaLabel?: string;
   } & ModalBaseProps
 > = (props) => {
+  // The compiler skipped this component under useReactTable (v8). Keep it
+  // that way: the table instance is stable while its row model changes.
+  "use no memo";
   const {
     isSuperfluid = true,
     showDelegated = true,
@@ -152,8 +158,11 @@ export const SuperfluidValidatorModal: FunctionComponent<
   );
 
   const columns = useMemo(() => {
-    const columnHelper = createColumnHelper<Validator>();
-    return [
+    const columnHelper = createColumnHelper<
+      typeof validatorTableFeatures,
+      Validator
+    >();
+    return columnHelper.columns([
       columnHelper.accessor((row) => row, {
         id: "validatorInfo",
         cell: ({ row: { original: validator } }) => (
@@ -189,18 +198,13 @@ export const SuperfluidValidatorModal: FunctionComponent<
         ),
         cell: (cell) => cell.getValue().validatorCommission.toString(),
       }),
-    ];
+    ]);
   }, [sortKey, sortDirection, setSortDirection, setSortKey, t]);
 
-  // eslint-disable-next-line hooks-compat/incompatible-library -- TanStack Table v8 is not compiler-compatible; the compiler skips this component, which is the intended behavior.
-  const table = useReactTable({
+  const table = useTable({
+    features: validatorTableFeatures,
     data: searchedValidators,
-    columns: columns,
-    manualSorting: true,
-    manualFiltering: true,
-    manualPagination: true,
-    enableFilters: false,
-    getCoreRowModel: getCoreRowModel(),
+    columns,
   });
 
   // #region virtualization
@@ -214,6 +218,7 @@ export const SuperfluidValidatorModal: FunctionComponent<
   );
   const rowHeightEstimate = 70.5;
   const { rows } = table.getRowModel();
+  // eslint-disable-next-line hooks-compat/incompatible-library -- TanStack Virtual is not compiler-compatible; this component opts out with "use no memo".
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     estimateSize: () => rowHeightEstimate,
@@ -311,7 +316,7 @@ export const SuperfluidValidatorModal: FunctionComponent<
                       key={id}
                       onClick={() => setSelectedValidatorAddress(address)}
                     >
-                      {rows[virtualRow.index].getVisibleCells().map((cell) => (
+                      {rows[virtualRow.index].getAllCells().map((cell) => (
                         <td key={cell.id}>
                           {flexRender(
                             cell.column.columnDef.cell,

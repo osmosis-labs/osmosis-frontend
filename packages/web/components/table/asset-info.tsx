@@ -4,11 +4,12 @@ import { keepPreviousData } from "@tanstack/react-query";
 import {
   CellContext,
   createColumnHelper,
+  createExpandedRowModel,
   ExpandedState,
   flexRender,
-  getCoreRowModel,
-  getExpandedRowModel,
-  useReactTable,
+  rowExpandingFeature,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import classNames from "classnames";
@@ -82,10 +83,20 @@ function getCategoryFilters(selectedCategory: string | undefined): {
   };
 }
 
+// Sorting, filtering and paging happen on the server; the table lays out rows
+// and expands variant groups.
+const assetsTableFeatures = tableFeatures({
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
+});
+
 export const AssetsInfoTable: FunctionComponent<{
   /** Height of elements above the table in the window. Nav bar is already included. */
   tableTopPadding?: number;
 }> = ({ tableTopPadding = 0 }) => {
+  // The compiler skipped this component under useReactTable (v8). Keep it
+  // that way: the table instance is stable while its row model changes.
+  "use no memo";
   const showUnverifiedAssets = useUserSettingsStore(
     (state) => state.showUnverifiedAssets
   );
@@ -272,8 +283,11 @@ export const AssetsInfoTable: FunctionComponent<{
 
   // Define columns
   const columns = useMemo(() => {
-    const columnHelper = createColumnHelper<AssetRow>();
-    return [
+    const columnHelper = createColumnHelper<
+      typeof assetsTableFeatures,
+      AssetRow
+    >();
+    return columnHelper.columns([
       columnHelper.accessor((row) => row, {
         id: "asset",
         header: t("assets.table.asset"),
@@ -456,7 +470,7 @@ export const AssetsInfoTable: FunctionComponent<{
           />
         ),
       }),
-    ];
+    ]);
   }, [
     sortKey,
     sortDirection,
@@ -484,20 +498,14 @@ export const AssetsInfoTable: FunctionComponent<{
   // stays expanded when pages load or the sort changes.
   const [expanded, setExpanded] = useState<ExpandedState>({});
 
-  // eslint-disable-next-line hooks-compat/incompatible-library -- TanStack Table v8 is not compiler-compatible; the compiler skips this component, which is the intended behavior.
-  const table = useReactTable({
+  const table = useTable({
+    features: assetsTableFeatures,
     data: assetsData,
     columns: collapsedColumns,
-    manualSorting: true,
-    manualFiltering: true,
-    manualPagination: true,
-    enableFilters: false,
     getRowId: (row) => row.coinMinimalDenom,
     getSubRows: (row) => row.variants as AssetRow[],
     state: { expanded },
     onExpandedChange: setExpanded,
-    getCoreRowModel: getCoreRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
   });
 
   // Virtualization is used to render only the visible rows
@@ -659,7 +667,7 @@ export const AssetsInfoTable: FunctionComponent<{
                   router.push(`/assets/${coinMinimalDenom}`);
                 }}
               >
-                {row.getVisibleCells().map((cell, index, cells) => (
+                {row.getAllCells().map((cell, index, cells) => (
                   <td
                     className={classNames(
                       "transition-colors duration-200 ease-in-out",
@@ -724,7 +732,12 @@ export const AssetsInfoTable: FunctionComponent<{
 // table cells
 
 type AssetCellComponent<TProps = {}> = FunctionComponent<
-  CellContext<AssetRow, AssetRow>["row"]["original"] & TProps
+  CellContext<
+    typeof assetsTableFeatures,
+    AssetRow,
+    AssetRow
+  >["row"]["original"] &
+    TProps
 >;
 
 const AssetActionsCell: AssetCellComponent<{

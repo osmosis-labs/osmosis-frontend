@@ -4,7 +4,8 @@ import {
 } from "@osmosis-labs/tx";
 import { Dec, DecUtils } from "@osmosis-labs/unit";
 import type { NextPage } from "next";
-import { NextSeo } from "next-seo";
+import Head from "next/head";
+import { generateNextSeo } from "next-seo/pages";
 import { memo, useCallback, useState } from "react";
 
 import { AllPoolsTable } from "~/components/complex/all-pools-table";
@@ -146,10 +147,12 @@ const Pools: NextPage = memo(function () {
 
   return (
     <main className="m-auto max-w-container px-8 pt-8 md:px-3 md:pt-4">
-      <NextSeo
-        title={t("seo.pools.title")}
-        description={t("seo.pools.description")}
-      />
+      <Head>
+        {generateNextSeo({
+          title: t("seo.pools.title"),
+          description: t("seo.pools.description"),
+        })}
+      </Head>
       <CreatePoolModal
         isOpen={isCreatingPool}
         onRequestClose={closeCreatePool}

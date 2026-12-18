@@ -1,6 +1,6 @@
 // Must stay first: configures zod before any imported module builds a schema.
 import "~/config/zod";
-import "react-toastify/dist/ReactToastify.css"; // some styles overridden in globals.css
+import "react-toastify/ReactToastify.css"; // some styles overridden in globals.css
 import "../styles/globals.css";
 
 import dayjs from "dayjs";
@@ -16,7 +16,7 @@ import Head from "next/head";
 import { NuqsAdapter } from "nuqs/adapters/next/pages";
 import { FunctionComponent, ReactNode, useEffect, useMemo } from "react";
 import { ErrorBoundary } from "react-error-boundary";
-import { Bounce, ToastContainer } from "react-toastify";
+import { Bounce, ToastContainer } from "react-toastify/unstyled";
 import { WagmiProvider } from "wagmi";
 
 import { Icon } from "~/components/assets";
