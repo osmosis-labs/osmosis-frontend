@@ -2665,7 +2665,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@chain-registry/types@npm:^0.46.0, @chain-registry/types@npm:^0.46.11":
+"@chain-registry/types@npm:^0.46.11":
   version: 0.46.15
   resolution: "@chain-registry/types@npm:0.46.15"
   checksum: 10c0/11655ead021fcc78f317f682842a73666e080216d22f87be5b9fffa9341130b3e8b8a3b1d2d77ec3c41841af4c1fbdf24af467ef12df552fa2e99fe2eae5f1e1
@@ -6791,7 +6791,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@osmosis-labs/tx@workspace:packages/tx"
   dependencies:
-    "@chain-registry/types": "npm:^0.46.0"
     "@cosmjs/amino": "npm:0.39.0"
     "@cosmjs/encoding": "npm:0.39.0"
     "@cosmjs/math": "npm:0.39.0"
@@ -6868,7 +6867,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@osmosis-labs/web@workspace:packages/web"
   dependencies:
-    "@chain-registry/types": "npm:^0.46.0"
     "@cosmjs/amino": "npm:0.39.0"
     "@cosmjs/encoding": "npm:0.39.0"
     "@cosmjs/proto-signing": "npm:0.39.0"

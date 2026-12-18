@@ -1,7 +1,3 @@
-import type {
-  AssetList as RegistryAssetList,
-  Chain as RegistryChain,
-} from "@chain-registry/types";
 import {
   type ChainWalletBase,
   type MainWalletBase,
@@ -44,6 +40,11 @@ import { createStore } from "zustand/vanilla";
 import { findOsmosisCurrency, getChainInfo } from "~/config/chain";
 
 type Wallet = AccountStoreWallet;
+// Cosmos Kit reads the snake_case chain-registry shape (@chain-registry/types 0.46) at
+// runtime; take the types from its constructor rather than from a newer registry package.
+type WalletManagerArgs = ConstructorParameters<typeof WalletManager>;
+type RegistryChain = Exclude<WalletManagerArgs[0][number], string>;
+type RegistryAssetList = NonNullable<WalletManagerArgs[6]>[number];
 export type WalletSnapshot = {
   /** Cosmos Kit handle for imperative actions; read snapshot fields during render. */
   wallet: Wallet | undefined;
