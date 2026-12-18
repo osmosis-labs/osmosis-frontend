@@ -46,6 +46,7 @@ const esmModules = [
   "@cosmos-kit/core",
   "@dao-dao/cosmiframe", // nests its own uuid@9 (ESM), which the "uuid" entry cannot reach
   "uuid",
+  "debounce", // v4 publishes ESM only
   "@keplr-wallet/unit",
   "@osmosis-labs/utils",
   "wagmi",

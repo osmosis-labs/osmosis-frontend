@@ -6885,7 +6885,6 @@ __metadata:
     "@trpc/next": "npm:^11.19.0"
     "@trpc/react-query": "npm:^11.19.0"
     "@trpc/server": "npm:^11.19.0"
-    "@types/debounce": "npm:^1.2.1"
     "@types/jest-in-case": "npm:^1.0.9"
     "@types/jsdom": "npm:^21.1.7"
     "@types/node": "npm:22.17.1"
@@ -6915,7 +6914,7 @@ __metadata:
     classnames: "npm:^2.5.1"
     concurrently: "npm:^8.2.1"
     dayjs: "npm:^1.11.23"
-    debounce: "npm:^1.2.1"
+    debounce: "npm:^4.0.0"
     dompurify: "npm:^3.5.1"
     dotenv-cli: "npm:^11.1.0"
     eventemitter3: "npm:^5.0.4"
@@ -10748,13 +10747,6 @@ __metadata:
   version: 1.1.9
   resolution: "@types/d3-voronoi@npm:1.1.9"
   checksum: 10c0/559db2e74a4d282411cc0dffd748aafedcf77fd815d34af239eada98f29ce3926c52ccf241d06897fff604491bc0413dca20dfe556cc85e53fbd163e39a8500e
-  languageName: node
-  linkType: hard
-
-"@types/debounce@npm:^1.2.1":
-  version: 1.2.4
-  resolution: "@types/debounce@npm:1.2.4"
-  checksum: 10c0/89db97397312b1273be74b326133af4744e5f63b726016bb6eb5c31b94f07a2f3bd3fb5bc3a3667bce506f01ede46c9abbfb88a4745ee9f34641fb636ab51210
   languageName: node
   linkType: hard
 
@@ -14737,6 +14729,13 @@ __metadata:
   version: 1.2.1
   resolution: "debounce@npm:1.2.1"
   checksum: 10c0/6c9320aa0973fc42050814621a7a8a78146c1975799b5b3cc1becf1f77ba9a5aa583987884230da0842a03f385def452fad5d60db97c3d1c8b824e38a8edf500
+  languageName: node
+  linkType: hard
+
+"debounce@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "debounce@npm:4.0.0"
+  checksum: 10c0/e0e8608243f0aa6d880073897b7ef5a19a5dad8ff057ee43decc6e3acde24f5352b362a74f2de94d4ca11045831d5e1e0a8a08490a908968d7a41dcd680b6389
   languageName: node
   linkType: hard
 

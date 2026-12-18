@@ -1,6 +1,6 @@
 import { cva, VariantProps } from "class-variance-authority";
 import classNames from "classnames";
-import { debounce } from "debounce";
+import debounce from "debounce";
 import {
   type DOMAttributes,
   forwardRef,
