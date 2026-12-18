@@ -156,10 +156,10 @@ const BridgeWalletSelectScreens: FunctionComponent<
       isConnected: isEvmWalletConnected,
       chainId: currentEvmChainId,
     } = useEvmWalletAccount();
-    const { switchChainAsync, reset: resetSwitchEvmChainState } =
+    const { mutateAsync: switchChainAsync, reset: resetSwitchEvmChainState } =
       useSwitchEvmChain();
 
-    const { disconnect: disconnectEvmWallet } = useDisconnectEvmWallet();
+    const { mutate: disconnectEvmWallet } = useDisconnectEvmWallet();
 
     const {
       onConnect: onConnectWallet,

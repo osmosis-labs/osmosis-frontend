@@ -4,14 +4,14 @@ import { Button } from "~/components/ui/button";
 import { ConnectingWalletState } from "~/components/wallet-states";
 import { ErrorWalletState } from "~/components/wallet-states";
 import { useTranslation } from "~/hooks";
-import { ConnectEvmWalletReturn } from "~/hooks/evm-wallet";
+import { ConnectEvmWalletReturn, EvmConnector } from "~/hooks/evm-wallet";
 import { WalletSelectModalProps } from "~/modals/wallet-select";
 import { OnConnectWallet } from "~/modals/wallet-select/use-connect-wallet";
 
 export const EvmWalletState: FunctionComponent<
   Pick<WalletSelectModalProps, "onRequestClose"> & {
     onConnect: OnConnectWallet;
-    connector: ConnectEvmWalletReturn["connectors"][number];
+    connector: EvmConnector;
     status: ConnectEvmWalletReturn["status"];
     error: ConnectEvmWalletReturn["error"];
   }

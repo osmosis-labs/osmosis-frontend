@@ -36,7 +36,7 @@
     "@osmosis-labs/utils": "^1.0.0",
     "long": "^5.2.3",
     "lru-cache": "^10.0.1",
-    "viem": "~2.41.2",
+    "viem": "~2.58.13",
     "zod": "^4.6.6"
   },
   "devDependencies": {

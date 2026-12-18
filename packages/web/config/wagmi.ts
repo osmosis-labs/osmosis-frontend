@@ -1,7 +1,7 @@
 import { EthereumChainInfo } from "@osmosis-labs/utils";
+import { reconnect } from "@wagmi/core";
 import { useEffect } from "react";
 import { createConfig, type CreateConnectorFn } from "wagmi";
-import { reconnect } from "wagmi/actions";
 
 import { getClientEvmRpcTransport } from "~/utils/evm-rpc";
 
