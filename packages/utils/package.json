@@ -22,7 +22,7 @@
     "bs58check": "^4.0.0",
     "ecashaddrjs": "^2.0.3",
     "ripple-address-codec": "^5.0.0",
-    "viem": "~2.41.2"
+    "viem": "~2.58.13"
   },
   "devDependencies": {
     "@types/jest-in-case": "^1.0.9",
