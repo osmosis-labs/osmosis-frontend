@@ -6931,7 +6931,7 @@ __metadata:
     lottie-react: "npm:^3.1.2"
     lru-cache: "npm:^10.0.1"
     next: "npm:16.4.6"
-    next-seo: "npm:^6.6.0"
+    next-seo: "npm:^7.3.0"
     next-sitemap: "npm:^4.2.3"
     nuqs: "npm:^2.10.3"
     oxfmt: "npm:^0.79.0"
@@ -19849,14 +19849,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"next-seo@npm:^6.6.0":
-  version: 6.6.0
-  resolution: "next-seo@npm:6.6.0"
+"next-seo@npm:^7.3.0":
+  version: 7.3.0
+  resolution: "next-seo@npm:7.3.0"
   peerDependencies:
-    next: ^8.1.1-canary.54 || >=9.0.0
-    react: ">=16.0.0"
-    react-dom: ">=16.0.0"
-  checksum: 10c0/60eff5b6fdd83306d26968dfc23b5df502bf014b771b0910bf6cfec944de6f262d7d872ae3155717a31a1dd51ae48db007ce4c0f78f8b435deff37bdc63beb76
+    next: ">=13.4.0"
+    react: ">=18.2.0"
+  checksum: 10c0/7340323e7b86ad35bcc9f8790a3bbe63b93558de747bf8b81e67492881cce9dc094e45664c990ed26bc3400b6b0bec59720356b0fef23da04838010c316e407a
   languageName: node
   linkType: hard
 

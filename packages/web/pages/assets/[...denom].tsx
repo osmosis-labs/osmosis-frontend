@@ -5,10 +5,11 @@ import {
   GetStaticPropsContext,
   InferGetStaticPropsType,
 } from "next";
+import Head from "next/head";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import Script from "next/script";
-import { NextSeo } from "next-seo";
+import { generateNextSeo } from "next-seo/pages";
 import { useQueryState } from "nuqs";
 import { FunctionComponent, memo, useEffect, useMemo } from "react";
 import { useLocalStorage } from "react-use";
@@ -180,12 +181,14 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
         src="/tradingview/charting_library.standalone.js"
         strategy="afterInteractive"
       />
-      <NextSeo
-        title={`${
-          title ? `${title} (${asset.coinDenom})` : asset.coinDenom
-        } | Osmosis`}
-        description={description}
-      />
+      <Head>
+        {generateNextSeo({
+          title: `${
+            title ? `${title} (${asset.coinDenom})` : asset.coinDenom
+          } | Osmosis`,
+          description,
+        })}
+      </Head>
       <main className="mx-auto flex max-w-7xl flex-col gap-8 px-10 pb-11 xs:px-2">
         <LinkButton
           className="mr-auto hidden md:flex"
