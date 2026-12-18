@@ -239,6 +239,21 @@ const config = {
       )
     );
 
+    // viem >=2.5x's `viem/chains` barrel (there are no per-chain entry points) reaches ox's
+    // Tempo salt-mining worker pool, which loads `node:worker_threads` through a variable
+    // `import(id)`. Webpack flags that expression when parsing the module, but nothing here
+    // uses Tempo and both packages are `sideEffects: false`, so it is tree-shaken out. Only that
+    // module's "Critical dependency" warning is ignored.
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings ?? []),
+      {
+        module:
+          /[\\/]ox[\\/]_esm[\\/]tempo[\\/]internal[\\/]virtualMasterPool\.js$/,
+        message:
+          /Critical dependency: the request of a dependency is an expression/,
+      },
+    ];
+
     // Server builds swap browser-only loaders for their `.server.ts` stand-ins:
     // no EVM connectors, unavailable wallet installers, and English-only translations.
     // This keeps wallet SDKs and dynamically imported locale catalogs out of the Worker.
