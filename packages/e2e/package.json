@@ -21,7 +21,7 @@
     "@cosmjs/cosmwasm-stargate": "0.36.2",
     "@cosmjs/proto-signing": "0.36.2",
     "@cosmjs/stargate": "0.36.2",
-    "@types/node": "22.17.1",
+    "@types/node": "24.19.5",
     "bignumber.js": "11.1.5",
     "dotenv": "18.0.10",
     "tsx": "^4.23.15",

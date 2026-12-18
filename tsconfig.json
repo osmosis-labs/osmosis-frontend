@@ -5,7 +5,10 @@
     "target": "ES6" /* Specify ECMAScript target version: 'ES3' (default), 'ES5', 'ES2015', 'ES2016', 'ES2017', 'ES2018', 'ES2019' or 'ESNEXT'. */,
     "module": "esnext",
     "moduleResolution": "bundler",
-    // "lib": [],                             /* Specify library files to be included in the compilation. */
+    // Type-level only (target stays ES6). Node 24, Workers and the browsers
+    // web supports all ship ES2022; @types/node 24 no longer declares
+    // Array#at for older libs.
+    "lib": ["ES2022", "DOM"],
     "allowJs": false /* Allow javascript files to be compiled. */,
     // "checkJs": true,                       /* Report errors in .js files. */
     // "jsx": "react",                     /* Specify JSX code generation: 'preserve', 'react-native', or 'react'. */

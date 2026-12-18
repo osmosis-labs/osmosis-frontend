@@ -138,7 +138,7 @@
     "@types/debounce": "^1.2.1",
     "@types/jest-in-case": "^1.0.9",
     "@types/jsdom": "^30.0.0",
-    "@types/node": "22.17.1",
+    "@types/node": "24.19.5",
     "@types/qrcode": "^1.5.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
