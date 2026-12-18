@@ -10,7 +10,7 @@ export const ErrorBoundary: FunctionComponent<ErrorBoundaryProps> = ({
   onError: onErrorProp,
   ...props
 }) => {
-  const handleError = (error: Error, info: ErrorInfo) => {
+  const handleError = (error: unknown, info: ErrorInfo) => {
     captureError(error);
     onErrorProp?.(error, info);
   };
