@@ -29,7 +29,7 @@
     "fake-indexeddb": "6.2.9",
     "jest": "^30.5.2",
     "jest-in-case": "^1.0.2",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "typescript": "6.0.3",
     "whatwg-fetch": "^3.6.2"

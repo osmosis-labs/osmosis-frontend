@@ -155,7 +155,7 @@
     "jest": "^30.5.2",
     "jest-in-case": "^1.0.2",
     "jsdom": "^31.1.0",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^3.2.4",

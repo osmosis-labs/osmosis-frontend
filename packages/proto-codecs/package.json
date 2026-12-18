@@ -44,7 +44,7 @@
     "@cosmology/telescope": "^1.10.0",
     "@types/node": "24.19.5",
     "jest": "^30.5.2",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "rimraf": "^6.1.4",
     "tsx": "^4.23.15",
