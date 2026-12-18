@@ -37,16 +37,16 @@
     "dayjs": "^1.11.23",
     "fuse.js": "^6.5.3",
     "lru-cache": "^10.0.1",
-    "superjson": "^2.2.1",
+    "superjson": "^2.2.7",
     "viem": "~2.41.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/jest-in-case": "^1.0.6",
+    "@types/jest-in-case": "^1.0.9",
     "jest": "^30.5.2",
     "jest-in-case": "^1.0.2",
     "oxfmt": "^0.79.0",
-    "oxlint": "^1.90.0",
+    "oxlint": "^1.97.0",
     "typescript": "6.0.3"
   },
   "lint-staged": {

@@ -77,7 +77,7 @@ export function sanitizeSvgContent(svg: string): string {
   // Serialize only the root element: prolog leftovers (e.g. the `]>` of a
   // DOCTYPE internal subset) would otherwise precede it and make the file
   // invalid XML, which browsers refuse to render as an image.
-  return fragment.querySelector("svg")?.outerHTML ?? "";
+  return fragment?.querySelector("svg")?.outerHTML ?? "";
 }
 
 function getNodeImageRelativeFilePath(imageUrl: string, symbol: string) {
