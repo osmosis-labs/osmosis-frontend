@@ -42,7 +42,7 @@ export const BridgeNetworkSelectModal: FunctionComponent<
     chainId: currentEvmWalletChainId,
     connector,
   } = useEvmWalletAccount();
-  const { switchChainAsync: switchEvmChain } = useSwitchEvmChain();
+  const { mutateAsync: switchEvmChain } = useSwitchEvmChain();
 
   const selectableChains = useMemo(
     () => chains.filter((chain) => chain.chainId !== toChain.chainId),

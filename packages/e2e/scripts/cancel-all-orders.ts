@@ -35,8 +35,8 @@
  *   Add PRIVATE_KEY=<hex> and optionally DRY_RUN=true to packages/e2e/.env
  */
 
-import type { ExecuteInstruction } from "@cosmjs/cosmwasm-stargate";
-import type { SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
+import type { ExecuteInstruction } from "@cosmjs/cosmwasm";
+import type { SigningCosmWasmClient } from "@cosmjs/cosmwasm";
 import * as dotenv from "dotenv";
 import * as path from "path";
 

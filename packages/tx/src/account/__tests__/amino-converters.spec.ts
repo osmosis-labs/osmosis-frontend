@@ -3,7 +3,6 @@ import { AminoTypes } from "@cosmjs/stargate";
 import { Decimal, ibcProtoRegistry } from "@osmosis-labs/proto-codecs";
 import { MsgTransfer as LocalMsgTransfer } from "@osmosis-labs/proto-codecs/build/codegen/ibc/applications/transfer/v1/tx";
 import { MsgSetValidatorSetPreference } from "@osmosis-labs/proto-codecs/build/codegen/osmosis/valsetpref/v1beta1/tx";
-import { MsgTransfer } from "cosmjs-types/ibc/applications/transfer/v1/tx";
 
 import { getAminoConverters } from "../amino-converters";
 
@@ -14,7 +13,7 @@ describe("IBC transfer Amino conversion", () => {
       const converter = (await getAminoConverters())[
         "/ibc.applications.transfer.v1.MsgTransfer"
       ];
-      const message = MsgTransfer.fromPartial({
+      const message = LocalMsgTransfer.fromPartial({
         sourcePort: "transfer",
         sourceChannel: "channel-0",
         sender: "osmo1sender",
@@ -40,8 +39,8 @@ describe("IBC transfer Amino conversion", () => {
       expect(amino.memo).toBe(message.memo);
       const restored = converter.fromAmino(amino);
       expect(restored).toEqual(message);
-      expect(MsgTransfer.encode(restored).finish()).toEqual(
-        MsgTransfer.encode(message).finish()
+      expect(LocalMsgTransfer.encode(restored).finish()).toEqual(
+        LocalMsgTransfer.encode(message).finish()
       );
     }
   );
@@ -51,8 +50,17 @@ describe("IBC transfer Amino conversion", () => {
       "/ibc.applications.transfer.v1.MsgTransfer"
     ];
     const restored = converter.fromAmino({});
-    expect(restored).toEqual(MsgTransfer.fromPartial({}));
-    expect(() => MsgTransfer.encode(restored).finish()).not.toThrow();
+    expect(restored).toEqual({
+      sourcePort: "",
+      sourceChannel: "",
+      token: { denom: "", amount: "" },
+      sender: "",
+      receiver: "",
+      timeoutHeight: { revisionHeight: BigInt(0), revisionNumber: BigInt(0) },
+      timeoutTimestamp: BigInt(0),
+      memo: "",
+    });
+    expect(() => LocalMsgTransfer.encode(restored).finish()).not.toThrow();
     const amino = converter.toAmino(restored);
     expect(amino).not.toHaveProperty("timeout_timestamp");
     expect(amino).not.toHaveProperty("memo");

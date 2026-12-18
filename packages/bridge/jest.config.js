@@ -1,4 +1,4 @@
-const { swcTransform } = require("../../jest.swc");
+const { swcTransform, cosmjsEsmModules } = require("../../jest.swc");
 
 module.exports = {
   roots: ["<rootDir>/src/"],
@@ -10,7 +10,7 @@ module.exports = {
   },
   transform: swcTransform,
   transformIgnorePatterns: [
-    "node_modules/(?!(superjson|msw|@mswjs|@open-draft|rettime|until-async)/)",
+    `node_modules/(?!(superjson|msw|@mswjs|@open-draft|rettime|until-async|${cosmjsEsmModules.join("|")})/)`,
   ],
   watchPlugins: [
     "jest-watch-typeahead/filename",

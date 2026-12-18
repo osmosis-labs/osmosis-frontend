@@ -72,8 +72,7 @@ describe("direct sign bytes", () => {
       bodyBytes,
       authInfoBytes,
       "osmosis-1",
-      // Typed as a number upstream, but only ever handed to BigInt().
-      accountNumber as unknown as number
+      BigInt(accountNumber)
     );
 
     expect(toHex(makeSignBytes(signDoc))).toBe(expected);
@@ -112,7 +111,7 @@ describe("direct sign bytes", () => {
         bodyBytes,
         authInfoBytes,
         "osmosis-1",
-        accountNumber as unknown as number
+        BigInt(accountNumber)
       );
       const digest = Hash.sha256(makeSignBytes(signDoc));
       const { r, s, v } = key.signDigest32(digest);

@@ -22,7 +22,7 @@
 import {
   type ExecuteInstruction,
   SigningCosmWasmClient,
-} from "@cosmjs/cosmwasm-stargate";
+} from "@cosmjs/cosmwasm";
 import { type OfflineDirectSigner } from "@cosmjs/proto-signing";
 import { GasPrice } from "@cosmjs/stargate";
 
