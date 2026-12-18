@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "jest": "^30.5.2",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "typescript": "6.0.3"
   }

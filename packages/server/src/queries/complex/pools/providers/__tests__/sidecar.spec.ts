@@ -85,7 +85,7 @@ describe("getPoolsFromSidecar", () => {
 });
 
 describe("getPoolsFromSidecar market data", () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+  beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
   afterAll(() => server.close());
 
   beforeEach(() => {
