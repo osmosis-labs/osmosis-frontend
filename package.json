@@ -69,8 +69,8 @@
   },
   "packageManager": "yarn@4.18.1",
   "resolutions": {
-    "@walletconnect/ethereum-provider": "2.25.0",
-    "@walletconnect/universal-provider": "2.25.0",
+    "@walletconnect/ethereum-provider": "2.26.1",
+    "@walletconnect/universal-provider": "2.26.1",
     "@babel/core": "^7.29.7",
     "@babel/traverse": "^7.29.7",
     "elliptic": "^6.6.1",
