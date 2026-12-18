@@ -5,7 +5,6 @@ import { FunctionComponent, useEffect, useMemo, useState } from "react";
 
 import { InputBox } from "~/components/input";
 import { tError } from "~/components/localization";
-import { Checkbox } from "~/components/ui/checkbox";
 import { useTranslation } from "~/hooks";
 import { useConnectWalletModalRedirect } from "~/hooks";
 import { useAmountInput } from "~/hooks/input/use-amount-input";
@@ -17,8 +16,7 @@ export const LockShares: FunctionComponent<
   {
     poolId: string;
     amountConfig: ReturnType<typeof useAmountInput>;
-    /** `electSuperfluid` is left undefined if it is irrelevant- if the user has already opted into superfluid in the past. */
-    onLockToken: (duration: Duration, electSuperfluid?: boolean) => void;
+    onLockToken: (duration: Duration) => void;
     bondDurations?: BondDuration[];
   } & ModalBaseProps
 > = (props) => {
@@ -56,56 +54,15 @@ export const LockShares: FunctionComponent<
     [givenBondDurations, bondDurations_]
   );
 
-  /** If they have a superfluid validator already, they will automatically SFS stake if they select the highest gauge. (Cant be undone)
-   *  TODO: perhaps we should display this in the view somehow
-   */
-  const superfluidBondDuration =
-    bondDurations[bondDurations.length - 1]?.superfluid;
-  const isSuperfluid = Boolean(superfluidBondDuration);
-  const hasSuperfluidValidator = Boolean(superfluidBondDuration?.delegated);
-
   // component state
   const [selectedDurationIndex, setSelectedDurationIndex] = useState<
     number | null
   >(null);
 
-  /** Superfluid duration assumed to be longest duration in lockableDurations
-   *  chain parameter.
-   */
   const selectedDuration = bondDurations.find(
     (_, index) => index === selectedDurationIndex
   );
-  const superfluidDurationSelected =
-    selectedDurationIndex !== null &&
-    bondDurations.length > selectedDurationIndex &&
-    selectedDuration &&
-    selectedDuration.duration.asMilliseconds() ===
-      superfluidBondDuration?.duration?.asMilliseconds();
-
-  const [electSuperfluid, setElectSuperfluid] = useState(false);
-  useEffect(() => {
-    if (isSuperfluid) {
-      // eslint-disable-next-line hooks-compat/set-state-in-effect -- pre-selects superfluid once the pool turns out to be superfluid; the user can opt out
-      setElectSuperfluid(true);
-    }
-  }, [isSuperfluid]);
-
-  const superfluidApr =
-    bondDurations[bondDurations.length - 1]?.superfluid?.apr;
-  let selectedApr =
-    selectedDurationIndex !== null
-      ? bondDurations[selectedDurationIndex]?.aggregateApr
-      : undefined;
-  const superfluidInEffect = electSuperfluid && superfluidDurationSelected;
-
-  if (
-    selectedApr &&
-    superfluidApr &&
-    superfluidDurationSelected &&
-    !electSuperfluid
-  ) {
-    selectedApr = selectedApr.sub(superfluidApr);
-  }
+  const selectedApr = selectedDuration?.aggregateApr;
 
   const { showModalBase, accountActionButton } = useConnectWalletModalRedirect(
     {
@@ -113,21 +70,15 @@ export const LockShares: FunctionComponent<
         Boolean(config.error) || !selectedDuration || Boolean(txTypeInProgress),
       onClick: () => {
         if (selectedDuration) {
-          onLockToken(
-            selectedDuration.duration,
-            !hasSuperfluidValidator && superfluidInEffect
-          );
+          onLockToken(selectedDuration.duration);
         } else {
           console.warn("No duration selected");
         }
       },
       children:
         (config.error ? t(...tError(config.error)) : false) ||
-        (superfluidInEffect && !hasSuperfluidValidator
-          ? t("lockToken.buttonNext")
-          : superfluidInEffect
-            ? t("lockToken.buttonBondStake")
-            : t("lockToken.buttonBond") || undefined),
+        t("lockToken.buttonBond") ||
+        undefined,
     },
     props.onRequestClose
   );
@@ -149,11 +100,7 @@ export const LockShares: FunctionComponent<
           {t("lockToken.selectPeriod")}
         </span>
         <h2 className="text-center md:text-h3 md:font-h3">
-          <span
-            className={classNames({ "text-superfluid": superfluidInEffect })}
-          >
-            {selectedApr?.maxDecimals(2).toString() ?? "0%"}
-          </span>{" "}
+          <span>{selectedApr?.maxDecimals(2).toString() ?? "0%"}</span>{" "}
           {t("pool.APR")}
         </h2>
         <div className="flex gap-4 overflow-x-auto p-[3px] md:gap-1">
@@ -167,38 +114,6 @@ export const LockShares: FunctionComponent<
             />
           ))}
         </div>
-        {isSuperfluid && (
-          <div className="flex gap-3">
-            <Checkbox
-              id="superfluid-checkbox"
-              variant="secondary"
-              checked={superfluidDurationSelected && electSuperfluid}
-              onClick={() => setElectSuperfluid(!electSuperfluid)}
-              disabled={!superfluidDurationSelected || hasSuperfluidValidator}
-            />
-            <label
-              htmlFor="superfluid-checkbox"
-              className={classNames("flex cursor-pointer flex-col gap-1", {
-                "opacity-30":
-                  !superfluidDurationSelected || hasSuperfluidValidator,
-              })}
-            >
-              <h6 className="md:text-subtitle1 md:font-subtitle1">
-                {t("lockToken.superfluidStake")}{" "}
-                {superfluidApr && `(+${superfluidApr.maxDecimals(0)} APR)`}
-              </h6>
-              {superfluidBondDuration && (
-                <span className="caption text-osmoverse-300">
-                  {t("lockToken.bondingRequirement", {
-                    numDays: superfluidBondDuration.duration
-                      .asDays()
-                      .toString(),
-                  })}
-                </span>
-              )}
-            </label>
-          </div>
-        )}
         <div className="flex flex-col gap-2">
           <div className="flex place-content-between items-center">
             <span className="subtitle1">{t("lockToken.amountToBond")}</span>

@@ -16,7 +16,6 @@ export const AprBreakdown: FunctionComponent<
 > = ({
   total,
   swapFee,
-  superfluid,
   osmosis,
   boost,
   className,
@@ -49,12 +48,6 @@ export const AprBreakdown: FunctionComponent<
               </p>
             )}
           </div>
-        )}
-        {superfluid?.upper && superfluid?.lower && (
-          <BreakdownRow
-            label={t("pools.aprBreakdown.superfluid")}
-            value={superfluid}
-          />
         )}
         {boost?.upper && boost?.lower && (
           <div className="body2 flex w-full place-content-between items-center px-3 text-bullish-500">

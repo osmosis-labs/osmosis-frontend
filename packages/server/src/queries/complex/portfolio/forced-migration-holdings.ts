@@ -9,12 +9,8 @@ import { captureErrorAndReturn } from "../../../utils/error";
 import { queryBalances } from "../../cosmos";
 import {
   LiquidityPosition,
-  queryAccountDelegatedPositions,
   queryAccountPositions,
   queryAccountUnbondingPositions,
-  queryAccountUndelegatingPositions,
-  querySyntheticLockupsByLockId,
-  SyntheticLock,
 } from "../../osmosis";
 import { queryActiveOrdersSQS, SQSActiveOrder } from "../../sidecar/orderbooks";
 import { getUserLocks, UserLock } from "../osmosis/lockup";
@@ -23,24 +19,18 @@ import { getPool, getPools } from "../pools";
 type RawCoin = { denom: string; amount: string };
 
 /** Lock state, as far as the forced-migration popup cares: `available` can be
- *  withdrawn now, `locked` / `superfluidStaked` need an unlock first, and
- *  `unlocking` is already on its way out, so it isn't nagged about. */
-export type HoldingLockState =
-  | "available"
-  | "locked"
-  | "superfluidStaked"
-  | "unlocking";
+ *  withdrawn now, `locked` needs an unlock first, and `unlocking` is already on
+ *  its way out, so it isn't nagged about. */
+export type HoldingLockState = "available" | "locked" | "unlocking";
 
 /** A classic (weighted or stable) pool share balance in one lock state. */
 export type ShareHolding = {
   kind: "share";
   poolId: string;
-  state: Exclude<HoldingLockState, "superfluidStaked">;
+  state: HoldingLockState;
   /** Raw `gamm/pool/{poolId}` amount. */
   shares: string;
-  /** Locks holding the shares (`locked` and `unlocking` only). A superfluid
-   *  lock is `isSynthetic`; one that was superfluid undelegated but never
-   *  unbonded is `isUndelegating` (still locked, needs only the unbond). */
+  /** Locks holding the shares (`locked` and `unlocking` only). */
   locks: HoldingLock[];
   /** Latest end time across the locks, for `unlocking`. */
   unlockEndTime?: string;
@@ -57,8 +47,6 @@ export type ShareHolding = {
 
 export type HoldingLock = {
   lockId: string;
-  isSynthetic: boolean;
-  isUndelegating?: boolean;
 };
 
 export type ConcentratedHolding = {
@@ -69,12 +57,6 @@ export type ConcentratedHolding = {
   liquidity: string;
   lowerTick: string;
   upperTick: string;
-  /** Superfluid delegation lock, for `superfluidStaked`. */
-  lockId?: string;
-  /** Superfluid undelegated but the lock never started unbonding: still
-   *  locked, and only `MsgSuperfluidUnbondLock` frees it. */
-  isUndelegating?: boolean;
-  unlockDurationSeconds?: number;
   unlockEndTime?: string;
   /** `[asset0, asset1]`, in the position's own order. */
   coins: RawCoin[];
@@ -112,8 +94,6 @@ export type ForcedMigrationHolding =
   | OrderHolding;
 
 const GAMM_PREFIX = "gamm/pool/";
-const SUPERBONDING = "/superbonding/";
-const SUPERUNBONDING = "/superunbonding/";
 
 /**
  * Where the old assets of a forced migration sit outside the bank balance,
@@ -143,53 +123,24 @@ export async function getForcedMigrationHoldings({
   const oldDenoms = new Set(denoms);
   if (oldDenoms.size === 0) return [];
 
-  const [
-    balances,
-    locks,
-    positions,
-    unbondingPositions,
-    delegatedPositions,
-    undelegatingPositions,
-    orders,
-  ] = await Promise.all([
-    queryBalances({ chainList, bech32Address }),
-    getUserLocks({ chainList, bech32Address }),
-    queryAccountPositions({ chainList, bech32Address }),
-    queryAccountUnbondingPositions({ chainList, bech32Address }),
-    // Once the chain drops the superfluid module these routes error: no positions.
-    queryAccountDelegatedPositions({ chainList, bech32Address }).catch((e) =>
-      captureErrorAndReturn(e, { cl_pool_user_position_records: [] })
-    ),
-    queryAccountUndelegatingPositions({ chainList, bech32Address }).catch((e) =>
-      captureErrorAndReturn(e, { cl_pool_user_position_records: [] })
-    ),
-    queryActiveOrdersSQS({ userOsmoAddress: bech32Address })
-      .then(({ orders }) => orders)
-      .catch((e) => captureErrorAndReturn(e, [] as SQSActiveOrder[])),
-  ]);
+  const [balances, locks, positions, unbondingPositions, orders] =
+    await Promise.all([
+      queryBalances({ chainList, bech32Address }),
+      getUserLocks({ chainList, bech32Address }),
+      queryAccountPositions({ chainList, bech32Address }),
+      queryAccountUnbondingPositions({ chainList, bech32Address }),
+      queryActiveOrdersSQS({ userOsmoAddress: bech32Address })
+        .then(({ orders }) => orders)
+        .catch((e) => captureErrorAndReturn(e, [] as SQSActiveOrder[])),
+    ]);
 
   const concentrated = getConcentratedHoldings({
     positions: positions.positions,
     oldDenoms,
-    lockDurations: new Map(
-      locks.map(({ ID, duration }) => [ID, duration.asSeconds()])
-    ),
     unbonding: unbondingPositions.positions_with_period_lock.map(
       ({ position, locks }) => ({
         positionId: position.position_id,
         endTime: locks.end_time,
-      })
-    ),
-    delegated: delegatedPositions.cl_pool_user_position_records.map(
-      ({ position_id, lock_id }) => ({
-        positionId: position_id,
-        lockId: lock_id,
-      })
-    ),
-    undelegating: undelegatingPositions.cl_pool_user_position_records.map(
-      ({ position_id, lock_id }) => ({
-        positionId: position_id,
-        lockId: lock_id,
       })
     ),
   });
@@ -265,30 +216,11 @@ async function getShareHoldings({
   );
   if (poolById.size === 0) return [];
 
-  // Only locks in affected pools are checked for superfluid synthetic locks.
   const relevantLocks = shareLocks.filter(({ coins }) =>
     coins.some(({ denom }) => poolById.has(denom.slice(GAMM_PREFIX.length)))
   );
-  const syntheticByLockId = new Map(
-    await Promise.all(
-      relevantLocks
-        .filter(({ isCurrentlyUnlocking }) => !isCurrentlyUnlocking)
-        .map(
-          async ({ ID }) =>
-            [
-              ID,
-              (await querySyntheticLockupsByLockId({ chainList, lockId: ID }))
-                .synthetic_locks,
-            ] as const
-        )
-    )
-  );
 
-  const grouped = groupShareLocks({
-    bankShares,
-    locks: relevantLocks,
-    syntheticByLockId,
-  });
+  const grouped = groupShareLocks({ bankShares, locks: relevantLocks });
 
   return grouped.flatMap((group) => {
     const pool = poolById.get(group.poolId);
@@ -311,27 +243,16 @@ async function getShareHoldings({
   });
 }
 
-/**
- * Groups share balances per pool and lock state. A lock with a superbonding
- * synthetic lock is superfluid staked (`locked`, `isSynthetic`). One with only
- * a superunbonding synthetic lock was undelegated but not unbonded, so it is
- * still `locked` (`isUndelegating`): only `MsgSuperfluidUnbondLock` starts
- * its unlock.
- */
+/** Groups share balances per pool and lock state. */
 export function groupShareLocks({
   bankShares,
   locks,
-  syntheticByLockId,
 }: {
   bankShares: RawCoin[];
   locks: Pick<
     UserLock,
     "ID" | "coins" | "isCurrentlyUnlocking" | "endTime" | "duration"
   >[];
-  syntheticByLockId: Map<
-    string,
-    Pick<SyntheticLock, "synth_denom" | "end_time">[]
-  >;
 }): Omit<ShareHolding, "kind" | "coins" | "oldDenomAmount">[] {
   type Group = Omit<ShareHolding, "kind" | "coins" | "oldDenomAmount">;
   const groups = new Map<string, Group>();
@@ -341,8 +262,6 @@ export function groupShareLocks({
     shares: string,
     lock?: {
       lockId: string;
-      isSynthetic: boolean;
-      isUndelegating?: boolean;
       endTime?: string;
       durationSeconds?: number;
     }
@@ -356,11 +275,7 @@ export function groupShareLocks({
     };
     group.shares = new Int(group.shares).add(new Int(shares)).toString();
     if (lock) {
-      group.locks.push({
-        lockId: lock.lockId,
-        isSynthetic: lock.isSynthetic,
-        ...(lock.isUndelegating ? { isUndelegating: true } : {}),
-      });
+      group.locks.push({ lockId: lock.lockId });
       if (
         lock.endTime &&
         (!group.unlockEndTime ||
@@ -389,36 +304,17 @@ export function groupShareLocks({
   }
 
   for (const lock of locks) {
-    const synthetic = syntheticByLockId.get(lock.ID) ?? [];
-    const superbonding = synthetic.some(({ synth_denom }) =>
-      synth_denom.includes(SUPERBONDING)
-    );
-    const superunbonding = synthetic.find(({ synth_denom }) =>
-      synth_denom.includes(SUPERUNBONDING)
-    );
-
     for (const { denom, amount } of lock.coins) {
       if (!denom.startsWith(GAMM_PREFIX)) continue;
       const poolId = denom.slice(GAMM_PREFIX.length);
       if (lock.isCurrentlyUnlocking) {
         add(poolId, "unlocking", amount, {
           lockId: lock.ID,
-          isSynthetic: false,
           endTime: lock.endTime.toISOString(),
-        });
-      } else if (superunbonding && !superbonding) {
-        // Undelegated but never unbonded: still locked, and only
-        // `MsgSuperfluidUnbondLock` starts the unlock.
-        add(poolId, "locked", amount, {
-          lockId: lock.ID,
-          isSynthetic: false,
-          isUndelegating: true,
-          durationSeconds: lock.duration.asSeconds(),
         });
       } else {
         add(poolId, "locked", amount, {
           lockId: lock.ID,
-          isSynthetic: superbonding,
           durationSeconds: lock.duration.asSeconds(),
         });
       }
@@ -454,25 +350,18 @@ export function estimateShareExitCoins({
 }
 
 /**
- * CL positions holding an old denom. Undelegating and unbonding positions are
- * `unlocking`; superfluid delegated ones carry their lock id. Bonded CL
- * positions that aren't superfluid don't occur on Osmosis.
+ * CL positions holding an old denom. Unbonding positions are `unlocking`; the
+ * rest are `available`, since CL positions are only bonded when superfluid
+ * staked, which the chain no longer supports.
  */
 export function getConcentratedHoldings({
   positions,
   oldDenoms,
-  lockDurations,
   unbonding,
-  delegated,
-  undelegating,
 }: {
   positions: Pick<LiquidityPosition, "position" | "asset0" | "asset1">[];
   oldDenoms: Set<string>;
-  /** Lock duration in seconds by lock id. */
-  lockDurations: Map<string, number>;
   unbonding: { positionId: string; endTime: string }[];
-  delegated: { positionId: string; lockId: string }[];
-  undelegating: { positionId: string; lockId: string }[];
 }): ConcentratedHolding[] {
   return positions.flatMap(({ position, asset0, asset1 }) => {
     const coins = [asset0, asset1].filter(Boolean);
@@ -480,40 +369,20 @@ export function getConcentratedHoldings({
     if (!new Int(oldDenomAmount).isPositive()) return [];
 
     const id = position.position_id;
-    // Undelegating alone doesn't unlock: only a lock that is unbonding is on
-    // its way out. An undelegated position whose lock isn't unbonding stays
-    // locked until `MsgSuperfluidUnbondLock`.
     const unlockEnd = unbonding.find(
       ({ positionId }) => positionId === id
     )?.endTime;
-    const undelegation = unlockEnd
-      ? undefined
-      : undelegating.find(({ positionId }) => positionId === id);
-    const delegation =
-      delegated.find(({ positionId }) => positionId === id) ?? undelegation;
-
-    const state: ConcentratedHolding["state"] = unlockEnd
-      ? "unlocking"
-      : delegation
-        ? "superfluidStaked"
-        : "available";
 
     return [
       {
         kind: "cl" as const,
         poolId: position.pool_id,
         positionId: id,
-        state,
+        state: unlockEnd ? "unlocking" : "available",
         liquidity: position.liquidity,
         lowerTick: position.lower_tick,
         upperTick: position.upper_tick,
-        lockId: state === "superfluidStaked" ? delegation?.lockId : undefined,
-        isUndelegating: state === "superfluidStaked" && Boolean(undelegation),
-        unlockDurationSeconds:
-          state === "superfluidStaked" && delegation
-            ? lockDurations.get(delegation.lockId)
-            : undefined,
-        unlockEndTime: state === "unlocking" ? unlockEnd : undefined,
+        unlockEndTime: unlockEnd,
         coins,
         oldDenomAmount,
       },

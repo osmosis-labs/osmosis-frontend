@@ -35,7 +35,6 @@ describe("prepareCreateConcentratedLiquidityPositionMsg", () => {
       } as Parameters<typeof prepareCreateConcentratedLiquidityPositionMsg>[2],
       lowerTick,
       upperTick,
-      undefined,
       {
         currency: { coinMinimalDenom: "uosmo", coinDecimals: 6 },
         amount: "20",

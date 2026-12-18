@@ -1,10 +1,7 @@
 import type { EncodeObject } from "@cosmjs/proto-signing";
 import * as OsmosisMath from "@osmosis-labs/math";
 import { BigDec, maxTick, minTick } from "@osmosis-labs/math";
-import {
-  queryAccountDelegatedPositions,
-  queryPositionById,
-} from "@osmosis-labs/server";
+import { queryPositionById } from "@osmosis-labs/server";
 import {
   AppCurrency,
   Coin,
@@ -24,7 +21,6 @@ import {
 import type { DeliverTxResponse } from "../account/types";
 import { getLastPositionEventAmounts } from "../events";
 import {
-  makeAddToConcentratedLiquiditySuperfluidPositionMsg,
   makeAddToPositionMsg,
   makeBeginRedelegateMsg,
   makeBeginUnlockingMsg,
@@ -32,7 +28,6 @@ import {
   makeCollectSpreadRewardsMsg,
   makeCreateBalancerPoolMsg,
   makeCreateConcentratedPoolMsg,
-  makeCreateFullRangePositionAndSuperfluidDelegateMsg,
   makeCreateGaugeMsg,
   makeCreatePositionMsg,
   makeCreateStableswapPoolMsg,
@@ -40,13 +35,9 @@ import {
   makeExitPoolMsg,
   makeJoinPoolMsg,
   makeJoinSwapExternAmountInMsg,
-  makeLockAndSuperfluidDelegateMsg,
   makeLockTokensMsg,
   makeSetValidatorSetPreferenceMsg,
   makeSplitRoutesSwapExactAmountInMsg,
-  makeSuperfluidDelegateMsg,
-  makeSuperfluidUnbondLockMsg,
-  makeSuperfluidUndelegateMsg,
   makeSwapExactAmountInMsg,
   makeUndelegateFromRebalancedValidatorSetMsg,
   makeWithdrawDelegationRewardsMsg,
@@ -397,7 +388,6 @@ export async function prepareCreateConcentratedLiquidityPositionMsg(
   pool: ConcentratedPoolInfo,
   lowerTick: Int,
   upperTick: Int,
-  superfluidValidatorAddress?: string,
   baseDeposit?: { currency: Currency; amount: string },
   quoteDeposit?: { currency: Currency; amount: string },
   maxSlippage = CL_DEPOSIT_MIN_AMOUNT_TOLERANCE_PERCENT,
@@ -435,68 +425,56 @@ export async function prepareCreateConcentratedLiquidityPositionMsg(
     .sort((a, b) => a?.denom.localeCompare(b?.denom))
     .map(({ denom, amount }) => ({ denom, amount: amount.toString() }));
 
-  let msg;
-  if (superfluidValidatorAddress) {
-    // send superfluid delegate version (full range only)
-    msg = await makeCreateFullRangePositionAndSuperfluidDelegateMsg({
-      valAddr: superfluidValidatorAddress,
-      coins: sortedCoins,
-      poolId: BigInt(poolId),
-      sender: context.address,
-    });
-  } else {
-    // full tolerance if 0 sqrt price so no positions
-    let token_min_amount0 = "0";
-    let token_min_amount1 = "0";
+  // full tolerance if 0 sqrt price so no positions
+  let token_min_amount0 = "0";
+  let token_min_amount1 = "0";
 
-    // 3 cases:
-    // - If position is active, consists of both tokens
-    // - If position is under current tick, consists only of token 1.
-    // - If position is above current tick, consists only of token 0.
-    if (!pool.currentSqrtPrice.isZero()) {
-      const currentSqrtPrice = pool.currentSqrtPrice;
+  // 3 cases:
+  // - If position is active, consists of both tokens
+  // - If position is under current tick, consists only of token 1.
+  // - If position is above current tick, consists only of token 0.
+  if (!pool.currentSqrtPrice.isZero()) {
+    const currentSqrtPrice = pool.currentSqrtPrice;
 
-      const currentTick = OsmosisMath.priceToTick(
-        currentSqrtPrice.mul(currentSqrtPrice).toDec()
-      );
+    const currentTick = OsmosisMath.priceToTick(
+      currentSqrtPrice.mul(currentSqrtPrice).toDec()
+    );
 
-      if (currentTick.gte(lowerTick) && currentTick.lt(upperTick)) {
-        // Position consists of both tokens
-        token_min_amount0 = baseCoin
-          ? applyClMinAmountTolerance(baseCoin.amount.toString(), maxSlippage)
-          : token_min_amount0;
+    if (currentTick.gte(lowerTick) && currentTick.lt(upperTick)) {
+      // Position consists of both tokens
+      token_min_amount0 = baseCoin
+        ? applyClMinAmountTolerance(baseCoin.amount.toString(), maxSlippage)
+        : token_min_amount0;
 
-        token_min_amount1 = quoteCoin
-          ? applyClMinAmountTolerance(quoteCoin.amount.toString(), maxSlippage)
-          : token_min_amount1;
-      } else if (currentTick.lt(lowerTick)) {
-        // Position consists of 1 token only.
-        token_min_amount0 = baseCoin
-          ? applyClMinAmountTolerance(baseCoin.amount.toString(), maxSlippage)
-          : token_min_amount0;
-      } else if (currentTick.gte(upperTick)) {
-        // Position consists of 1 token only.
-        token_min_amount1 = quoteCoin
-          ? applyClMinAmountTolerance(quoteCoin.amount.toString(), maxSlippage)
-          : token_min_amount1;
-      }
+      token_min_amount1 = quoteCoin
+        ? applyClMinAmountTolerance(quoteCoin.amount.toString(), maxSlippage)
+        : token_min_amount1;
+    } else if (currentTick.lt(lowerTick)) {
+      // Position consists of 1 token only.
+      token_min_amount0 = baseCoin
+        ? applyClMinAmountTolerance(baseCoin.amount.toString(), maxSlippage)
+        : token_min_amount0;
+    } else if (currentTick.gte(upperTick)) {
+      // Position consists of 1 token only.
+      token_min_amount1 = quoteCoin
+        ? applyClMinAmountTolerance(quoteCoin.amount.toString(), maxSlippage)
+        : token_min_amount1;
     }
-
-    // create position message with custom price range
-    msg = await makeCreatePositionMsg({
-      poolId: BigInt(poolId),
-      lowerTick: BigInt(lowerTick.toString()),
-      upperTick: BigInt(upperTick.toString()),
-      sender: context.address,
-      tokenMinAmount0: token_min_amount0,
-      tokenMinAmount1: token_min_amount1,
-      tokensProvided: sortedCoins,
-    });
   }
+
+  // create position message with custom price range
+  const msg = await makeCreatePositionMsg({
+    poolId: BigInt(poolId),
+    lowerTick: BigInt(lowerTick.toString()),
+    upperTick: BigInt(upperTick.toString()),
+    sender: context.address,
+    tokenMinAmount0: token_min_amount0,
+    tokenMinAmount1: token_min_amount1,
+    tokensProvided: sortedCoins,
+  });
+
   return prepareTransaction(
-    superfluidValidatorAddress
-      ? "clCreateSuperfluidPosition"
-      : "clCreatePosition",
+    "clCreatePosition",
     [msg],
     memo,
     undefined,
@@ -656,52 +634,6 @@ export async function prepareCreateConcentratedLiquidityInitialFullRangePosition
         onFulfill?.(tx);
       }
     }
-  );
-}
-
-export async function prepareStakeExistingPositionMsg(
-  context: TransactionPreparationContext,
-  positionId: string,
-  validatorAddress: string,
-  memo: string = "",
-  onFulfill?: (tx: DeliverTxResponse) => void
-) {
-  const {
-    liquidity: fullLiquidityAmount,
-    baseAsset,
-    quoteAsset,
-    poolId,
-  } = await fetchPosition(context, positionId);
-
-  if (!fullLiquidityAmount) throw new Error("No liquidity amount found");
-  if (!poolId) throw new Error("No pool ID found");
-
-  const withdrawPositionMsg = await makeWithdrawPositionMsg({
-    positionId: BigInt(positionId),
-    sender: context.address,
-    liquidityAmount: fullLiquidityAmount.toString(),
-  });
-
-  if (!baseAsset || !quoteAsset) throw new Error("No assets found in position");
-
-  const createAndSfDelegateMsg =
-    await makeCreateFullRangePositionAndSuperfluidDelegateMsg({
-      poolId: BigInt(poolId),
-      coins: [
-        { denom: baseAsset.denom, amount: baseAsset.amount },
-        { denom: quoteAsset.denom, amount: quoteAsset.amount },
-      ].sort((a, b) => a?.denom.localeCompare(b?.denom)),
-      sender: context.address,
-      valAddr: validatorAddress,
-    });
-
-  return prepareTransaction(
-    "sfCreateAndStakeSuperfluidPosition",
-    [withdrawPositionMsg, createAndSfDelegateMsg],
-    memo,
-    undefined,
-    undefined,
-    onFulfill
   );
 }
 
@@ -944,39 +876,14 @@ export async function prepareAddToConcentratedLiquidityPositionMsg(
     maxSlippage
   );
 
-  // Fresh read from chain REST. Once the chain drops the superfluid module this
-  // route errors, so a failure means "not staked". If the position is in fact
-  // superfluid staked, the chain rejects MsgAddToPosition, so no funds move.
-  const delegated = await queryAccountDelegatedPositions({
-    chainList: context.chains,
-    chainId: context.chainId,
-    bech32Address: context.address,
-  }).catch(() => ({ cl_pool_user_position_records: [] }));
-  const isSuperfluidStaked = delegated.cl_pool_user_position_records.some(
-    ({ position_id }) => position_id === positionId
-  );
-
-  const msg = isSuperfluidStaked
-    ? await makeAddToConcentratedLiquiditySuperfluidPositionMsg({
-        positionId: BigInt(positionId),
-        sender: context.address,
-        tokenDesired0: {
-          denom: coin0.denom,
-          amount: amount0WithSlippage,
-        },
-        tokenDesired1: {
-          denom: coin1.denom,
-          amount: amount1WithSlippage,
-        },
-      })
-    : await makeAddToPositionMsg({
-        amount0: coin0.amount,
-        amount1: coin1.amount,
-        positionId: BigInt(positionId),
-        sender: context.address,
-        tokenMinAmount0: amount0WithSlippage,
-        tokenMinAmount1: amount1WithSlippage,
-      });
+  const msg = await makeAddToPositionMsg({
+    amount0: coin0.amount,
+    amount1: coin1.amount,
+    positionId: BigInt(positionId),
+    sender: context.address,
+    tokenMinAmount0: amount0WithSlippage,
+    tokenMinAmount1: amount1WithSlippage,
+  });
 
   return prepareTransaction(
     "clAddToPosition",
@@ -1401,68 +1308,6 @@ export async function prepareLockTokensMsg(
   );
 }
 
-export async function prepareSuperfluidDelegateMsg(
-  context: TransactionPreparationContext,
-  lockIds: string[],
-  validatorAddress: string,
-  memo: string = "",
-  onFulfill?: (tx: DeliverTxResponse) => void
-) {
-  if (lockIds.length === 0) throw new Error("No locks to delegate");
-
-  const msgs = await Promise.all(
-    lockIds.map(async (lockId) => {
-      return await makeSuperfluidDelegateMsg({
-        sender: context.address,
-        lockId: BigInt(lockId),
-        valAddr: validatorAddress,
-      });
-    })
-  );
-
-  return prepareTransaction(
-    "superfluidDelegate",
-    msgs,
-    memo,
-    undefined,
-    undefined,
-    onFulfill
-  );
-}
-
-export async function prepareLockAndSuperfluidDelegateMsg(
-  context: TransactionPreparationContext,
-  tokens: {
-    currency: Currency;
-    amount: string;
-  }[],
-  validatorAddress: string,
-  memo: string = "",
-  onFulfill?: (tx: DeliverTxResponse) => void
-) {
-  const primitiveTokens = tokens.map((token) => {
-    return {
-      amount: token.amount,
-      denom: token.currency.coinMinimalDenom,
-    };
-  });
-
-  const msg = await makeLockAndSuperfluidDelegateMsg({
-    sender: context.address,
-    coins: primitiveTokens,
-    valAddr: validatorAddress,
-  });
-
-  return prepareTransaction(
-    "lockAndSuperfluidDelegate",
-    [msg],
-    memo,
-    undefined,
-    undefined,
-    onFulfill
-  );
-}
-
 export async function prepareBeginUnlockingMsg(
   context: TransactionPreparationContext,
   lockIds: string[],
@@ -1477,64 +1322,6 @@ export async function prepareBeginUnlockingMsg(
         coins: [],
       });
     })
-  );
-
-  return prepareTransaction(
-    "beginUnlocking",
-    msgs,
-    memo,
-    undefined,
-    undefined,
-    onFulfill
-  );
-}
-
-export async function prepareBeginUnlockingMsgOrSuperfluidUnbondLockMsgIfSyntheticLock(
-  context: TransactionPreparationContext,
-  locks: {
-    lockId: string;
-    isSynthetic: boolean;
-    /** Already superfluid undelegated: only the unbond is left to send. */
-    isUndelegating?: boolean;
-  }[],
-  memo: string = "",
-  onFulfill?: (tx: DeliverTxResponse) => void
-) {
-  const msgs = await locks.reduce(
-    async (msgsPromise, lock) => {
-      const msgs = await msgsPromise;
-      if (lock.isUndelegating) {
-        msgs.push(
-          await makeSuperfluidUnbondLockMsg({
-            sender: context.address,
-            lockId: BigInt(lock.lockId),
-          })
-        );
-      } else if (!lock.isSynthetic) {
-        // normal unlock
-        msgs.push(
-          await makeBeginUnlockingMsg({
-            owner: context.address,
-            iD: BigInt(lock.lockId),
-            coins: [],
-          })
-        );
-      } else {
-        // unbond and unlock
-        msgs.push(
-          await makeSuperfluidUndelegateMsg({
-            sender: context.address,
-            lockId: BigInt(lock.lockId),
-          }),
-          await makeSuperfluidUnbondLockMsg({
-            sender: context.address,
-            lockId: BigInt(lock.lockId),
-          })
-        );
-      }
-      return msgs;
-    },
-    Promise.resolve([] as EncodeObject[])
   );
 
   return prepareTransaction(

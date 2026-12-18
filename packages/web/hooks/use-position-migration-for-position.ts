@@ -113,8 +113,6 @@ export const usePositionMigrationForPosition = ({
   positionTicks,
   lockStateKnown,
   isUnbonding,
-  isSuperfluidStaked,
-  isSuperfluidUnstaking,
   maxDivergencePercentOverride,
 }: {
   poolId: string;
@@ -140,8 +138,6 @@ export const usePositionMigrationForPosition = ({
    */
   lockStateKnown: boolean;
   isUnbonding: boolean;
-  isSuperfluidStaked: boolean;
-  isSuperfluidUnstaking: boolean;
   /**
    * Replaces the size-tiered divergence tolerances with one flat tolerance,
    * in percent. Only for forced migrations, where moving at a worse price
@@ -210,8 +206,8 @@ export const usePositionMigrationForPosition = ({
        are a snapshot, and a price crossing out of the range while the modal
        sat open would otherwise pass the single-sided check here and fail
        later inside the sizing simulations. */
-    /* Lock state is re-read too: a position superfluid-staked or set
-       unbonding while the modal sat open would otherwise be judged on the
+    /* Lock state is re-read too: a position set unbonding while the modal
+       sat open would otherwise be judged on the
        render-time flags. Fetched uncached, and any failure refuses - the
        same fail-closed rule the render path applies to unknown lock state. */
     const [fromPool, toPool, freshPosition, freshDetails] = await Promise.all([
@@ -247,8 +243,6 @@ export const usePositionMigrationForPosition = ({
       toPool,
       lockState: {
         isUnbonding: Boolean(freshDetails.isUnbonding),
-        isSuperfluidStaked: Boolean(freshDetails.isSuperfluidStaked),
-        isSuperfluidUnstaking: Boolean(freshDetails.isSuperfluidUnstaking),
       },
       fromUsdcDenom: USDC_NOBLE_DENOM,
       toUsdcDenom: USDC_ALLOYED_DENOM,
@@ -331,7 +325,7 @@ export const usePositionMigrationForPosition = ({
     positionTicks: { lowerTick, upperTick },
     fromPool,
     toPool,
-    lockState: { isUnbonding, isSuperfluidStaked, isSuperfluidUnstaking },
+    lockState: { isUnbonding },
     fromUsdcDenom: USDC_NOBLE_DENOM,
     toUsdcDenom: USDC_ALLOYED_DENOM,
   });

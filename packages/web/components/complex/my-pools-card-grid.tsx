@@ -111,7 +111,6 @@ export const MyPoolsCardsGrid = () => {
                 userValue,
                 userValueUnknown,
                 reserveCoins,
-                isSuperfluid,
               }) => {
                 const poolLiqudity_ = poolLiquidity
                   ? formatPretty(poolLiquidity)
@@ -157,7 +156,6 @@ export const MyPoolsCardsGrid = () => {
                       coinMinimalDenom: coin.currency.coinMinimalDenom,
                     }))}
                     poolMetrics={myPoolMetrics}
-                    isSuperfluid={isSuperfluid}
                     isSupercharged={type === "concentrated"}
                     mobileShowFirstLabel
                   />

@@ -173,10 +173,6 @@ export const MyPositionCard: FunctionComponent<{
                       })
                     : "–"
                 }
-                isSuperfluid={
-                  Boolean(positionDetails?.superfluidData) &&
-                  positionDetails?.status !== "outOfRange"
-                }
               />
             )}
           </SkeletonLoader>
@@ -200,11 +196,10 @@ export const MyPositionCard: FunctionComponent<{
 const PositionDataGroup: FunctionComponent<{
   label: string;
   value: string | ReactNode;
-  isSuperfluid?: boolean;
   className?: string;
   /** Mask the value when the user has enabled "Hide balances". */
   isPrivate?: boolean;
-}> = ({ label, value, isSuperfluid = false, className, isPrivate = false }) => (
+}> = ({ label, value, className, isPrivate = false }) => (
   <div
     className={classNames(
       "flex-grow-1 flex max-w-[17rem] flex-shrink-0 flex-col items-end gap-2 xl:max-w-none xl:items-start",
@@ -213,14 +208,7 @@ const PositionDataGroup: FunctionComponent<{
   >
     <div className="text-subtitle1 text-osmoverse-400">{label}</div>
     {typeof value === "string" ? (
-      <h6
-        className={classNames(
-          "text-white w-full truncate text-right xl:text-left sm:text-right",
-          {
-            "text-superfluid-gradient": isSuperfluid,
-          }
-        )}
-      >
+      <h6 className="text-white w-full truncate text-right xl:text-left sm:text-right">
         {isPrivate ? <PrivateText text={value} /> : value}
       </h6>
     ) : (

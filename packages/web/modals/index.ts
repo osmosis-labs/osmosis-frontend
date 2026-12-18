@@ -11,7 +11,6 @@ export * from "./lock-tokens";
 export * from "./one-click-trading-intro-modal";
 export * from "./remove-liquidity";
 export * from "./settings";
-export * from "./superfluid-validator";
 export * from "./token-select";
 export * from "./trade-tokens";
 export * from "./wallet-select";

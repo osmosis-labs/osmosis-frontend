@@ -4,15 +4,9 @@ import type { Duration } from "dayjs/plugin/duration";
 
 import { dayjs } from "../../../utils/dayjs";
 import { captureErrorAndReturn } from "../../../utils/error";
-import { querySyntheticLockupsByLockId } from "../../osmosis/lockup";
-import {
-  querySuperfluidDelegations,
-  querySuperfluidUnelegations,
-} from "../../osmosis/superfluid";
 import { calcSumCoinsValueOrUnknown } from "../assets";
 import { DEFAULT_VS_CURRENCY } from "../assets/config";
 import { getUserLocks } from "../osmosis";
-import { getValidatorInfo } from "../staking/validator";
 import {
   getActiveGauges,
   getCachedPoolIncentivesMap,
@@ -24,17 +18,6 @@ import {
   getShareDenomPoolId,
   makeGammShareCurrency,
 } from "./share";
-import { getSuperfluidPoolIds } from "./superfluid";
-
-export type UserDurationSuperfluidDelegation = {
-  delegated?: CoinPretty;
-  undelegating?: CoinPretty;
-
-  // validator info
-  commission?: RatePretty;
-  validatorMoniker?: string;
-  validatorLogoUrl?: string;
-};
 
 /** Bond duration that corresponds to locked pool shares. */
 export type BondDuration = {
@@ -47,8 +30,6 @@ export type BondDuration = {
   userLockedShareValue?: PricePretty;
   userLocks: {
     lockId: string;
-    /** AKA is superfluid lock */
-    isSynthetic: boolean;
   }[];
   userUnlockingShares?: { shares: CoinPretty; endTime?: Date };
   /** Undefined when pool APRs are unavailable (data-services outage), so they aren't shown as 0%. */
@@ -58,13 +39,6 @@ export type BondDuration = {
     apr: RatePretty;
     type: "osmosis" | "boost";
   }[];
-  /** Both `delegated` and `undelegating` will be `undefined` if the user may "Go superfluid". */
-  superfluid?: {
-    /** Duration users can bond to for superfluid participation. Assumed to be longest duration on lock durations chain param. */
-    duration: Duration;
-    /** Undefined when pool APRs are unavailable. */
-    apr?: RatePretty;
-  } & UserDurationSuperfluidDelegation;
 };
 
 export async function getSharePoolBondDurations({
@@ -97,9 +71,6 @@ export async function getSharePoolBondDurations({
       aprsUnavailable = true;
       return captureErrorAndReturn(e, undefined);
     });
-  const isSuperfluidPromise = getSuperfluidPoolIds(params).then((ids) =>
-    ids.includes(poolId)
-  );
   const internalIncentivesPromise = getIncentivizedPools(params).then(
     (incentivizedPools) => incentivizedPools.find((p) => p.pool_id === poolId)
   );
@@ -113,19 +84,13 @@ export async function getSharePoolBondDurations({
       )
     : Promise.resolve([]);
 
-  const [
-    poolGauges,
-    poolIncentives,
-    isSuperfluid,
-    internalIncentives,
-    userPoolLocks,
-  ] = await Promise.all([
-    activeGaugesPromise,
-    poolIncentivesPromise,
-    isSuperfluidPromise,
-    internalIncentivesPromise,
-    userPoolLocksPromise,
-  ]);
+  const [poolGauges, poolIncentives, internalIncentives, userPoolLocks] =
+    await Promise.all([
+      activeGaugesPromise,
+      poolIncentivesPromise,
+      internalIncentivesPromise,
+      userPoolLocksPromise,
+    ]);
 
   const lockableDurations = getLockableDurations();
   const longestDuration = lockableDurations[lockableDurations.length - 1];
@@ -148,16 +113,12 @@ export async function getSharePoolBondDurations({
     durationsMsSet.add(userLock.duration.asMilliseconds());
   });
 
-  // superfluid incentives
-  if (isSuperfluid) durationsMsSet.add(longestDuration.asMilliseconds());
-
   return await Promise.all(
     Array.from(durationsMsSet)
       .sort((a, b) => a - b)
       .map(async (durationMs) => {
         const isLongestDuration =
           durationMs === longestDuration.asMilliseconds();
-        const isSuperfluidDuration = isSuperfluid && isLongestDuration;
         const durationGauges = poolGauges.filter(
           (gauge) =>
             gauge.distribute_to.duration.asMilliseconds() === durationMs
@@ -254,128 +215,23 @@ export async function getSharePoolBondDurations({
         const swapFeeApr = aprsUnavailable
           ? undefined
           : (poolIncentives?.aprBreakdown?.swapFee?.upper ?? new RatePretty(0));
-        let aggregateApr = swapFeeApr
+        const aggregateApr = swapFeeApr
           ? incentivesBreakdown
               .reduce((sum, { apr }) => sum.add(apr), new RatePretty(0))
               .add(swapFeeApr)
           : undefined;
 
-        // get superfluid info for this duration
-        let superfluid: BondDuration["superfluid"] | undefined = undefined;
-        const userSyntheticLockIds: string[] = [];
-        if (isSuperfluidDuration) {
-          const superfluidApr = aprsUnavailable
-            ? undefined
-            : (poolIncentives?.aprBreakdown?.superfluid?.upper ??
-              new RatePretty(0));
-          if (aggregateApr && superfluidApr) {
-            aggregateApr = aggregateApr.add(superfluidApr);
-          }
-
-          // Without the superfluid module these routes error: no delegations.
-          const userDelegations = bech32Address
-            ? await querySuperfluidDelegations({
-                ...params,
-                bech32Address,
-              }).catch((e) => captureErrorAndReturn(e, undefined))
-            : undefined;
-          const userPoolDelegation =
-            userDelegations?.superfluid_delegation_records.find(
-              ({ delegation_amount }) =>
-                getShareDenomPoolId(delegation_amount.denom) === poolId
-            );
-          const userUndelegations =
-            bech32Address && !userPoolDelegation
-              ? await querySuperfluidUnelegations({
-                  ...params,
-                  bech32Address,
-                }).catch((e) => captureErrorAndReturn(e, undefined))
-              : undefined;
-          const userPoolUndelegation =
-            userUndelegations?.superfluid_delegation_records.find(
-              ({ delegation_amount }) =>
-                getShareDenomPoolId(delegation_amount.denom) === poolId
-            );
-
-          // record locks that are synthetic (superfluid)
-          userUndelegations?.synthetic_locks.forEach((lock) => {
-            const poolIdFromDenom = lock.synth_denom.split("/")[2];
-            if (poolIdFromDenom === poolId) {
-              userSyntheticLockIds.push(lock.underlying_lock_id);
-            }
-          });
-
-          if (userPoolDelegation || userPoolUndelegation) {
-            const validatorAddress =
-              userPoolDelegation?.validator_address ??
-              userPoolUndelegation?.validator_address;
-            const validatorInfo = validatorAddress
-              ? await getValidatorInfo({
-                  ...params,
-                  validatorBech32Address: validatorAddress,
-                })
-              : undefined;
-
-            superfluid = {
-              duration: longestDuration,
-              apr: superfluidApr,
-              delegated: userPoolDelegation
-                ? new CoinPretty(
-                    makeGammShareCurrency(poolId),
-                    userPoolDelegation.delegation_amount.amount
-                  )
-                : undefined,
-              undelegating: userPoolUndelegation
-                ? new CoinPretty(
-                    makeGammShareCurrency(poolId),
-                    userPoolUndelegation.delegation_amount.amount
-                  )
-                : undefined,
-              commission: validatorInfo?.validatorCommission,
-              validatorLogoUrl: validatorInfo?.validatorImgSrc,
-              validatorMoniker: validatorInfo?.validatorName,
-            };
-          } else {
-            superfluid = {
-              duration: longestDuration,
-              apr: superfluidApr,
-            };
-          }
-        }
-
-        // for locks we don't know are synthetic, query to find out
-        const queryableLockIds = userLockedLockIds.filter(
-          (lockId) => !userSyntheticLockIds.includes(lockId)
-        );
-        const syntheticLocks = await Promise.all(
-          queryableLockIds.map((lockId) =>
-            querySyntheticLockupsByLockId({ ...params, lockId })
-          )
-        );
-        syntheticLocks.forEach(({ synthetic_locks }) => {
-          if (
-            synthetic_locks.length &&
-            synthetic_locks[0].synth_denom.split("/")[2] === poolId
-          ) {
-            userSyntheticLockIds.push(synthetic_locks[0].underlying_lock_id);
-          }
-        });
-
         return {
           duration: dayjs.duration(durationMs),
-          bondable: isSuperfluid ? isLongestDuration : Boolean(durationGauges),
+          bondable: Boolean(durationGauges),
           /** Locked shares */
           userShares,
           userLockedShareValue,
-          userLocks: userLockedLockIds.map((lockId) => ({
-            lockId,
-            isSynthetic: userSyntheticLockIds.includes(lockId),
-          })),
+          userLocks: userLockedLockIds.map((lockId) => ({ lockId })),
           userUnlockingShares,
           aggregateApr,
           swapFeeApr,
           incentivesBreakdown,
-          superfluid,
         };
       })
   );

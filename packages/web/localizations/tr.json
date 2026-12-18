@@ -32,7 +32,6 @@
     "outOfRangeWarning": "Piyasa fiyatı, belirttiğiniz fiyat aralığının dışında. Yalnızca tek varlık depozitosu.",
     "high": "yüksek",
     "low": "Düşük",
-    "buttonCreateAndStake": "Pozisyon ve Bahis Oluşturun",
     "estimated": "Tahmini",
     "estimatedInfo": "Bu, mevcut seçilmiş fiyatlara dayalı bir tahmindir. Gerçek APR değişebilir. Konum aralığın dışına çıkarsa APR %0 olacaktır.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "ERİŞİM DIŞINDA",
     "fullRange": "TAM ARALIK",
     "unbonding": "BAĞ AYIRMA",
-    "superfluidStaked": "SÜPER AKIŞKAN YÜKLENMİŞ",
-    "superfluidUnstakingStatus": "SÜPER AKIŞKAN SÖKME",
     "currentAssets": "Dönen Varlıklar",
     "principalAssets": "Ana Varlıklar",
     "totalRewardsEarned": "Kazanılan Toplam Ödüller",
@@ -102,11 +99,6 @@
     "createAPosition": "Pozisyon oluştur",
     "addMoreLiquidity": "Daha fazla likidite ekleyin",
     "pendingRewards": "Bekleyen ödüller",
-    "superfluidValidator": "Doğrulayıcı",
-    "superfluidUnstake": "Stake kaldırıldıktan sonra kullanılabilir",
-    "superfluidUnstaking": "Kilidini Açma, {fromNow} içinde kullanılabilir",
-    "superfluidCommission": "komisyon",
-    "unstake": "Likiditeyi serbest bırakın",
     "unbondingFromNow": "Bağsız, mevcut",
     "checkBackForRewards": "Ödüller için tekrar kontrol edin",
     "totalBalance": "Toplam bakiye",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "Bağlanacak miktar",
     "availableToken": "Kullanılabilir",
-    "bondingRequirement": "{numDays} gün bağlama gereksinimi",
     "buttonBond": "Bağla",
-    "buttonBondStake": "Bağla & Stake Et",
-    "buttonNext": "Sonraki",
     "selectPeriod": "Çözülme süresini seçin",
-    "superfluidStake": "Superfluid stake",
     "title": "LP Hisselerini Bağla",
     "titleInPool": "Hisseleri {poolId} havuzuna kilitleyin"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "Daha yüksek APR kazanmak için hisselerinizi daha uzun süre kilitleyin.",
     "bondLiquidityUnavailable": "Likiditeyi bağla (kullanım dışı)",
     "bondShares": "Hisseleri bağla",
-    "bondSuperfluidLiquidityCaption": "Maksimum kazanç için Superfluid seçin.",
     "checkBackForBondingRewards": "Bağlanma ödülleri için tekrar kontrol edin",
     "collapseDetails": "Detayları gizle",
-    "commission": "komisyon",
     "dailyEarnAmount": "{amount} / gün",
-    "delegated": "delege edilen",
     "details": "Detaylar",
     "earnSwapFees": "Takastan komisyon kazanın",
     "earnSwapFeesCaption": "Tokenlerinizi hisseye dönüştürün ve her takasta kazanın.",
@@ -543,16 +528,12 @@
     "showDetails": "Detayları göster",
     "stableswapEnabled": "Stableswap",
     "transmuter": "Dönüştürücü",
-    "superfluidEarnMore": "Superfluid'e geçin, {rate} daha fazla kazanın.",
-    "superfluidEnabled": "Superfluid",
-    "superfluidStaking": "Superfluid Stake",
     "swap": "Tokenleri Takas Et",
     "swapFee": "Takas ücreti",
     "swapFees": "takas ücretleri",
     "title": "Havuz #{id}",
     "unbond": "Çöz",
     "unbonding": "çözülüyor",
-    "undelegating": "delegasyonu bozulan",
     "yourStats": "Havuz bakiyeniz",
     "onlyInRangePositions": "Yalnızca menzil içindeki konumlar için",
     "custom": "Gelenek",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "Takas ücretleri",
       "boost": "Artırmak",
-      "superfluid": "Süperakışkan",
       "externalBoost": "Harici Güçlendirme",
       "total": "Toplam Nisan",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "Yeni Doğrulayıcıları Seçin"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "Bağlı Miktar",
-    "buttonBond": "Bağla & Stake Et",
-    "choose": "Superfluid validatörünüzü seçin",
-    "columns": {
-      "commission": "Komisyon",
-      "validator": "Validatör"
-    },
-    "estimation": "Takribi Superfluid Delegasyon",
-    "estimationInfo": "Bu delegasyonun değeri dalgalanabilir ve takribi olarak havuzdaki OSMO miktarına göre hesaplanır.",
-    "estimationMobile": "Takribi Delegasyon",
-    "search": "İsimle ara",
-    "title": "Superfluid Validatör Seç",
-    "titleMobile": "Validatör Seç"
   },
   "swap": {
     "autoRouter": "Güzergah",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "Likidite havuzları",
     "limitOrdersTitle": "Limit emirleri",
     "bonded": "Bağlı",
-    "superfluidStaked": "Superfluid stake edildi",
     "unlocking": "Kilit açılıyor",
     "unlockingUntil": "{date} tarihine kadar kilit açılıyor",
     "unlockEndsAfterDeadline": "Kilit açma {deadline} tarihinden sonra tamamlanır.",

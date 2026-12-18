@@ -32,7 +32,6 @@
     "outOfRangeWarning": "Cena rynkowa jest poza określonym przedziałem cenowym. Tylko depozyt na jeden składnik aktywów.",
     "high": "wysoki",
     "low": "Niski",
-    "buttonCreateAndStake": "Utwórz pozycję i stawkę",
     "estimated": "Szacowany",
     "estimatedInfo": "Jest to szacunek oparty na aktualnie wybranych cenach. Rzeczywista RRSO może się różnić. Jeśli pozycja wyjdzie poza zakres, RRSO wyniesie 0%.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "POZA ZAKRESEM",
     "fullRange": "PEŁNY ZASIĘG",
     "unbonding": "ROZWIĄZANIE",
-    "superfluidStaked": "NAPEŁNIONY NADCIEK",
-    "superfluidUnstakingStatus": "USUWANIE NADMIERNEJ PŁYNY",
     "currentAssets": "Aktywa bieżące",
     "principalAssets": "Aktywa główne",
     "totalRewardsEarned": "Łączna liczba zdobytych nagród",
@@ -102,11 +99,6 @@
     "createAPosition": "Utwórz stanowisko",
     "addMoreLiquidity": "Dodaj więcej płynności",
     "pendingRewards": "Oczekujące nagrody",
-    "superfluidValidator": "Walidator",
-    "superfluidUnstake": "Po zdjęciu kołka, dostępne później",
-    "superfluidUnstaking": "Odblokowanie, dostępne za {fromNow}",
-    "superfluidCommission": "zamawiać",
-    "unstake": "Wycofaj płynność",
     "unbondingFromNow": "Niewiążący, dostępny w",
     "checkBackForRewards": "Sprawdź nagrody",
     "totalBalance": "Całkowity bilans",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "Ilość do związania",
     "availableToken": "Dostępne",
-    "bondingRequirement": "wymagane {numDays}-dniowe związanie",
     "buttonBond": "Zwiąż",
-    "buttonBondStake": "Zwiąż i Stakuj",
-    "buttonNext": "Dalej",
     "selectPeriod": "Wybierz okres rozwiązywania",
-    "superfluidStake": "Superpłynne stakowanie",
     "title": "Zwiąż Aktywa Płynności",
     "titleInPool": "Zablokuj aktywa w puli {poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "Zablokuj swoje aktywa na dłuższy okres, żeby zdobywać wyższy APR.",
     "bondLiquidityUnavailable": "Zwiąż płynność (niedostępne)",
     "bondShares": "Zwiąż Aktywa",
-    "bondSuperfluidLiquidityCaption": "Maksymalizuj zyski używając superpłynnośći.",
     "checkBackForBondingRewards": "Sprawdź ponownie po nagrody za wiązanie",
     "collapseDetails": "Ukryj szczegóły",
-    "commission": "prowizja",
     "dailyEarnAmount": "{amount} / dzień",
-    "delegated": "delegowane",
     "details": "Szczegóły",
     "earnSwapFees": "Zdobywaj prowizje z wymian",
     "earnSwapFeesCaption": "Przekształć swoje tokeny w aktywa i zarabiaj na każdej wymianie.",
@@ -543,16 +528,12 @@
     "showDetails": "Pokaż szczegóły",
     "stableswapEnabled": "Stała wymiana",
     "transmuter": "Transmutator",
-    "superfluidEarnMore": "Zarabiaj {rate} więcej. Użyj superpłynności",
-    "superfluidEnabled": "Superpłynne",
-    "superfluidStaking": "Superpłynne stakowanie",
     "swap": "Wymień Tokeny",
     "swapFee": "Prowizja wymiany",
     "swapFees": "prowizje wymiany",
     "title": "Pula #{id}",
     "unbond": "Odwiąż",
     "unbonding": "rozwiązywane",
-    "undelegating": "oddelegowywane",
     "yourStats": "Twoje saldo puli",
     "onlyInRangePositions": "Tylko dla pozycji w zasięgu",
     "custom": "Zwyczaj",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "Opłaty za zamianę",
       "boost": "Zwiększyć",
-      "superfluid": "Nadciekły",
       "externalBoost": "Zewnętrzne wzmocnienie",
       "total": "Całkowita RRSO",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "Wybierz Nowe walidatory"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "Związana ilość",
-    "buttonBond": "Zwiąż i Stakuj",
-    "choose": "Wybierz swojego walidatora do superpłynności",
-    "columns": {
-      "commission": "Prowizja",
-      "validator": "Walidator"
-    },
-    "estimation": "Szacowana Superpłynna Delegacja",
-    "estimationInfo": "Wartość tej delegacji zmienia się i jest szacowana na podstawie ilości OSMO w puli.",
-    "estimationMobile": "Szac. Delegacja",
-    "search": "Wyszukaj po nazwie",
-    "title": "Wybierz Walidatora do Superpłynności",
-    "titleMobile": "Wybierz Walidatora"
   },
   "swap": {
     "autoRouter": "Trasa",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "Pule płynności",
     "limitOrdersTitle": "Zlecenia z limitem",
     "bonded": "Zablokowane",
-    "superfluidStaked": "Superfluid staking",
     "unlocking": "Odblokowywanie",
     "unlockingUntil": "Odblokowywanie do {date}",
     "unlockEndsAfterDeadline": "Odblokowanie zakończy się po {deadline}.",

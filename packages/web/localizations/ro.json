@@ -32,7 +32,6 @@
     "outOfRangeWarning": "Prețul de piață este în afara intervalului de preț specificat. Depozit doar pentru un singur activ.",
     "high": "înalt",
     "low": "scăzut",
-    "buttonCreateAndStake": "Creați poziție și miză",
     "estimated": "Estimată",
     "estimatedInfo": "Aceasta este o estimare bazată pe prețurile curente selectate. DAE reală poate varia. Dacă poziția iese din interval, APR va fi de 0%.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "ÎN AFACERI",
     "fullRange": "GAMĂ COMPLETĂ",
     "unbonding": "DELEGAREA",
-    "superfluidStaked": "SUPERFLUID MĂSAT",
-    "superfluidUnstakingStatus": "SUPERFLUID DEZIPULARE",
     "currentAssets": "Active circulante",
     "principalAssets": "Active principale",
     "totalRewardsEarned": "Total recompense câștigate",
@@ -102,11 +99,6 @@
     "createAPosition": "Creați o poziție",
     "addMoreLiquidity": "Adăugați mai multă lichiditate",
     "pendingRewards": "Recompense în așteptare",
-    "superfluidValidator": "Validator",
-    "superfluidUnstake": "Odată dezamăgit, disponibil după",
-    "superfluidUnstaking": "Deblocare, disponibil în {fromNow}",
-    "superfluidCommission": "comision",
-    "unstake": "Anulați lichiditatea",
     "unbondingFromNow": "Dezlipire, disponibil în",
     "checkBackForRewards": "Verificați înapoi pentru recompense",
     "totalBalance": "Sold total",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "Suma blocata",
     "availableToken": "Disponibil",
-    "bondingRequirement": "{numDays} zile cerinta blocare",
     "buttonBond": "Blocheaza",
-    "buttonBondStake": "Blocheaza & Stake-uieste",
-    "buttonNext": "Urmatorul",
     "selectPeriod": "Selecteaza perioada de blocare",
-    "superfluidStake": "Staking Superfluid",
     "title": "Blocheaza Actiuni LP",
     "titleInPool": "Blocheaza actiuni in pool-ul #{poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "Blocheaza-ti actiunile pentru o durata cat mai lunga pentru a castiga mai mult anual.",
     "bondLiquidityUnavailable": "Blocheaza liquidity (indisponibil)",
     "bondShares": "Blocheaza Actiuni",
-    "bondSuperfluidLiquidityCaption": "Foloseste Superfluid pentru recompense maxime.",
     "checkBackForBondingRewards": "Revino mai tarziu pentru recompense pentru blocare",
     "collapseDetails": "Ascunde detalii",
-    "commission": "comision",
     "dailyEarnAmount": "{amount} /zi",
-    "delegated": "Delegate",
     "details": "Detalii",
     "earnSwapFees": "Castiga taxe de tranzactionare",
     "earnSwapFeesCaption": "Converteste-ti activele in actiuni pentru a castiga din fiecare schimb.",
@@ -543,16 +528,12 @@
     "showDetails": "Arata detalii",
     "stableswapEnabled": "Stableswap",
     "transmuter": "Transmutator",
-    "superfluidEarnMore": "Castiga {rate} mai mult. Devino superfluid",
-    "superfluidEnabled": "Superfluid",
-    "superfluidStaking": "Staking Superfluid",
     "swap": "Schimba Tokeni",
     "swapFee": "Taxa de schimb",
     "swapFees": "taxe schimb",
     "title": "Pool #{id}",
     "unbond": "Deblocate",
     "unbonding": "deblocare",
-    "undelegating": "anulare delegare",
     "yourStats": "Statisticile tale",
     "onlyInRangePositions": "Doar pentru pozițiile din rază",
     "custom": "Personalizat",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "Taxe de schimb",
       "boost": "Boost",
-      "superfluid": "Superfluid",
       "externalBoost": "Boost extern",
       "total": "DAE totală",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "Selectați noi validatori"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "Suma Blocata",
-    "buttonBond": "Blocheaza & Stake-uieste",
-    "choose": "Alege-ti un validator Superfluid",
-    "columns": {
-      "commission": "Comision",
-      "validator": "Validator"
-    },
-    "estimation": "Delegarea Superfluid Estimata",
-    "estimationInfo": "Valoarea acestei delegari fluctueaza si este estimata pe baza valorii OSMO in pool.",
-    "estimationMobile": "Delegarea Est.",
-    "search": "Cauta dupa nume",
-    "title": "Alege validator Superfluid",
-    "titleMobile": "Alege Validator"
   },
   "swap": {
     "autoRouter": "Traseu",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "Pool-uri de lichiditate",
     "limitOrdersTitle": "Ordine limită",
     "bonded": "Blocat",
-    "superfluidStaked": "În staking superfluid",
     "unlocking": "Se deblochează",
     "unlockingUntil": "Se deblochează până la {date}",
     "unlockEndsAfterDeadline": "Deblocarea se încheie după {deadline}.",

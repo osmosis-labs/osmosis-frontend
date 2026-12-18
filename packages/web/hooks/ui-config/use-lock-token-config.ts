@@ -1,6 +1,5 @@
 import {
   prepareBeginUnlockingMsg,
-  prepareBeginUnlockingMsgOrSuperfluidUnbondLockMsgIfSyntheticLock,
   prepareLockTokensMsg,
 } from "@osmosis-labs/tx";
 import { AppCurrency } from "@osmosis-labs/unit";
@@ -14,9 +13,7 @@ import { useWallet } from "../use-wallet";
 export function useLockTokenConfig(sendCurrency?: AppCurrency | undefined): {
   config: ReturnType<typeof useAmountInput>;
   lockToken: (gaugeDuration: Duration) => Promise<void>;
-  unlockTokens: (
-    locks: { lockId: string; isSynthetic: boolean }[]
-  ) => Promise<"synthetic" | "normal">;
+  unlockTokens: (locks: { lockId: string }[]) => Promise<void>;
 } {
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
 
@@ -56,39 +53,24 @@ export function useLockTokenConfig(sendCurrency?: AppCurrency | undefined): {
   );
 
   const unlockTokens = useCallback(
-    (locks: { lockId: string; isSynthetic: boolean }[]) => {
-      return new Promise<"synthetic" | "normal">(async (resolve, reject) => {
+    (locks: { lockId: string }[]) => {
+      return new Promise<void>(async (resolve, reject) => {
         if (!account) return reject();
 
         try {
-          const isSuperfluidUnlock = locks.some((lock) => lock.isSynthetic);
-
-          if (isSuperfluidUnlock) {
-            // superfluid (synthetic) unlock
-            await prepareBeginUnlockingMsgOrSuperfluidUnbondLockMsgIfSyntheticLock(
-              transactionContext,
-              locks,
-              undefined,
-              (tx) => {
-                if (!Boolean(tx.code)) resolve("synthetic");
-                else reject();
-              }
-            ).then((prepared) => signAndBroadcast(...prepared));
-          } else {
-            // normal unlock of available shares escrowed in lock
-            const blockGasLimitLockIds = locks
-              .slice(0, 10)
-              .map(({ lockId }) => lockId);
-            await prepareBeginUnlockingMsg(
-              transactionContext,
-              blockGasLimitLockIds,
-              undefined,
-              (tx) => {
-                if (!Boolean(tx.code)) resolve("normal");
-                else reject();
-              }
-            ).then((prepared) => signAndBroadcast(...prepared));
-          }
+          // unlock of available shares escrowed in lock
+          const blockGasLimitLockIds = locks
+            .slice(0, 10)
+            .map(({ lockId }) => lockId);
+          await prepareBeginUnlockingMsg(
+            transactionContext,
+            blockGasLimitLockIds,
+            undefined,
+            (tx) => {
+              if (!Boolean(tx.code)) resolve();
+              else reject();
+            }
+          ).then((prepared) => signAndBroadcast(...prepared));
         } catch (e) {
           console.error(e);
           reject();

@@ -3,7 +3,6 @@ import type { ConcentratedPoolRawResponse } from "@osmosis-labs/types";
 import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
 import classNames from "classnames";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import { FunctionComponent, memo, useEffect, useMemo, useState } from "react";
 import { useSearchParam } from "react-use";
 
@@ -67,9 +66,6 @@ export const ConcentratedLiquidityPool: FunctionComponent<{ poolId: string }> =
 
     // Query pool data for state detection
     const { data: poolData } = api.local.pools.getPool.useQuery({ poolId });
-
-    const { data: superfluidPoolIds } =
-      api.edge.pools.getSuperfluidPoolIds.useQuery();
 
     const { data: userPositions, isFetched: isUserPositionsFetched } =
       api.local.concentratedLiquidity.getUserPositions.useQuery(
@@ -193,17 +189,6 @@ export const ConcentratedLiquidityPool: FunctionComponent<{ poolId: string }> =
                       {t("clPositions.supercharged")}
                     </span>
                   </div>
-                  {superfluidPoolIds?.includes(poolId) && (
-                    <span className="body2 text-supercharged-gradient flex items-center gap-1.5">
-                      <Image
-                        alt=""
-                        src="/icons/superfluid-osmo.svg"
-                        height={18}
-                        width={18}
-                      />
-                      {t("pool.superfluidEnabled")}
-                    </span>
-                  )}
                 </div>
               </div>
               <div className="flex flex-grow justify-end gap-10 lg:justify-start xs:flex-wrap xs:gap-x-6 xs:gap-y-4">
