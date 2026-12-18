@@ -6979,7 +6979,7 @@ __metadata:
     jest: "npm:^30.5.2"
     jest-in-case: "npm:^1.0.2"
     jsdom: "npm:^26.1.0"
-    lightweight-charts: "npm:^4.1.4"
+    lightweight-charts: "npm:^5.4.0"
     lottie-react: "npm:^3.1.2"
     lru-cache: "npm:^10.0.1"
     next: "npm:16.4.6"
@@ -18768,12 +18768,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lightweight-charts@npm:^4.1.4":
-  version: 4.1.4
-  resolution: "lightweight-charts@npm:4.1.4"
+"lightweight-charts@npm:^5.4.0":
+  version: 5.4.0
+  resolution: "lightweight-charts@npm:5.4.0"
   dependencies:
     fancy-canvas: "npm:2.1.0"
-  checksum: 10c0/d6f43d883f9b576ea72d0c0403c87815f41b57d12ce2274ba9f4d13021096f7658143db32cccbc75be79897f79898d3fe2d5defa2ef9f85d33cfad3e50816524
+  checksum: 10c0/3822272ba7cf41f65f27da41ee374b0364c90151f2083ea4ca147ce5cee4ee016b4a89c4236dada5ed2ca123a7fbf03f8703dfac7244a8817a267c6a390cf5a4
   languageName: node
   linkType: hard
 
