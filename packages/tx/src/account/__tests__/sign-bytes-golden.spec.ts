@@ -240,7 +240,7 @@ function messages(): [string, EncodeObject][] {
     ],
     [
       "begin unlocking (all coins)",
-      lockup.beginUnlocking({ owner: sender, ID: BigInt(9), coins: [] }),
+      lockup.beginUnlocking({ owner: sender, iD: BigInt(9), coins: [] }),
     ],
     [
       "superfluid delegate",
