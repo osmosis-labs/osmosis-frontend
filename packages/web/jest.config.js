@@ -84,6 +84,10 @@ const esmModules = [
   "ccount",
   "longest-streak",
   "trim-lines",
+  // @mysten/sui 2+ and its @mysten/* deps publish ESM only, and nest
+  // @noble/hashes 2 (also ESM only).
+  "@mysten",
+  "@noble/hashes",
 ];
 
 module.exports = async () => ({
