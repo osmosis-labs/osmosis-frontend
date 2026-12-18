@@ -1,6 +1,7 @@
 import { useMount } from "react-use";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useShallow } from "zustand/react/shallow";
 
 import { displayToast } from "~/components/alert/toast";
 import { ToastType } from "~/components/alert/types";
@@ -51,10 +52,10 @@ const usePreviewAssetsStore = create<PreviewAssetsState>()(
 
 export const useShowPreviewAssets = () => {
   const { showPreviewAssets, setShowPreviewAssets } = usePreviewAssetsStore(
-    (state) => ({
+    useShallow((state) => ({
       showPreviewAssets: state.showPreviewAssets,
       setShowPreviewAssets: state.setShowPreviewAssets,
-    })
+    }))
   );
 
   useMount(() => {

@@ -127,7 +127,7 @@
     "viem": "~2.41.2",
     "wagmi": "^2.19.5",
     "zod": "^4.6.6",
-    "zustand": "^4.5.5"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@chain-registry/types": "^0.46.0",
