@@ -8,7 +8,7 @@ export const SearchSchema = z.object({
 });
 
 // Only reuse indexes for immutable snapshots. Keep one configuration per array.
-const indexes = new WeakMap<object[], { key: string; fuse: Fuse<object> }>();
+const indexes = new WeakMap<object[], { key: string; fuse: unknown }>();
 /** Searches a list of items by given search params - a query and limit - into a new array. */
 export function search<TItem extends object>(
   data: TItem[],
@@ -28,7 +28,7 @@ export function search<TItem extends object>(
         });
 
   if (Object.isFrozen(data) && cached?.key !== key)
-    indexes.set(data, { key, fuse: fuse as Fuse<object> });
+    indexes.set(data, { key, fuse });
   return fuse
     .search(search.query)
     .map(({ item }) => item)

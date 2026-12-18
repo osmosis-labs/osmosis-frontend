@@ -6725,7 +6725,7 @@ __metadata:
     "@types/jest-in-case": "npm:^1.0.9"
     dataloader: "npm:^2.2.3"
     dayjs: "npm:^1.11.23"
-    fuse.js: "npm:^6.5.3"
+    fuse.js: "npm:^7.5.0"
     jest: "npm:^30.5.2"
     jest-in-case: "npm:^1.0.2"
     lru-cache: "npm:^10.0.1"
@@ -6922,7 +6922,7 @@ __metadata:
     fancy-canvas: "npm:^2.1.0"
     fast-deep-equal: "npm:^3.1.3"
     focus-trap-react: "npm:^12.0.4"
-    fuse.js: "npm:^6.5.3"
+    fuse.js: "npm:^7.5.0"
     glob: "npm:^14.0.2"
     jest: "npm:^30.5.2"
     jest-in-case: "npm:^1.0.2"
@@ -16544,10 +16544,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fuse.js@npm:^6.5.3":
-  version: 6.6.2
-  resolution: "fuse.js@npm:6.6.2"
-  checksum: 10c0/c2fe4f234f516e9ea83b06f06f8f3c8b7117f51aa75bbccd052eed0c0423364bf1e360ffbf29cadae8ef6aa39476b7961eaf9d07bed779cea5c83d62b34e2df9
+"fuse.js@npm:^7.5.0":
+  version: 7.5.0
+  resolution: "fuse.js@npm:7.5.0"
+  checksum: 10c0/1fa51a66063b9b0579921ed1d774864e5e027719d3a4fdb469e6636befa4a9f2f7da626c07da757c6e1ef8a761c7bd3a217e6ecc8e16f0276e1a0f8dd941ff77
   languageName: node
   linkType: hard
 
