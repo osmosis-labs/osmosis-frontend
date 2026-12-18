@@ -104,6 +104,7 @@
     "@cosmos-kit/core/@cosmjs/proto-signing": "0.39.0",
     "@cosmos-kit/core/@cosmjs/stargate": "0.39.0",
     "@cosmjs/cosmwasm-stargate/@cosmjs/cosmwasm": "0.39.0",
-    "@cosmjs/encoding/@scure/base": "2.2.0"
+    "@cosmjs/encoding/@scure/base": "2.2.0",
+    "@cosmos-kit/core/cosmjs-types": "^0.11.0"
   }
 }
