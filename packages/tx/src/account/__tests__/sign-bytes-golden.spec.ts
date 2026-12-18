@@ -331,12 +331,7 @@ describe("golden sign bytes", () => {
     );
     const direct = toHex(
       makeSignBytes(
-        makeSignDoc(
-          bodyBytes,
-          authInfoBytes,
-          chainId,
-          accountNumber as unknown as number
-        )
+        makeSignDoc(bodyBytes, authInfoBytes, chainId, BigInt(accountNumber))
       )
     );
 

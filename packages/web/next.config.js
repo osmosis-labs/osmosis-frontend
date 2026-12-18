@@ -226,15 +226,15 @@ const config = {
       },
     };
 
-    // CosmJS >=0.36 replaced libsodium with @noble/curves (ed25519), @noble/ciphers
-    // (xchacha20poly1305) and hash-wasm (argon2id), all loaded from this one module. Stub it
-    // like the libsodium aliases above so they stay out of the client bundle (~90kb gzipped,
-    // mostly hash-wasm's inlined WASM). Only this file is replaced: other packages need the
-    // real @noble/curves. Ed25519, Argon2id and Xchacha20poly1305Ietf from @cosmjs/crypto are
-    // therefore unavailable client-side, exactly as they were with libsodium stubbed.
+    // CosmJS replaced libsodium with @noble/curves (ed25519), @noble/ciphers
+    // (xchacha20poly1305) and @noble/hashes (argon2id); since 0.39 each lives in its own module.
+    // Stub those modules like the libsodium aliases above so they stay out of the client bundle.
+    // Only these files are replaced: other packages need the real @noble/*. Ed25519, Argon2id
+    // and Xchacha20poly1305Ietf from @cosmjs/crypto are therefore unavailable client-side,
+    // exactly as they were with libsodium stubbed. None of them is used for signing.
     config.plugins.push(
       new webpack.NormalModuleReplacementPlugin(
-        /@cosmjs[\\/]crypto[\\/]build[\\/]libsodium\.js$/,
+        /@cosmjs[\\/]crypto[\\/]build[\\/](argon2|ed25519|xchacha20poly1305)\.js$/,
         path.resolve(__dirname, "etc", "noop", "index.js")
       )
     );

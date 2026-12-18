@@ -98,7 +98,12 @@
     "@types/react-dom": "19.3.0",
     "use-sync-external-store": "^1.7.0",
     "@coinbase/cdp-sdk@npm:^1.0.0": "patch:@coinbase/cdp-sdk@npm%3A1.58.0#~/.yarn/patches/@coinbase-cdp-sdk-npm-1.58.0-ca7a5428ea.patch",
-    "hash-wasm": "portal:./packages/web/etc/hash-wasm",
-    "node-fetch": "portal:./packages/web/etc/node-fetch"
+    "node-fetch": "portal:./packages/web/etc/node-fetch",
+    "@cosmos-kit/core/@cosmjs/amino": "0.39.0",
+    "@cosmos-kit/core/@cosmjs/cosmwasm-stargate": "0.39.0",
+    "@cosmos-kit/core/@cosmjs/proto-signing": "0.39.0",
+    "@cosmos-kit/core/@cosmjs/stargate": "0.39.0",
+    "@cosmjs/cosmwasm-stargate/@cosmjs/cosmwasm": "0.39.0",
+    "@cosmjs/encoding/@scure/base": "2.2.0"
   }
 }

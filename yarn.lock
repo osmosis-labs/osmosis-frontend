@@ -2894,151 +2894,159 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cosmjs/amino@npm:0.36.2, @cosmjs/amino@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/amino@npm:0.36.2"
+"@cosmjs/amino@npm:0.39.0, @cosmjs/amino@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/amino@npm:0.39.0"
   dependencies:
-    "@cosmjs/crypto": "npm:^0.36.2"
-    "@cosmjs/encoding": "npm:^0.36.2"
-    "@cosmjs/math": "npm:^0.36.2"
-    "@cosmjs/utils": "npm:^0.36.2"
-  checksum: 10c0/3c8dfcc49098ab6e86f9adc5d001b6635e67872144c11ac6200aad9babb84152e868a2d311cfb6f15ec7bb4c224e625acb536e145c9666caec361fd863f5cbf6
+    "@cosmjs/crypto": "npm:^0.39.0"
+    "@cosmjs/encoding": "npm:^0.39.0"
+    "@cosmjs/math": "npm:^0.39.0"
+    "@cosmjs/utils": "npm:^0.39.0"
+  checksum: 10c0/0de9f1144e6f57d557314e83121b17f19a621d7bff2be0096b164e4db96719b983a5de78bf982fd3a8bf869c9af4a311d680bbced79bdf33049d467a49d000ae
   languageName: node
   linkType: hard
 
-"@cosmjs/cosmwasm-stargate@npm:0.36.2, @cosmjs/cosmwasm-stargate@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/cosmwasm-stargate@npm:0.36.2"
+"@cosmjs/cosmwasm-stargate@npm:0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/cosmwasm-stargate@npm:0.39.0"
   dependencies:
-    "@cosmjs/amino": "npm:^0.36.2"
-    "@cosmjs/crypto": "npm:^0.36.2"
-    "@cosmjs/encoding": "npm:^0.36.2"
-    "@cosmjs/math": "npm:^0.36.2"
-    "@cosmjs/proto-signing": "npm:^0.36.2"
-    "@cosmjs/stargate": "npm:^0.36.2"
-    "@cosmjs/tendermint-rpc": "npm:^0.36.2"
-    "@cosmjs/utils": "npm:^0.36.2"
-    cosmjs-types: "npm:^0.10.1"
-    pako: "npm:^2.1.0"
-  checksum: 10c0/bc32cf8e9f41c6193fc5d39f3f7e2b8f3e041a6d15e9e3d7e1e62fb625c64c1d28c8918d0871969e61faae5037479b56248b058b04be56f1665ed76a757778e4
+    "@cosmjs/cosmwasm": "npm:^0.38.0"
+  checksum: 10c0/c59effaee1c649dfd3174ca5ec730fe0dc7813680b0fcfe3baee31ac28f3b75006ef43ff2ac24f6b51c8a1b01240f672a9652daea6549a67b517ab696e4807a8
   languageName: node
   linkType: hard
 
-"@cosmjs/crypto@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/crypto@npm:0.36.2"
+"@cosmjs/cosmwasm@npm:0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/cosmwasm@npm:0.39.0"
   dependencies:
-    "@cosmjs/encoding": "npm:^0.36.2"
-    "@cosmjs/math": "npm:^0.36.2"
-    "@cosmjs/utils": "npm:^0.36.2"
-    "@noble/ciphers": "npm:^1.3.0"
-    "@noble/curves": "npm:^1.9.2"
-    "@noble/hashes": "npm:^1.8.0"
-    hash-wasm: "npm:^4.12.0"
-  checksum: 10c0/524e2afb2a552197e3594a52c1a861812511b33240593d363d6a608c2877e404923ba6143f02a9ca573f7f0cccd345ad9840d7016bbb8a2df79898eb09e6a788
+    "@cosmjs/amino": "npm:^0.39.0"
+    "@cosmjs/crypto": "npm:^0.39.0"
+    "@cosmjs/encoding": "npm:^0.39.0"
+    "@cosmjs/math": "npm:^0.39.0"
+    "@cosmjs/proto-signing": "npm:^0.39.0"
+    "@cosmjs/stargate": "npm:^0.39.0"
+    "@cosmjs/tendermint-rpc": "npm:^0.39.0"
+    "@cosmjs/utils": "npm:^0.39.0"
+    cosmjs-types: "npm:^0.11.0"
+  checksum: 10c0/82a36059ae2ee33778b22338735c81e76a869288ab3b007bd0197dd84bfbd88d03fc4855303cc5e9e6aa6e5d39dea442328ed79d37c7de04568bd519abfcbad2
   languageName: node
   linkType: hard
 
-"@cosmjs/encoding@npm:0.36.2, @cosmjs/encoding@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/encoding@npm:0.36.2"
+"@cosmjs/crypto@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/crypto@npm:0.39.0"
   dependencies:
+    "@cosmjs/encoding": "npm:^0.39.0"
+    "@cosmjs/math": "npm:^0.39.0"
+    "@cosmjs/utils": "npm:^0.39.0"
+    "@noble/ciphers": "npm:^2.1.1"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
+    "@scure/bip39": "npm:^2.0.1"
+  checksum: 10c0/e5e34234699cff8f7bfe5ee6804d7e8fb5cffb9f25f49ef832509d7d95ff87f482f9c35a4017c02cc7f2c64d12e88400d914c2e1092a250df8b5a6c45c98a3a1
+  languageName: node
+  linkType: hard
+
+"@cosmjs/encoding@npm:0.39.0, @cosmjs/encoding@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/encoding@npm:0.39.0"
+  dependencies:
+    "@scure/base": "npm:^2.0.0"
     base64-js: "npm:^1.3.0"
-    bech32: "npm:^1.1.4"
-    readonly-date: "npm:^1.0.0"
-  checksum: 10c0/b438535d0934456bce77028416c112d53ab7172ed9cf7030f38c8fecb7b34dfdf63caba5872fedf4bf58e40a70f99f6ad4d20f86630b736e05add6401bbc9f1c
+    readonly-date-esm: "npm:^2.0.0"
+  checksum: 10c0/87158a97a3e6e9d423489b1483db1706329276567c5a87874f8f098d07076531c8819f67e09766390ab0596800ed07d5d34d2831db71916f9b2de758f7e6bcc6
   languageName: node
   linkType: hard
 
-"@cosmjs/json-rpc@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/json-rpc@npm:0.36.2"
+"@cosmjs/json-rpc@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/json-rpc@npm:0.39.0"
   dependencies:
-    "@cosmjs/stream": "npm:^0.36.2"
+    "@cosmjs/stream": "npm:^0.39.0"
     xstream: "npm:^11.14.0"
-  checksum: 10c0/2eca787b58110080c2537df7d2c866b8da31d07cd3f9c1bcde9e255758039a3a0388da2c2289a9036473fd4f7e1a9ee6c08a3030be062403ce382a9d9dce7447
+  checksum: 10c0/f5a9b147fb4e3203cb62d73e2d3cbecccfadf4cd9b00e1db869136a262471db585731efc3f7741eb5a33aaa913657383293aa25679fd1b65520dcd3b777b3113
   languageName: node
   linkType: hard
 
-"@cosmjs/math@npm:0.36.2, @cosmjs/math@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/math@npm:0.36.2"
-  checksum: 10c0/fa6d91a8f2eea356a02786987950249332879977742449554879478957196933895d5e9d6e1134cea5e492b64ea7d42fb3bf600d6d5d2e57f8b67e00598ec2b1
+"@cosmjs/math@npm:0.39.0, @cosmjs/math@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/math@npm:0.39.0"
+  checksum: 10c0/928b56d43b8df3d3f2e3cd4ffdb7d3c91b2af761a866bfc7f8608616b72f1bbe44d64f247846b650bb421408804f1e3f760db80e29354900a773fc035a4c01c5
   languageName: node
   linkType: hard
 
-"@cosmjs/proto-signing@npm:0.36.2, @cosmjs/proto-signing@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/proto-signing@npm:0.36.2"
+"@cosmjs/proto-signing@npm:0.39.0, @cosmjs/proto-signing@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/proto-signing@npm:0.39.0"
   dependencies:
-    "@cosmjs/amino": "npm:^0.36.2"
-    "@cosmjs/crypto": "npm:^0.36.2"
-    "@cosmjs/encoding": "npm:^0.36.2"
-    "@cosmjs/math": "npm:^0.36.2"
-    "@cosmjs/utils": "npm:^0.36.2"
-    cosmjs-types: "npm:^0.10.1"
-  checksum: 10c0/f3fe382f71526a9123f89724f2c6c6b88073c9c8a3b3bd20df12352a00ee034a191b56358334d65645a4d4d39bea16ca45421e419912f4cb10defcd0bb7c8b43
+    "@cosmjs/amino": "npm:^0.39.0"
+    "@cosmjs/crypto": "npm:^0.39.0"
+    "@cosmjs/encoding": "npm:^0.39.0"
+    "@cosmjs/math": "npm:^0.39.0"
+    "@cosmjs/utils": "npm:^0.39.0"
+    cosmjs-types: "npm:^0.11.0"
+  checksum: 10c0/8d7d5f6362a0bf35e31b012a7f05af38ac1b72b7608176585fd5c2da4a89caa5387ca18abc48d6d4786597533c14b5f7b83034e04e749a398e875aad9552a855
   languageName: node
   linkType: hard
 
-"@cosmjs/socket@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/socket@npm:0.36.2"
+"@cosmjs/socket@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/socket@npm:0.39.0"
   dependencies:
-    "@cosmjs/stream": "npm:^0.36.2"
+    "@cosmjs/stream": "npm:^0.39.0"
     isomorphic-ws: "npm:^4.0.1"
     ws: "npm:^7"
     xstream: "npm:^11.14.0"
-  checksum: 10c0/85ebc786bbd6bd3b31cd4d22ccca420d1d3d19b50ad7fb88b246e989e273da713d0da816a9d640602620807937f923a291f8be44a92b6333964b651ee80eb99a
+  checksum: 10c0/0397d35e7e82f21261ec2b975ebf2d8524cdbe5502bdbc1918d8a872e88cc48b37e72a9f66507cde55554fc94f35d9b477902564e24046356b7c3330f2464191
   languageName: node
   linkType: hard
 
-"@cosmjs/stargate@npm:0.36.2, @cosmjs/stargate@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/stargate@npm:0.36.2"
+"@cosmjs/stargate@npm:0.39.0, @cosmjs/stargate@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/stargate@npm:0.39.0"
   dependencies:
-    "@cosmjs/amino": "npm:^0.36.2"
-    "@cosmjs/encoding": "npm:^0.36.2"
-    "@cosmjs/math": "npm:^0.36.2"
-    "@cosmjs/proto-signing": "npm:^0.36.2"
-    "@cosmjs/stream": "npm:^0.36.2"
-    "@cosmjs/tendermint-rpc": "npm:^0.36.2"
-    "@cosmjs/utils": "npm:^0.36.2"
-    cosmjs-types: "npm:^0.10.1"
-  checksum: 10c0/640801bfd8b0e5db1beebe530bc4546d7247dc17c4f5fe3f8b0f110ae0f2b779fa2dcd1a07838d4601c920daac8c0357cc022ba82f4873fb9f58090134c73c73
+    "@cosmjs/amino": "npm:^0.39.0"
+    "@cosmjs/encoding": "npm:^0.39.0"
+    "@cosmjs/math": "npm:^0.39.0"
+    "@cosmjs/proto-signing": "npm:^0.39.0"
+    "@cosmjs/stream": "npm:^0.39.0"
+    "@cosmjs/tendermint-rpc": "npm:^0.39.0"
+    "@cosmjs/utils": "npm:^0.39.0"
+    cosmjs-types: "npm:^0.11.0"
+  checksum: 10c0/b1ed5c833c9a3b701da48f5cdbc215cece2b0782c2769fe3bc568cfa1a5884a26db7248ece14a597cef0e72ff61eddc3eda32834320c8256b3fb885890d45332
   languageName: node
   linkType: hard
 
-"@cosmjs/stream@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/stream@npm:0.36.2"
+"@cosmjs/stream@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/stream@npm:0.39.0"
   dependencies:
     xstream: "npm:^11.14.0"
-  checksum: 10c0/f6dc96b2f5c82f4b4c17cbda5914d57e0fbb7269b03dcdf9a850b2548327248048c356e8dde69acbf78aba708075d47777c3f3e64d547360599ac7b127683539
+  checksum: 10c0/bc510258828d4d37294ff236562ae207b704f9971959be7500eedb648cb94688462231f9d45fe7e53af3fe8b053dc0ffa2df4de30cadd59281b3f20b6a115090
   languageName: node
   linkType: hard
 
-"@cosmjs/tendermint-rpc@npm:0.36.2, @cosmjs/tendermint-rpc@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/tendermint-rpc@npm:0.36.2"
+"@cosmjs/tendermint-rpc@npm:0.39.0, @cosmjs/tendermint-rpc@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/tendermint-rpc@npm:0.39.0"
   dependencies:
-    "@cosmjs/crypto": "npm:^0.36.2"
-    "@cosmjs/encoding": "npm:^0.36.2"
-    "@cosmjs/json-rpc": "npm:^0.36.2"
-    "@cosmjs/math": "npm:^0.36.2"
-    "@cosmjs/socket": "npm:^0.36.2"
-    "@cosmjs/stream": "npm:^0.36.2"
-    "@cosmjs/utils": "npm:^0.36.2"
-    readonly-date: "npm:^1.0.0"
+    "@cosmjs/crypto": "npm:^0.39.0"
+    "@cosmjs/encoding": "npm:^0.39.0"
+    "@cosmjs/json-rpc": "npm:^0.39.0"
+    "@cosmjs/math": "npm:^0.39.0"
+    "@cosmjs/socket": "npm:^0.39.0"
+    "@cosmjs/stream": "npm:^0.39.0"
+    "@cosmjs/utils": "npm:^0.39.0"
+    readonly-date-esm: "npm:^2.0.0"
     xstream: "npm:^11.14.0"
-  checksum: 10c0/4aa213e0caf4a7cbd11ac80a6181488322f04bdcfd86f32703d4ae0e74cb2798534de1750dd663ad01f9ec52d5491eef5bd1c42ba9df09cbc03ad034b6742fbb
+  checksum: 10c0/e84fcb13d65041dc6052defa27f461c42c26c11a96d1e2c4d115ffb8db2e0db0b5ade6c54535be26d80194ff543593f6e70c07c93d80d585090c6b94129fa48d
   languageName: node
   linkType: hard
 
-"@cosmjs/utils@npm:^0.36.2":
-  version: 0.36.2
-  resolution: "@cosmjs/utils@npm:0.36.2"
-  checksum: 10c0/c13f7b7001b72bbb1a3c74d69f02a3e00d0c4085cb569381cb774cdb581bb30c4ae01d96911d4bb9edf179c86471b3c394b96d7179ea864493e5950c665ea10d
+"@cosmjs/utils@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@cosmjs/utils@npm:0.39.0"
+  checksum: 10c0/14962714bf3282bdc83e177e5843ad257af61d29cbd60fadcaa019e3e2e593eeb84b575f4afa963fa8940d46b51a13dd2b3be1b00d33dffe936cd2ac4f2154cd
   languageName: node
   linkType: hard
 
@@ -6374,6 +6382,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@noble/ciphers@npm:^2.1.1":
+  version: 2.5.0
+  resolution: "@noble/ciphers@npm:2.5.0"
+  checksum: 10c0/8c35b67c70275ec2ce9fdf74c6c3272d85a1ccd99cb28f2e0298762666864f881aa60c183b1d4fa8a5e8cbf7d63a4daa25cbf6f5ba0d04a666ae42879242265f
+  languageName: node
+  linkType: hard
+
 "@noble/curves@npm:1.3.0, @noble/curves@npm:~1.3.0":
   version: 1.3.0
   resolution: "@noble/curves@npm:1.3.0"
@@ -6410,7 +6425,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/curves@npm:1.9.7, @noble/curves@npm:^1.4.2, @noble/curves@npm:^1.9.2, @noble/curves@npm:^1.9.7, @noble/curves@npm:~1.9.0":
+"@noble/curves@npm:1.9.7, @noble/curves@npm:^1.4.2, @noble/curves@npm:^1.9.7, @noble/curves@npm:~1.9.0":
   version: 1.9.7
   resolution: "@noble/curves@npm:1.9.7"
   dependencies:
@@ -6434,6 +6449,15 @@ __metadata:
   dependencies:
     "@noble/hashes": "npm:1.7.1"
   checksum: 10c0/84902c7af93338373a95d833f77981113e81c48d4bec78f22f63f1f7fdd893bc1d3d7a3ee78f01b9a8ad3dec812a1232866bf2ccbeb2b1560492e5e7d690ab1f
+  languageName: node
+  linkType: hard
+
+"@noble/curves@npm:^2.0.1":
+  version: 2.5.0
+  resolution: "@noble/curves@npm:2.5.0"
+  dependencies:
+    "@noble/hashes": "npm:2.5.0"
+  checksum: 10c0/40d4349f301e8bb9c776c7fa2a4fdf585d24c1e06042a0c2ef5f30ce8f93b0b19d80b53f9db44a8aa6a1a6da643d589aabc5785cc640cb090c5d24bacea78d0c
   languageName: node
   linkType: hard
 
@@ -6492,6 +6516,13 @@ __metadata:
   version: 1.8.0
   resolution: "@noble/hashes@npm:1.8.0"
   checksum: 10c0/06a0b52c81a6fa7f04d67762e08b2c476a00285858150caeaaff4037356dd5e119f45b2a530f638b77a5eeca013168ec1b655db41bae3236cb2e9d511484fc77
+  languageName: node
+  linkType: hard
+
+"@noble/hashes@npm:2.5.0, @noble/hashes@npm:^2.0.1":
+  version: 2.5.0
+  resolution: "@noble/hashes@npm:2.5.0"
+  checksum: 10c0/107dc0923367948e8ef08a61c1c86c60577ad355e6a551602c65cc63bbbc394c8be99ceb9d9615d4a2b4d990696df04ef7def58340ed64cef4e1357091ffb150
   languageName: node
   linkType: hard
 
@@ -6661,8 +6692,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@osmosis-labs/bridge@workspace:packages/bridge"
   dependencies:
-    "@cosmjs/encoding": "npm:0.36.2"
-    "@cosmjs/proto-signing": "npm:0.36.2"
+    "@cosmjs/encoding": "npm:0.39.0"
+    "@cosmjs/proto-signing": "npm:0.39.0"
     "@osmosis-labs/proto-codecs": "npm:^5.1.0"
     "@osmosis-labs/server": "npm:^1.0.0"
     "@osmosis-labs/tx": "npm:^1.0.0"
@@ -6697,11 +6728,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@osmosis-labs/proto-codecs@workspace:packages/proto-codecs"
   dependencies:
-    "@cosmjs/amino": "npm:0.36.2"
-    "@cosmjs/encoding": "npm:0.36.2"
-    "@cosmjs/proto-signing": "npm:0.36.2"
-    "@cosmjs/stargate": "npm:0.36.2"
-    "@cosmjs/tendermint-rpc": "npm:0.36.2"
+    "@cosmjs/amino": "npm:0.39.0"
+    "@cosmjs/encoding": "npm:0.39.0"
+    "@cosmjs/proto-signing": "npm:0.39.0"
+    "@cosmjs/stargate": "npm:0.39.0"
+    "@cosmjs/tendermint-rpc": "npm:0.39.0"
     "@cosmology/proto-parser": "npm:^1.5.0"
     "@cosmology/telescope": "npm:^1.10.0"
     "@types/node": "npm:22.17.1"
@@ -6761,11 +6792,11 @@ __metadata:
   resolution: "@osmosis-labs/tx@workspace:packages/tx"
   dependencies:
     "@chain-registry/types": "npm:^0.46.0"
-    "@cosmjs/amino": "npm:0.36.2"
-    "@cosmjs/encoding": "npm:0.36.2"
-    "@cosmjs/math": "npm:0.36.2"
-    "@cosmjs/proto-signing": "npm:0.36.2"
-    "@cosmjs/stargate": "npm:0.36.2"
+    "@cosmjs/amino": "npm:0.39.0"
+    "@cosmjs/encoding": "npm:0.39.0"
+    "@cosmjs/math": "npm:0.39.0"
+    "@cosmjs/proto-signing": "npm:0.39.0"
+    "@cosmjs/stargate": "npm:0.39.0"
     "@cosmos-kit/core": "npm:^2.18.2"
     "@keplr-wallet/crypto": "npm:0.13.41"
     "@osmosis-labs/math": "npm:^5.1.0"
@@ -6813,7 +6844,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@osmosis-labs/utils@workspace:packages/utils"
   dependencies:
-    "@cosmjs/encoding": "npm:0.36.2"
+    "@cosmjs/encoding": "npm:0.39.0"
     "@osmosis-labs/types": "npm:^1.0.0"
     "@osmosis-labs/unit": "npm:0.10.24-ibc.go.v7.hot.fix"
     "@types/jest-in-case": "npm:^1.0.9"
@@ -6838,9 +6869,9 @@ __metadata:
   resolution: "@osmosis-labs/web@workspace:packages/web"
   dependencies:
     "@chain-registry/types": "npm:^0.46.0"
-    "@cosmjs/amino": "npm:0.36.2"
-    "@cosmjs/encoding": "npm:0.36.2"
-    "@cosmjs/proto-signing": "npm:0.36.2"
+    "@cosmjs/amino": "npm:0.39.0"
+    "@cosmjs/encoding": "npm:0.39.0"
+    "@cosmjs/proto-signing": "npm:0.39.0"
     "@cosmos-kit/cdcwallet-extension": "npm:^2.18.2"
     "@cosmos-kit/core": "npm:^2.18.2"
     "@cosmos-kit/keplr-extension": "npm:^2.17.2"
@@ -8708,6 +8739,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@scure/base@npm:2.2.0":
+  version: 2.2.0
+  resolution: "@scure/base@npm:2.2.0"
+  checksum: 10c0/30158ccf5da86b0f06928f1cfe24a29fbea22824adf6f8895222910cade1ad4fe7593958aacf563287e6b4c55746f47395178e7a4763b059c22d6ee8e6f76387
+  languageName: node
+  linkType: hard
+
 "@scure/base@npm:^1.1.3, @scure/base@npm:~1.1.4":
   version: 1.1.6
   resolution: "@scure/base@npm:1.1.6"
@@ -8810,6 +8848,15 @@ __metadata:
     "@noble/hashes": "npm:~1.7.1"
     "@scure/base": "npm:~1.2.4"
   checksum: 10c0/0b398b8335b624c16dfb0d81b0e79f80f098bb98e327f1d68ace56636e0c56cc09a240ed3ba9c1187573758242ade7000260d65c15d3a6bcd95ac9cb284b450a
+  languageName: node
+  linkType: hard
+
+"@scure/bip39@npm:^2.0.1":
+  version: 2.5.0
+  resolution: "@scure/bip39@npm:2.5.0"
+  dependencies:
+    "@noble/hashes": "npm:2.5.0"
+  checksum: 10c0/d85464e14ed55a5baee31ee352d6bc202bfd9023257099bf635413523791df30987ed6dcfa707352c51814845d909853c262f0632b38c03440694d1ded4b7dec
   languageName: node
   linkType: hard
 
@@ -12681,9 +12728,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "app-osmosis-e2e@workspace:packages/e2e"
   dependencies:
-    "@cosmjs/cosmwasm-stargate": "npm:0.36.2"
-    "@cosmjs/proto-signing": "npm:0.36.2"
-    "@cosmjs/stargate": "npm:0.36.2"
+    "@cosmjs/cosmwasm": "npm:0.39.0"
+    "@cosmjs/proto-signing": "npm:0.39.0"
+    "@cosmjs/stargate": "npm:0.39.0"
     "@playwright/test": "npm:1.63.0"
     "@types/node": "npm:22.17.1"
     "@xhmikosr/decompress": "npm:11.1.4"
@@ -14388,6 +14435,13 @@ __metadata:
   version: 0.10.1
   resolution: "cosmjs-types@npm:0.10.1"
   checksum: 10c0/f114cd1a0636034d93b97f61b049c5dc4929c81ff63855c6e56b0335be2b2d35475eee862ea5bd504288b33d3a918952dab11d4b6bed6bc2829f401cb5e6c797
+  languageName: node
+  linkType: hard
+
+"cosmjs-types@npm:^0.11.0":
+  version: 0.11.0
+  resolution: "cosmjs-types@npm:0.11.0"
+  checksum: 10c0/35b792ec7758c51efff7b2df9bd5d2c749eae82910349d711704582276c3262a1a9112a45f42070ba96b7e4c4d0869ee0bbd74a7c7f656cf3bf535107280c74f
   languageName: node
   linkType: hard
 
@@ -17077,12 +17131,6 @@ __metadata:
   checksum: 10c0/f3b7fae1853b31340048dd659f40f5260ca6f3ff53b932f807f4ab701ee09039f6e9dbe1841723ff61e20f3f69d6387a352e4ccc5f997dedb0d375c7d88bc15e
   languageName: node
   linkType: hard
-
-"hash-wasm@portal:./packages/web/etc/hash-wasm::locator=osmosis-frontend%40workspace%3A.":
-  version: 0.0.0-use.local
-  resolution: "hash-wasm@portal:./packages/web/etc/hash-wasm::locator=osmosis-frontend%40workspace%3A."
-  languageName: node
-  linkType: soft
 
 "hash.js@npm:1.1.7, hash.js@npm:^1.0.0, hash.js@npm:^1.0.3":
   version: 1.1.7
@@ -20821,7 +20869,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pako@npm:^2.0.3, pako@npm:^2.1.0":
+"pako@npm:^2.0.3":
   version: 2.1.0
   resolution: "pako@npm:2.1.0"
   checksum: 10c0/8e8646581410654b50eb22a5dfd71159cae98145bd5086c9a7a816ec0370b5f72b4648d08674624b3870a521e6a3daffd6c2f7bc00fdefc7063c9d8232ff5116
@@ -22029,10 +22077,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"readonly-date@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "readonly-date@npm:1.0.0"
-  checksum: 10c0/7ab32bf19f6bfec102584a524fa79a289e6ede0bf20c80fd90ab309962e45b71d19dd0e3915dff6e81edf226f08fda65e890539b4aca74668921790b10471356
+"readonly-date-esm@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "readonly-date-esm@npm:2.0.0"
+  checksum: 10c0/31c21d0b542e5d1ea9579aec6e5da3095046abbd0cafc5265476f9baee4fcfe5bea97601a9e32508290b2f22bf704f5592a19fe5a21680df8b33615edd2d0958
   languageName: node
   linkType: hard
 

@@ -18,9 +18,9 @@
     "@xhmikosr/decompress": "11.1.4"
   },
   "devDependencies": {
-    "@cosmjs/cosmwasm-stargate": "0.36.2",
-    "@cosmjs/proto-signing": "0.36.2",
-    "@cosmjs/stargate": "0.36.2",
+    "@cosmjs/cosmwasm": "0.39.0",
+    "@cosmjs/proto-signing": "0.39.0",
+    "@cosmjs/stargate": "0.39.0",
     "@types/node": "22.17.1",
     "bignumber.js": "9.1.2",
     "dotenv": "17.2.1",
