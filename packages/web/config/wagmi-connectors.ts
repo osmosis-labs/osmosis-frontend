@@ -1,5 +1,11 @@
+// Per-connector entry points: the `wagmi/connectors` barrel also re-exports
+// the Tempo connector, which pulls viem/tempo and its optional peers
+// (`accounts`, `mppx`) into the bundle. Keep `@wagmi/connectors` pinned to
+// the exact version `wagmi` depends on so only one copy is installed.
+import { coinbaseWallet } from "@wagmi/connectors/coinbaseWallet";
+import { metaMask } from "@wagmi/connectors/metaMask";
+import { walletConnect } from "@wagmi/connectors/walletConnect";
 import type { CreateConnectorFn } from "wagmi";
-import { coinbaseWallet, metaMask, walletConnect } from "wagmi/connectors";
 
 import { WALLETCONNECT_PROJECT_KEY } from "~/config/env";
 import { theme } from "~/tailwind.config";
@@ -28,13 +34,15 @@ const evmWalletConnectStorage = { customStoragePrefix: "wagmi" };
  */
 export function createWagmiConnectors(): CreateConnectorFn[] {
   return [
+    // wagmi 3 runs this connector on `@metamask/connect-evm`. It never
+    // injects `window.ethereum` and wagmi disables its EIP-6963 announcement,
+    // so the old `injectProvider: false` has no equivalent and is not needed.
     metaMask({
-      dappMetadata: {
+      dapp: {
         name: "Osmosis",
         url: "https://osmosis.zone",
         iconUrl: "https://osmosis.zone/favicon.ico",
       },
-      injectProvider: false,
     }),
     walletConnect({
       projectId: WALLETCONNECT_PROJECT_KEY ?? "",

@@ -39,6 +39,7 @@
     "test:wallet-local-chain": "node ../../scripts/run-wallet-local-chain.mjs"
   },
   "dependencies": {
+    "@coinbase/wallet-sdk": "4.3.6",
     "@cosmjs/amino": "0.36.2",
     "@cosmjs/encoding": "0.36.2",
     "@cosmjs/proto-signing": "0.36.2",
@@ -53,6 +54,7 @@
     "@floating-ui/react": "^0.26.16",
     "@headlessui/react": "^2.2.10",
     "@keplr-wallet/crypto": "0.13.41",
+    "@metamask/connect-evm": "^2.1.1",
     "@mysten/sui": "^1",
     "@mysten/wallet-standard": "^0",
     "@next/bundle-analyzer": "16.4.6",
@@ -87,6 +89,9 @@
     "@visx/responsive": "^4.0.0",
     "@visx/scale": "^4.0.0",
     "@visx/xychart": "^4.0.0",
+    "@wagmi/connectors": "8.2.5",
+    "@wagmi/core": "3.6.10",
+    "@walletconnect/ethereum-provider": "2.26.1",
     "@walletconnect/sign-client": "2.26.1",
     "@walletconnect/types": "2.26.1",
     "@walletconnect/utils": "2.26.1",
@@ -125,7 +130,7 @@
     "starknet": "^8.0.0",
     "utility-types": "^3.11.0",
     "viem": "~2.58.13",
-    "wagmi": "^2.19.5",
+    "wagmi": "^3.7.12",
     "zod": "^4.6.6",
     "zustand": "^4.5.5"
   },

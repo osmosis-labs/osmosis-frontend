@@ -202,7 +202,7 @@ export const AmountScreen = memo(
       chainId: evmWalletCurrentChainId,
       isConnecting,
     } = useEvmWalletAccount();
-    const { switchChain: switchEvmChain } = useSwitchEvmChain();
+    const { mutate: switchEvmChain } = useSwitchEvmChain();
     const { address: phantomAddress } = usePhantomWallet({
       restoreSession: featureFlags.solanaSkipRoutes === true,
     });

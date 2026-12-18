@@ -1359,9 +1359,9 @@ export const WormholeRedeem: FunctionComponent = () => {
     chainId: evmChainId,
     connector: evmConnector,
   } = useEvmWalletAccount();
-  const { disconnect: disconnectEvmWallet } = useDisconnectEvmWallet();
-  const { switchChainAsync: switchEvmChainAsync } = useSwitchEvmChain();
-  const { sendTransactionAsync } = useSendEvmTransaction();
+  const { mutate: disconnectEvmWallet } = useDisconnectEvmWallet();
+  const { mutateAsync: switchEvmChainAsync } = useSwitchEvmChain();
+  const { mutateAsync: sendTransactionAsync } = useSendEvmTransaction();
   const { onOpenWalletSelect } = useWalletSelect();
   const [ethereumRedeemTxHash, setEthereumRedeemTxHash] = useState<
     string | null

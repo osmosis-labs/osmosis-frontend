@@ -55,7 +55,7 @@ export const useConnectWallet = ({
 
   const { walletRuntime } = useStore();
 
-  const { connectAsync: connectEvmWallet, ...connectEvmWalletUtils } =
+  const { mutateAsync: connectEvmWallet, ...connectEvmWalletUtils } =
     useConnectEvmWallet();
 
   const [lazyWalletInfo, setLazyWalletInfo] =
