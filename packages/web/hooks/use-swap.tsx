@@ -29,7 +29,7 @@ import {
 import { createTRPCReact } from "@trpc/react-query";
 import { parseAsString, useQueryState } from "nuqs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "react-toastify";
+import { toast } from "react-toastify/unstyled";
 import { useAsync } from "react-use";
 
 import { displayToast, ToastType } from "~/components/alert";

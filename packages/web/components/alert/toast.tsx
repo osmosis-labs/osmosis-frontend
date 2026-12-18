@@ -5,7 +5,7 @@ import {
   toast,
   ToastContent,
   ToastOptions as ReactToastifyOptions,
-} from "react-toastify";
+} from "react-toastify/unstyled";
 
 import { Alert, AlloyedAssetsAlert, ToastType } from "~/components/alert";
 import { Icon } from "~/components/assets";
