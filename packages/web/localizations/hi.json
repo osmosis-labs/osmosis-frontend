@@ -32,7 +32,6 @@
     "outOfRangeWarning": "बाज़ार मूल्य आपकी निर्दिष्ट मूल्य सीमा से बाहर है। केवल एकल-परिसंपत्ति जमा।",
     "high": "उच्च",
     "low": "कम",
-    "buttonCreateAndStake": "स्थिति और हिस्सेदारी बनाएं",
     "estimated": "अनुमानित",
     "estimatedInfo": "यह वर्तमान चयनित कीमतों पर आधारित एक अनुमान है। वास्तविक एपीआर भिन्न हो सकता है। यदि स्थिति सीमा से बाहर हो जाती है, तो एपीआर 0% होगा।",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "सीमा से बाहर",
     "fullRange": "पूरी श्रृंखला",
     "unbonding": "बंधन मुक्त करना",
-    "superfluidStaked": "सुपरफ्लुइड स्टैक्ड",
-    "superfluidUnstakingStatus": "सुपरफ्लुइड अनस्टेकिंग",
     "currentAssets": "वर्तमान संपत्ति",
     "principalAssets": "प्रधान संपत्ति",
     "totalRewardsEarned": "कुल अर्जित पुरस्कार",
@@ -102,11 +99,6 @@
     "createAPosition": "एक पद बनाएँ",
     "addMoreLiquidity": "अधिक तरलता जोड़ें",
     "pendingRewards": "लंबित पुरस्कार",
-    "superfluidValidator": "सत्यापनकर्ता",
-    "superfluidUnstake": "एक बार अनस्टैक हो जाने पर, {duration} के बाद उपलब्ध होगा",
-    "superfluidUnstaking": "अनस्टेकिंग, {fromNow} में उपलब्ध है",
-    "superfluidCommission": "आयोग",
-    "unstake": "जोखिम रहित तरलता",
     "unbondingFromNow": "अनबॉन्डिंग, {fromNow} में उपलब्ध है",
     "checkBackForRewards": "पुरस्कारों के लिए दोबारा जाँचें",
     "totalBalance": "कुल शेष",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "बंधपत्र की राशि",
     "availableToken": "उपलब्ध",
-    "bondingRequirement": "{numDays} दिन की बॉन्डिंग आवश्यकता",
     "buttonBond": "गहरा संबंध",
-    "buttonBondStake": "बांड और हिस्सेदारी",
-    "buttonNext": "अगला",
     "selectPeriod": "अनबॉन्डिंग अवधि का चयन करें",
-    "superfluidStake": "सुपरफ्लुइड स्टेकिंग",
     "title": "बॉन्ड एलपी शेयर",
     "titleInPool": "पूल में शेयर लॉक करें # {poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "अधिक एपीआर अर्जित करने के लिए अपने शेयरों को लंबी अवधि के लिए लॉक करें।",
     "bondLiquidityUnavailable": "बांड तरलता (अनुपलब्ध)",
     "bondShares": "बांड शेयर",
-    "bondSuperfluidLiquidityCaption": "अधिकतम पुरस्कारों के लिए सुपरफ्लुइड पर जाएँ।",
     "checkBackForBondingRewards": "बॉन्डिंग पुरस्कारों के लिए दोबारा जाँचें",
     "collapseDetails": "पूल संरचना छिपाएँ",
-    "commission": "आयोग",
     "dailyEarnAmount": "{amount} / दिन",
-    "delegated": "प्रत्यायोजित",
     "details": "विवरण",
     "earnSwapFees": "स्वैप शुल्क अर्जित करें",
     "earnSwapFeesCaption": "अपने टोकन को शेयरों में बदलें और प्रत्येक स्वैप पर कमाएं।",
@@ -543,16 +528,12 @@
     "showDetails": "पूल रचना दिखाएँ",
     "stableswapEnabled": "स्थिरस्वैप",
     "transmuter": "ट्रांसमीटर",
-    "superfluidEarnMore": "{rate} अधिक अर्जित करें। सुपरफ्लुइड जाओ",
-    "superfluidEnabled": "अतितरल",
-    "superfluidStaking": "सुपरफ्लुइड स्टेकिंग",
     "swap": "व्यापार जोड़ी",
     "swapFee": "स्वैप शुल्क",
     "swapFees": "अदला-बदली शुल्क",
     "title": "पूल # {id}",
     "unbond": "बंधन मुक्त करना",
     "unbonding": "बंधन मुक्त करना",
-    "undelegating": "प्रत्यायोजित न करना",
     "yourStats": "आपका पूल संतुलन",
     "onlyInRangePositions": "केवल रेंज में पदों के लिए",
     "custom": "रिवाज़",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "स्वैप फीस",
       "boost": "बढ़ाना",
-      "superfluid": "अतितरल",
       "externalBoost": "बाहरी बूस्ट",
       "total": "कुल एपीआर",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "नए सत्यापनकर्ताओं का चयन करें"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "बंधी हुई राशि",
-    "buttonBond": "बांड और हिस्सेदारी",
-    "choose": "अपना सुपरफ्लुइड सत्यापनकर्ता चुनें",
-    "columns": {
-      "commission": "आयोग",
-      "validator": "सत्यापनकर्ता"
-    },
-    "estimation": "अनुमानित सुपरफ्लुइड प्रतिनिधिमंडल",
-    "estimationInfo": "इस प्रतिनिधिमंडल के मूल्य में उतार-चढ़ाव होता है और इसका अनुमान पूल में OSMO की मात्रा के आधार पर लगाया जाता है।",
-    "estimationMobile": "ईएसटी। प्रतिनिधि मंडल",
-    "search": "नाम से खोजें",
-    "title": "सुपरफ्लुइड सत्यापनकर्ता का चयन करें",
-    "titleMobile": "सत्यापनकर्ता का चयन करें"
   },
   "swap": {
     "autoRouter": "मार्ग लिया गया",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "लिक्विडिटी पूल",
     "limitOrdersTitle": "लिमिट ऑर्डर",
     "bonded": "बॉन्डेड",
-    "superfluidStaked": "सुपरफ्लुइड स्टेक्ड",
     "unlocking": "अनलॉक हो रहा है",
     "unlockingUntil": "{date} तक अनलॉक हो रहा है",
     "unlockEndsAfterDeadline": "अनलॉक {deadline} के बाद पूरा होगा।",

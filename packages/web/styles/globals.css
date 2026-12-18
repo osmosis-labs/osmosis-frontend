@@ -82,9 +82,6 @@
   .overline {
     @apply text-overline font-overline;
   }
-  .text-superfluid-gradient {
-    @apply bg-superfluid bg-clip-text text-transparent;
-  }
   .text-gradient-positive {
     @apply bg-gradient-positive bg-clip-text text-transparent;
   }

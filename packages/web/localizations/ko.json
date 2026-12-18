@@ -32,7 +32,6 @@
     "outOfRangeWarning": "시장 가격이 지정된 가격 범위를 벗어납니다. 단일 자산 예치 전용.",
     "high": "높은",
     "low": "낮은",
-    "buttonCreateAndStake": "직위 및 지분 생성",
     "estimated": "추정된",
     "estimatedInfo": "현재 선택한 가격을 기준으로 한 추정치입니다. 실제 APR은 다를 수 있습니다. 포지션이 범위를 벗어나면 APR은 0%가 됩니다.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "범위를 벗어남",
     "fullRange": "전체 범위",
     "unbonding": "언본딩",
-    "superfluidStaked": "슈퍼플루이드 스테이킹",
-    "superfluidUnstakingStatus": "슈퍼플루이드 언스테이킹",
     "currentAssets": "유동 자산",
     "principalAssets": "주요 자산",
     "totalRewardsEarned": "총 획득 보상",
@@ -102,11 +99,6 @@
     "createAPosition": "위치 만들기",
     "addMoreLiquidity": "더 많은 유동성 추가",
     "pendingRewards": "보류 중인 보상",
-    "superfluidValidator": "유효성 검사기",
-    "superfluidUnstake": "스테이킹 해제 후 사용 가능",
-    "superfluidUnstaking": "언스테이크, {fromNow}에 사용 가능",
-    "superfluidCommission": "수수료",
-    "unstake": "유동성 언스테이킹",
     "unbondingFromNow": "언본딩, 사용 가능",
     "checkBackForRewards": "리워드를 다시 확인하세요.",
     "totalBalance": "전체 자산",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "예치할 수량",
     "availableToken": "사용 가능 수량",
-    "bondingRequirement": "{numDays}일 본딩 요건",
     "buttonBond": "예치하기",
-    "buttonBondStake": "예치 & 스테이킹",
-    "buttonNext": "다음",
     "selectPeriod": "예치 해제기간을 선택하세요",
-    "superfluidStake": "Superfluid 스테이킹",
     "title": "유동성 예치",
     "titleInPool": "풀 {poolId}에 유동성을 예치합니다"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "더 긴 기간동안 예치하면 더 많은 보상 APR이 주어집니다.",
     "bondLiquidityUnavailable": "유동성 예치(현재 사용 불가)",
     "bondShares": "유동성 예치",
-    "bondSuperfluidLiquidityCaption": "Superfluid 를 통해 최대 보상을 받아보세요!",
     "checkBackForBondingRewards": "나중에 다시 방문하여 본딩 보상을 확인하십시오.",
     "collapseDetails": "닫기",
-    "commission": "수수료",
     "dailyEarnAmount": "{amount} /일",
-    "delegated": "위임된 자산",
     "details": "상세정보",
     "earnSwapFees": "교환 수수료 수익 받기",
     "earnSwapFeesCaption": "풀에 유동성을 공급하고, 교환이 발생하면 수수료를 받으세요",
@@ -543,16 +528,12 @@
     "showDetails": "자세히 보기",
     "stableswapEnabled": "스테이블 스왑",
     "transmuter": "트랜스뮤터",
-    "superfluidEarnMore": "Superfluid 스테이킹을 하고 {rate}를 더 받으세요",
-    "superfluidEnabled": "Superfluid",
-    "superfluidStaking": "Superfluid 스테이킹",
     "swap": "토큰 교환",
     "swapFee": "수수료",
     "swapFees": "교환 수수료",
     "title": "풀 #{id}",
     "unbond": "예치 해제하기",
     "unbonding": "예치 해제중",
-    "undelegating": "위임 해제중",
     "yourStats": "내 잔액",
     "onlyInRangePositions": "범위 내 위치에만 해당",
     "custom": "관습",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "스왑 수수료",
       "boost": "후원",
-      "superfluid": "슈퍼플루이드",
       "externalBoost": "외부 부스트",
       "total": "총 연이율",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "새 밸리데이터 선택"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "예치된 수량",
-    "buttonBond": "예치 & 스테이킹",
-    "choose": "Superfluid 검증인을 선택하세요",
-    "columns": {
-      "commission": "커미션",
-      "validator": "검증인"
-    },
-    "estimation": "Superfluid 위임량 추정가치",
-    "estimationInfo": "이 위임량의 가치는 변동될 수 있으며 풀의 OSMO 양을 기준으로 추산됩니다.",
-    "estimationMobile": "위임량 추정가치",
-    "search": "이름으로 검색하기",
-    "title": "Superfluid 검증인을 선택하세요",
-    "titleMobile": "검증인을 선택하세요"
   },
   "swap": {
     "autoRouter": "경로",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "유동성 풀",
     "limitOrdersTitle": "지정가 주문",
     "bonded": "본딩됨",
-    "superfluidStaked": "슈퍼플루이드 스테이킹됨",
     "unlocking": "잠금 해제 중",
     "unlockingUntil": "{date}까지 잠금 해제 중",
     "unlockEndsAfterDeadline": "잠금 해제는 {deadline} 이후에 완료됩니다.",

@@ -3,11 +3,7 @@ import type {
   UserPosition,
   UserPositionDetails,
 } from "@osmosis-labs/server";
-import {
-  prepareBeginUnlockingMsgOrSuperfluidUnbondLockMsgIfSyntheticLock,
-  prepareCollectAllPositionsRewardsMsgs,
-  prepareStakeExistingPositionMsg,
-} from "@osmosis-labs/tx";
+import { prepareCollectAllPositionsRewardsMsgs } from "@osmosis-labs/tx";
 import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
 import classNames from "classnames";
 import moment from "dayjs";
@@ -24,7 +20,6 @@ import {
   useState,
 } from "react";
 
-import { FallbackImg } from "~/components/assets";
 import { ChartUnavailable, PriceChartHeader } from "~/components/chart";
 import { Spinner } from "~/components/loaders";
 import { PrivateText } from "~/components/privacy";
@@ -41,7 +36,6 @@ import {
 import { useConst } from "~/hooks/use-const";
 import { usePositionMigrationForPosition } from "~/hooks/use-position-migration-for-position";
 import { useWallet } from "~/hooks/use-wallet";
-import { SuperfluidValidatorModal } from "~/modals";
 import { IncreaseConcentratedLiquidityModal } from "~/modals/increase-concentrated-liquidity";
 import { MigrateConcentratedPositionModal } from "~/modals/migrate-concentrated-position";
 import { RemoveConcentratedLiquidityModal } from "~/modals/remove-concentrated-liquidity";
@@ -53,7 +47,6 @@ import {
   getPriceExtendedFormatOptions,
 } from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { RouterOutputs } from "~/utils/trpc";
 
 const ConcentratedLiquidityDepthChart = dynamic(
   () =>
@@ -103,17 +96,8 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
       currentValue,
     } = position;
 
-    const {
-      currentPrice,
-      status,
-      unbondEndTime,
-      isPoolSuperfluid,
-      superfluidApr,
-      superfluidData,
-      isUnbonding,
-      isSuperfluidStaked,
-      isSuperfluidUnstaking,
-    } = positionDetails ?? {};
+    const { currentPrice, status, unbondEndTime, isUnbonding } =
+      positionDetails ?? {};
 
     const {
       claimableRewardCoins,
@@ -164,8 +148,6 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
       // Missing or errored details must read as locked, never as unlocked.
       lockStateKnown: positionDetails !== undefined && !hasPositionDetailsError,
       isUnbonding: Boolean(isUnbonding),
-      isSuperfluidStaked: Boolean(isSuperfluidStaked),
-      isSuperfluidUnstaking: Boolean(isSuperfluidUnstaking),
     });
 
     // Unconditional: this component's hook count must not depend on the
@@ -182,9 +164,6 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
       zoomOut,
       setPriceRange,
     } = chartConfig;
-
-    const [selectSfValidatorAddress, setSelectSfValidatorAddress] =
-      useState<boolean>(false);
 
     useEffect(() => {
       if (lowerPrice && upperPrice) {
@@ -341,7 +320,7 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
               }
             />
           </div>
-          {unbondEndTime && !superfluidData && (
+          {unbondEndTime && (
             <div className="flex flex-wrap justify-between gap-3 sm:order-5 sm:flex-col">
               <div className="flex flex-col text-right md:pl-4">
                 <span>
@@ -353,7 +332,6 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
             </div>
           )}
         </div>
-        {superfluidData && <SuperfluidPositionInfo {...superfluidData} />}
         <div className="mt-4 flex flex-row flex-wrap justify-end gap-5 sm:flex-wrap sm:justify-start">
           {showLinkToPool && (
             <ArrowButton
@@ -363,45 +341,6 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
               {t("clPositions.goToPool", { poolId })}
             </ArrowButton>
           )}
-          {isFullRange &&
-            isPoolSuperfluid &&
-            !superfluidData &&
-            superfluidApr &&
-            account &&
-            status !== "unbonding" && (
-              <>
-                <button
-                  className="w-fit rounded-[10px] bg-superfluid px-[2px] py-[2px] md:ml-auto"
-                  onClick={() => {
-                    setSelectSfValidatorAddress(true);
-                  }}
-                >
-                  <div className="w-full rounded-[9px] bg-osmoverse-800 px-3 py-[6px] md:px-2">
-                    <span className="text-superfluid-gradient">
-                      {t("pool.superfluidEarnMore", {
-                        rate: superfluidApr.maxDecimals(1).toString(),
-                      })}
-                    </span>
-                  </div>
-                </button>
-                {selectSfValidatorAddress && (
-                  <SuperfluidValidatorModal
-                    isOpen={selectSfValidatorAddress}
-                    onRequestClose={() => setSelectSfValidatorAddress(false)}
-                    onSelectValidator={(validatorAddress) => {
-                      prepareStakeExistingPositionMsg(
-                        transactionContext,
-                        position.id,
-                        validatorAddress
-                      )
-                        .then((prepared) => signAndBroadcast(...prepared))
-                        .catch(console.error);
-                      setSelectSfValidatorAddress(false);
-                    }}
-                  />
-                )}
-              </>
-            )}
           <PositionButton
             disabled={
               claimableRewardCoins?.length === 0 ||
@@ -423,30 +362,13 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
                 disabled={
                   !status ||
                   Boolean(txTypeInProgress) ||
-                  Boolean(superfluidData?.undelegationEndTime) ||
                   status === "unbonding" ||
                   !Boolean(account)
                 }
-                onClick={() => {
-                  if (superfluidData?.delegationLockId) {
-                    prepareBeginUnlockingMsgOrSuperfluidUnbondLockMsgIfSyntheticLock(
-                      transactionContext,
-                      [
-                        {
-                          lockId: superfluidData.delegationLockId,
-                          isSynthetic: true,
-                        },
-                      ]
-                    )
-                      .then((prepared) => signAndBroadcast(...prepared))
-                      .catch(console.error);
-                  } else setActiveModal("remove");
-                }}
+                onClick={() => setActiveModal("remove")}
                 isLoading={isLoadingPositionDetails}
               >
-                {Boolean(superfluidData?.delegationLockId)
-                  ? t("clPositions.unstake")
-                  : t("clPositions.removeLiquidity")}
+                {t("clPositions.removeLiquidity")}
               </PositionButton>
             </Tooltip>
             <Tooltip
@@ -456,10 +378,7 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
             >
               <PositionButton
                 disabled={
-                  !status ||
-                  Boolean(txTypeInProgress) ||
-                  Boolean(superfluidData?.undelegationEndTime) ||
-                  status === "unbonding"
+                  !status || Boolean(txTypeInProgress) || status === "unbonding"
                 }
                 onClick={() => setActiveModal("increase")}
                 isLoading={isLoadingPositionDetails}
@@ -709,74 +628,5 @@ const Chart: FunctionComponent<{
           : undefined
       }
     />
-  );
-};
-
-const SuperfluidPositionInfo: FunctionComponent<
-  NonNullable<
-    RouterOutputs["local"]["concentratedLiquidity"]["getPositionDetails"]["superfluidData"]
-  >
-> = (props) => {
-  const {
-    validatorName,
-    validatorImgSrc,
-    equivalentStakedAmount,
-    validatorCommission,
-    superfluidApr,
-    humanizedStakeDuration,
-  } = props;
-  const { t } = useTranslation();
-
-  /** is undelegation */
-  const endTime = props.undelegationEndTime;
-
-  return (
-    <div className="subtitle1 flex w-full flex-col gap-4 md:gap-1">
-      <span className="text-osmoverse-400">
-        {t("clPositions.superfluidValidator")}
-      </span>
-      <div className="flex items-center gap-3">
-        <FallbackImg // don't use next/image because we may not know what origin the image is on, next.config.js requires listed origins
-          className="rounded-full"
-          src={validatorImgSrc}
-          fallbacksrc="/icons/profile.svg"
-          height={50}
-          width={50}
-        />
-        <div className="md:caption flex flex-col">
-          <span>{validatorName}</span>
-          <span>
-            ~
-            <PrivateText text={equivalentStakedAmount.trim(true).toString()} />
-          </span>
-        </div>
-        <div className="md:caption flex flex-col pl-8 text-right md:pl-4">
-          <span className="text-superfluid-gradient">
-            +{superfluidApr.maxDecimals(2).toString()} {t("pool.APR")}
-          </span>
-          {validatorCommission && (
-            <span>
-              {validatorCommission?.toString()}{" "}
-              {t("clPositions.superfluidCommission")}
-            </span>
-          )}
-        </div>
-        <div className="md:caption flex flex-col pl-8 text-right md:pl-4">
-          {endTime ? (
-            <span>
-              {t("clPositions.superfluidUnstaking", {
-                fromNow: moment(endTime).fromNow(true),
-              })}
-            </span>
-          ) : (
-            <span>
-              {t("clPositions.superfluidUnstake", {
-                duration: humanizedStakeDuration ?? "",
-              })}
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
   );
 };

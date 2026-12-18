@@ -7,7 +7,7 @@ import Image from "next/image";
 import { ButtonHTMLAttributes, FunctionComponent, useState } from "react";
 import { useMeasure } from "react-use";
 
-import { FallbackImg, Icon } from "~/components/assets";
+import { Icon } from "~/components/assets";
 import { RightArrowIcon } from "~/components/assets/right-arrow-icon";
 import { UnlockIcon } from "~/components/assets/unlock-icon";
 import { PrivateText } from "~/components/privacy";
@@ -17,7 +17,6 @@ import { formatPretty } from "~/utils/formatter";
 export const BondCard: FunctionComponent<
   BondDuration & {
     onUnbond: () => void;
-    onGoSuperfluid: () => void;
     splashImageSrc?: string;
   }
 > = ({
@@ -28,41 +27,18 @@ export const BondCard: FunctionComponent<
   userUnlockingShares,
   aggregateApr,
   swapFeeApr,
-  superfluid,
   incentivesBreakdown,
   onUnbond,
-  onGoSuperfluid,
   splashImageSrc,
 }) => {
   const [drawerUp, setDrawerUp] = useState(false);
   const { t } = useTranslation();
 
-  const showGoSuperfluid =
-    superfluid &&
-    userShares.toDec().isPositive() &&
-    !superfluid.delegated &&
-    !superfluid.undelegating;
   const showUnbond = userShares.toDec().isPositive();
 
-  // useful for calculating the height of the card
-  const hasThreeButtons = showUnbond && showGoSuperfluid && userUnlockingShares;
-
   return (
-    <div
-      className={classNames(
-        "relative flex w-full min-w-[280px] flex-col gap-[115px] overflow-hidden rounded-2xl border-2 border-osmoverse-600 bg-osmoverse-800 p-7 md:p-[10px]",
-        {
-          "h-[380px]": !hasThreeButtons,
-          "h-[420px] md:h-[400px]": hasThreeButtons,
-        }
-      )}
-    >
-      <div
-        className={classNames("flex flex-col place-content-between gap-2", {
-          "h-[264px] md:h-[280px]": !hasThreeButtons,
-          "h-[304px] md:h-[280px]": hasThreeButtons,
-        })}
-      >
+    <div className="relative flex h-[380px] w-full min-w-[280px] flex-col gap-[115px] overflow-hidden rounded-2xl border-2 border-osmoverse-600 bg-osmoverse-800 p-7 md:p-[10px]">
+      <div className="flex h-[264px] flex-col place-content-between gap-2 md:h-[280px]">
         <div className="flex place-content-between items-start gap-4">
           <div className="z-10 flex max-w-[60%] flex-col gap-5 overflow-visible">
             <span className="subtitle1 text-osmoverse-100">
@@ -127,20 +103,6 @@ export const BondCard: FunctionComponent<
           </div>
         )}
         {showUnbond && <UnbondButton onClick={onUnbond} />}
-        {showGoSuperfluid && (
-          <button
-            className="w-fit rounded-lg bg-superfluid p-[2px]"
-            onClick={onGoSuperfluid}
-          >
-            <div className="w-full rounded-md bg-osmoverse-800 p-3 md:p-2">
-              <span className="text-superfluid-gradient">
-                {t("pool.superfluidEarnMore", {
-                  rate: superfluid.apr?.maxDecimals(0).toString() ?? "–",
-                })}
-              </span>
-            </div>
-          </button>
-        )}
       </div>
       <div
         className={classNames(
@@ -157,10 +119,8 @@ export const BondCard: FunctionComponent<
           userShares={userShares}
           swapFeeApr={swapFeeApr}
           incentivesBreakdown={incentivesBreakdown}
-          superfluid={superfluid}
           drawerUp={drawerUp}
           toggleDetailsVisible={() => setDrawerUp(!drawerUp)}
-          onGoSuperfluid={onGoSuperfluid}
         />
       )}
     </div>
@@ -174,16 +134,12 @@ const Drawer: FunctionComponent<{
   swapFeeApr?: RatePretty;
   userShares: CoinPretty;
   incentivesBreakdown: BondDuration["incentivesBreakdown"];
-  superfluid: BondDuration["superfluid"];
   drawerUp: boolean;
   toggleDetailsVisible: () => void;
-  onGoSuperfluid: () => void;
 }> = ({
-  duration,
   aggregateApr,
   swapFeeApr,
   incentivesBreakdown,
-  superfluid,
   drawerUp,
   toggleDetailsVisible,
 }) => {
@@ -208,12 +164,7 @@ const Drawer: FunctionComponent<{
       >
         <div className="flex flex-col">
           <div className="flex items-center gap-1.5">
-            <h5
-              className={classNames(
-                "whitespace-nowrap",
-                superfluid ? "text-superfluid-gradient" : "text-bullish-400"
-              )}
-            >
+            <h5 className="whitespace-nowrap text-bullish-400">
               {aggregateApr ? formatPretty(aggregateApr.maxDecimals(0)) : "–"}{" "}
               {t("pool.APR")}
             </h5>
@@ -251,11 +202,6 @@ const Drawer: FunctionComponent<{
         })}
       >
         <div className="flex h-[180px] flex-col gap-5 overflow-y-auto px-8 py-6 md:px-[10px]">
-          {superfluid &&
-            superfluid.duration.asMilliseconds() ===
-              duration.asMilliseconds() && (
-              <SuperfluidBreakdownRow {...superfluid} />
-            )}
           {incentivesBreakdown.map((breakdown, index) => (
             <IncentiveBreakdownRow key={index} {...breakdown} />
           ))}
@@ -276,70 +222,6 @@ const DrawerRewardCaption = () => {
       {t("pool.rewardDistribution")}
       {timeRemaining && ` · ${t("pool.nextRewardIn")} ${timeRemaining}`}
     </span>
-  );
-};
-
-const SuperfluidBreakdownRow = ({
-  apr,
-  commission,
-  delegated,
-  undelegating,
-  validatorMoniker,
-  validatorLogoUrl,
-}: NonNullable<BondDuration["superfluid"]>) => {
-  const { t } = useTranslation();
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex place-content-between items-start text-right">
-        <div className="flex items-center gap-2">
-          <span className="subtitle1 text-superfluid-gradient bg-clip-text text-transparent">
-            {apr ? `+${apr.maxDecimals(0).toString()}` : "–"}
-          </span>
-          <FallbackImg
-            className="rounded-full"
-            alt="validator icon"
-            src={validatorLogoUrl ?? "/icons/superfluid-osmo.svg"}
-            fallbacksrc="/icons/profile.svg"
-            height={20}
-            width={20}
-          />
-        </div>
-        <span className="text-osmoverse-100">
-          {(delegated || undelegating) && validatorMoniker
-            ? validatorMoniker
-            : t("pool.superfluidStaking")}
-        </span>
-      </div>
-      {(delegated || undelegating) && (
-        <div className="ml-auto flex flex-col text-right">
-          <div className="flex flex-col gap-[2px] rounded-md bg-osmoverse-800 px-4 py-2">
-            <span className="caption">
-              {delegated
-                ? `~${delegated.trim(true).maxDecimals(7).toString()}`
-                : undelegating
-                  ? `~${undelegating.trim(true).maxDecimals(7).toString()}`
-                  : null}
-              <span className="text-osmoverse-400">
-                {delegated
-                  ? ` ${t("pool.delegated")}`
-                  : undelegating
-                    ? ` ${t("pool.undelegating")}`
-                    : ""}
-              </span>
-            </span>
-            {commission && (
-              <span className="caption">
-                {commission.toString()}{" "}
-                <span className="text-osmoverse-400">
-                  {t("pool.commission")}
-                </span>
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
   );
 };
 

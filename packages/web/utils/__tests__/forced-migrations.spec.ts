@@ -239,7 +239,7 @@ describe("getActiveForcedMigrations with per-position holdings", () => {
     poolId: "1",
     state,
     shares: "1000",
-    locks: state === "available" ? [] : [{ lockId: "7", isSynthetic: false }],
+    locks: state === "available" ? [] : [{ lockId: "7" }],
     coins: [
       { denom: USDC_NOBLE, amount: oldAmount },
       { denom: "uosmo", amount: "1000000" },

@@ -32,7 +32,6 @@
     "outOfRangeWarning": "બજાર કિંમત તમારી નિર્દિષ્ટ કિંમત શ્રેણીની બહાર છે. માત્ર સિંગલ-એસેટ ડિપોઝિટ.",
     "high": "ઉચ્ચ",
     "low": "નીચું",
-    "buttonCreateAndStake": "પોઝિશન અને હિસ્સો બનાવો",
     "estimated": "અંદાજિત",
     "estimatedInfo": "આ વર્તમાન પસંદ કરેલ કિંમતો પર આધારિત અંદાજ છે. વાસ્તવિક APR અલગ અલગ હોઈ શકે છે. જો સ્થિતિ શ્રેણીની બહાર જાય, તો APR 0% હશે.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "પહોંચની બહાર",
     "fullRange": "સંપૂર્ણ શ્રેણી",
     "unbonding": "અનબૉન્ડિંગ",
-    "superfluidStaked": "સુપરફ્લુઇડ દાવ પર",
-    "superfluidUnstakingStatus": "સુપરફ્લુઇડ અનસ્ટૅકિંગ",
     "currentAssets": "વર્તમાન અસ્કયામતો",
     "principalAssets": "મુખ્ય સંપત્તિ",
     "totalRewardsEarned": "કુલ પુરસ્કારો કમાયા",
@@ -102,11 +99,6 @@
     "createAPosition": "સ્થિતિ બનાવો",
     "addMoreLiquidity": "વધુ તરલતા ઉમેરો",
     "pendingRewards": "બાકી પુરસ્કારો",
-    "superfluidValidator": "માન્યકર્તા",
-    "superfluidUnstake": "એકવાર અનસ્ટેક કર્યા પછી {duration} પછી ઉપલબ્ધ",
-    "superfluidUnstaking": "અનસ્ટેકિંગ, {fromNow} માં ઉપલબ્ધ",
-    "superfluidCommission": "કમિશન",
-    "unstake": "અનસ્ટેક લિક્વિડિટી",
     "unbondingFromNow": "અનબોન્ડિંગ, {fromNow} માં ઉપલબ્ધ છે",
     "checkBackForRewards": "પુરસ્કારો માટે પાછા તપાસો",
     "totalBalance": "કુલ બેલેન્સ",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "બોન્ડ માટે રકમ",
     "availableToken": "ઉપલબ્ધ છે",
-    "bondingRequirement": "{numDays} દિવસની બંધન આવશ્યકતા",
     "buttonBond": "બોન્ડ",
-    "buttonBondStake": "બોન્ડ અને હિસ્સો",
-    "buttonNext": "આગળ",
     "selectPeriod": "અનબોન્ડિંગ સમયગાળો પસંદ કરો",
-    "superfluidStake": "સુપરફ્લુઇડ સ્ટેકિંગ",
     "title": "બોન્ડ એલપી શેર્સ",
     "titleInPool": "પૂલ # {poolId} માં શેરને લૉક કરો"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "વધુ APR મેળવવા માટે તમારા શેરને લાંબા સમય સુધી લૉક કરો.",
     "bondLiquidityUnavailable": "બોન્ડ લિક્વિડિટી (અનુપલબ્ધ)",
     "bondShares": "બોન્ડ શેર્સ",
-    "bondSuperfluidLiquidityCaption": "મહત્તમ પુરસ્કારો માટે સુપરફ્લુઇડ પર જાઓ.",
     "checkBackForBondingRewards": "બોન્ડિંગ પુરસ્કારો માટે પાછા તપાસો",
     "collapseDetails": "પૂલ રચના છુપાવો",
-    "commission": "કમિશન",
     "dailyEarnAmount": "{amount} / દિવસ",
-    "delegated": "સોંપેલ",
     "details": "વિગતો",
     "earnSwapFees": "સ્વેપ ફી કમાઓ",
     "earnSwapFeesCaption": "તમારા ટોકન્સને શેરમાં કન્વર્ટ કરો અને દરેક સ્વેપ પર કમાણી કરો.",
@@ -543,16 +528,12 @@
     "showDetails": "પૂલની રચના બતાવો",
     "stableswapEnabled": "સ્ટેબલસ્વેપ",
     "transmuter": "ટ્રાન્સમ્યુટર",
-    "superfluidEarnMore": "વધુ {rate} કમાઓ. સુપરફ્લુઇડ જાઓ",
-    "superfluidEnabled": "અતિપ્રવાહી",
-    "superfluidStaking": "સુપરફ્લુઇડ સ્ટેકિંગ",
     "swap": "વેપાર જોડી",
     "swapFee": "સ્વેપ ફી",
     "swapFees": "સ્વેપ ફી",
     "title": "પૂલ # {id}",
     "unbond": "અનબોન્ડ",
     "unbonding": "અનબોન્ડિંગ",
-    "undelegating": "સોંપણી",
     "yourStats": "તમારું પૂલ બેલેન્સ",
     "onlyInRangePositions": "માત્ર શ્રેણીમાં હોદ્દા માટે",
     "custom": "કસ્ટમ",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "સ્વેપ ફી",
       "boost": "બુસ્ટ",
-      "superfluid": "અતિપ્રવાહી",
       "externalBoost": "બાહ્ય બુસ્ટ",
       "total": "કુલ APR",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "નવા વેલિડેટર પસંદ કરો"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "બોન્ડેડ રકમ",
-    "buttonBond": "બોન્ડ અને હિસ્સો",
-    "choose": "તમારું સુપરફ્લુઇડ વેલિડેટર પસંદ કરો",
-    "columns": {
-      "commission": "કમિશન",
-      "validator": "માન્યકર્તા"
-    },
-    "estimation": "અંદાજિત સુપરફ્લુઇડ પ્રતિનિધિમંડળ",
-    "estimationInfo": "આ પ્રતિનિધિમંડળના મૂલ્યમાં વધઘટ થાય છે અને તેનો અંદાજ પૂલમાં OSMO ની માત્રાના આધારે કરવામાં આવે છે.",
-    "estimationMobile": "અનુ. પ્રતિનિધિમંડળ",
-    "search": "નામ દ્વારા શોધો",
-    "title": "સુપરફ્લુઇડ વેલિડેટર પસંદ કરો",
-    "titleMobile": "વેલિડેટર પસંદ કરો"
   },
   "swap": {
     "autoRouter": "રૂટ લીધો",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "લિક્વિડિટી પૂલ",
     "limitOrdersTitle": "લિમિટ ઓર્ડર",
     "bonded": "બોન્ડેડ",
-    "superfluidStaked": "સુપરફ્લુઇડ સ્ટેક્ડ",
     "unlocking": "અનલોક થઈ રહ્યું છે",
     "unlockingUntil": "{date} સુધી અનલોક થઈ રહ્યું છે",
     "unlockEndsAfterDeadline": "અનલોક {deadline} પછી પૂર્ણ થશે.",

@@ -32,7 +32,6 @@
     "outOfRangeWarning": "Der Marktpreis liegt außerhalb Ihrer angegebenen Preisspanne. Nur Einzelvermögenseinzahlung.",
     "high": "hoch",
     "low": "niedrig",
-    "buttonCreateAndStake": "Erstellen Sie Position und Einsatz",
     "estimated": "Geschätzt",
     "estimatedInfo": "Hierbei handelt es sich um eine Schätzung basierend auf den aktuell ausgewählten Preisen. Der tatsächliche effektive Jahreszins kann variieren. Wenn die Position außerhalb des Bereichs liegt, beträgt der effektive Jahreszins 0 %.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "AUSSER REICHWEITE",
     "fullRange": "VOLLSTÄNDIGE PALETTE",
     "unbonding": "LÖSUNG",
-    "superfluidStaked": "SUPERFLÜSSIG GESETZT",
-    "superfluidUnstakingStatus": "SUPERFLÜSSIGE ENTSTEHUNG",
     "currentAssets": "Umlaufvermögen",
     "principalAssets": "Hauptvermögenswerte",
     "totalRewardsEarned": "Insgesamt verdiente Belohnungen",
@@ -102,11 +99,6 @@
     "createAPosition": "Erstellen Sie eine Stelle",
     "addMoreLiquidity": "Fügen Sie mehr Liquidität hinzu",
     "pendingRewards": "Ausstehende Belohnungen",
-    "superfluidValidator": "Validator",
-    "superfluidUnstake": "Nach dem Aufheben des Einsatzes verfügbar nach {duration}",
-    "superfluidUnstaking": "Absteckung aufheben, verfügbar in {fromNow}",
-    "superfluidCommission": "Kommission",
-    "unstake": "Liquidität entziehen",
     "unbondingFromNow": "Unbonding, verfügbar in {fromNow}",
     "checkBackForRewards": "Schauen Sie noch einmal vorbei, um Prämien zu erhalten",
     "totalBalance": "Gesamtsaldo",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "Zu verpfändender Betrag",
     "availableToken": "Verfügbar",
-    "bondingRequirement": "{numDays} Tag-Bonding-Anforderung",
     "buttonBond": "Bindung",
-    "buttonBondStake": "Anleihe &amp; Anteil",
-    "buttonNext": "Nächste",
     "selectPeriod": "Wählen Sie den Entbindungszeitraum",
-    "superfluidStake": "Superflüssiges Abstecken",
     "title": "Anleihen-LP-Aktien",
     "titleInPool": "Sperren Sie Anteile im Pool # {poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "Sperren Sie Ihre Aktien für längere Zeiträume, um höhere effektive Jahreszinsen zu erzielen.",
     "bondLiquidityUnavailable": "Anleiheliquidität (nicht verfügbar)",
     "bondShares": "Anleihenaktien",
-    "bondSuperfluidLiquidityCaption": "Gehen Sie zu Superfluid, um maximale Belohnungen zu erhalten.",
     "checkBackForBondingRewards": "Schauen Sie noch einmal vorbei, um Bindungsprämien zu erhalten",
     "collapseDetails": "Poolzusammensetzung ausblenden",
-    "commission": "Kommission",
     "dailyEarnAmount": "{amount} / Tag",
-    "delegated": "delegiert",
     "details": "Einzelheiten",
     "earnSwapFees": "Verdienen Sie Swap-Gebühren",
     "earnSwapFeesCaption": "Wandeln Sie Ihre Token in Aktien um und verdienen Sie bei jedem Tausch.",
@@ -543,16 +528,12 @@
     "showDetails": "Poolzusammensetzung anzeigen",
     "stableswapEnabled": "Stalltausch",
     "transmuter": "Transmuter",
-    "superfluidEarnMore": "Verdienen Sie {rate} mehr. Werden Sie superflüssig",
-    "superfluidEnabled": "Superflüssig",
-    "superfluidStaking": "Superfluid-Absteckung",
     "swap": "Handelspaar",
     "swapFee": "Swap-Gebühr",
     "swapFees": "Swap-Gebühren",
     "title": "Pool # {id}",
     "unbond": "Bindung lösen",
     "unbonding": "sich lösen",
-    "undelegating": "nichtdelegieren",
     "yourStats": "Ihr Pool-Guthaben",
     "onlyInRangePositions": "Nur für Positionen in Reichweite",
     "custom": "Brauch",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "Swap-Gebühren",
       "boost": "Schub",
-      "superfluid": "Superflüssig",
       "externalBoost": "Externer Boost",
       "total": "Gesamter effektiver Jahreszins",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "Wählen Sie „Neue Validatoren“."
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "Kautionsbetrag",
-    "buttonBond": "Anleihe &amp; Anteil",
-    "choose": "Wählen Sie Ihren Superfluid-Validator",
-    "columns": {
-      "commission": "Kommission",
-      "validator": "Validator"
-    },
-    "estimation": "Geschätzte superfluide Delegation",
-    "estimationInfo": "Der Wert dieser Delegation schwankt und wird basierend auf der Menge an OSMO im Pool geschätzt.",
-    "estimationMobile": "Europäische Sommerzeit. Delegation",
-    "search": "Suche mit Name",
-    "title": "Wählen Sie Superfluid Validator",
-    "titleMobile": "Wählen Sie Validator aus"
   },
   "swap": {
     "autoRouter": "Route genommen",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "Liquiditätspools",
     "limitOrdersTitle": "Limit-Orders",
     "bonded": "Gebunden",
-    "superfluidStaked": "Superfluid gestakt",
     "unlocking": "Wird entsperrt",
     "unlockingUntil": "Wird entsperrt bis {date}",
     "unlockEndsAfterDeadline": "Die Entsperrung endet nach dem {deadline}.",
