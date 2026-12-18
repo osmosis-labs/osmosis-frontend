@@ -168,6 +168,5 @@ export * from "./pair-depth";
 export * from "./providers";
 export * from "./raw";
 export * from "./share";
-export * from "./superfluid";
 export * from "./transmuter";
 export * from "./user";
