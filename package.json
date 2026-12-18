@@ -52,7 +52,7 @@
   "devDependencies": {
     "@swc/core": "^1.16.30",
     "@swc/jest": "^0.2.39",
-    "concurrently": "^8.2.1",
+    "concurrently": "^10.1.0",
     "dotenv-cli": "^11.1.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-simple-import-sort": "^12.1.1",
@@ -79,9 +79,6 @@
     "cipher-base": "^1.0.5",
     "handlebars": "^4.7.10",
     "joi": "^17.13.4",
-    "@keplr-wallet/cosmos/axios": "^0.34.0",
-    "@keplr-wallet/ens/axios": "^0.34.0",
-    "@keplr-wallet/types/axios": "^0.34.0",
     "@terra-money/feather.js/axios": "^0.34.0",
     "@wormhole-foundation/sdk-connect/axios": "^1.20.0",
     "next/postcss": "^8.5.28",

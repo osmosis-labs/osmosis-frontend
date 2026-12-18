@@ -41,7 +41,7 @@
     "@osmosis-labs/utils": "^1.0.0",
     "buffer": "^6.0.3",
     "cosmjs-types": "^0.10.1",
-    "lru-cache": "^10.0.1",
+    "lru-cache": "^11.6.0",
     "utility-types": "^3.11.0"
   },
   "devDependencies": {

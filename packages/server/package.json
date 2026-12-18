@@ -36,7 +36,7 @@
     "dataloader": "^2.2.3",
     "dayjs": "^1.11.23",
     "fuse.js": "^6.5.3",
-    "lru-cache": "^10.0.1",
+    "lru-cache": "^11.6.0",
     "superjson": "^2.2.7",
     "viem": "~2.41.2",
     "zod": "^4.6.6"
