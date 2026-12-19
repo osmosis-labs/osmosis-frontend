@@ -1,5 +1,7 @@
 const nextJest = require("next/jest");
 
+const { cosmjsEsmModules } = require("../../jest.swc");
+
 // Run in UTC like CI. Date tests build offsets relative to the local zone
 // (e.g. `utcOffset(now.utcOffset() - 60)`), which degenerate in some zones:
 // at UTC+1 that offset is 0, dayjs switches to UTC mode and drops it.
@@ -84,6 +86,11 @@ const esmModules = [
   "ccount",
   "longest-streak",
   "trim-lines",
+  ...cosmjsEsmModules,
+  // @mysten/sui 2+ and its @mysten/* deps publish ESM only, and nest
+  // @noble/hashes 2 (also ESM only).
+  "@mysten",
+  "@noble/hashes",
 ];
 
 module.exports = async () => ({

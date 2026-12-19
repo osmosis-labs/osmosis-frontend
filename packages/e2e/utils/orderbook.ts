@@ -10,7 +10,7 @@
  * to stay open read the book's best bid and the swap sell price from here.
  */
 
-import { CosmWasmClient } from "@cosmjs/cosmwasm-stargate";
+import { CosmWasmClient } from "@cosmjs/cosmwasm";
 
 import { SQS_BASE_URL } from "./config";
 import { OSMOSIS_RPC } from "./order-utils";

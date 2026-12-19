@@ -1,4 +1,3 @@
-import type { Chain } from "@chain-registry/types";
 import type { AminoMsg } from "@cosmjs/amino";
 import type { StdFee } from "@cosmjs/stargate";
 import type {
@@ -12,7 +11,19 @@ import type { StdSignDoc } from "./types";
 
 export const logger = new Logger("WARN");
 
-export function getWalletEndpoints(chains: Chain[]) {
+/**
+ * The fields read here from a chain in the snake_case chain-registry shape that Cosmos Kit
+ * consumes. Typed structurally so callers pass exactly what they hand to `WalletManager`.
+ */
+type WalletEndpointsChain = {
+  chain_name: ChainName;
+  apis?: {
+    rpc?: readonly { address: string }[];
+    rest?: readonly { address: string }[];
+  };
+};
+
+export function getWalletEndpoints(chains: readonly WalletEndpointsChain[]) {
   return chains.reduce(
     (endpoints, chain) => {
       const newEndpoints: Record<ChainName, Endpoints> = {

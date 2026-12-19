@@ -1,6 +1,11 @@
-const { swcTransform } = require("../../jest.swc");
+const { swcTransform, cosmjsEsmModules } = require("../../jest.swc");
 
-const esmModules = ["bitcoinjs-lib", "uint8array-tools", "varuint-bitcoin"];
+const esmModules = [
+  "bitcoinjs-lib",
+  "uint8array-tools",
+  "varuint-bitcoin",
+  ...cosmjsEsmModules,
+];
 
 module.exports = {
   roots: ["<rootDir>/src/"],

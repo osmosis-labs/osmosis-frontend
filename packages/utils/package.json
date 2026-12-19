@@ -14,7 +14,7 @@
     "prepublishOnly": "yarn build"
   },
   "dependencies": {
-    "@cosmjs/encoding": "0.36.2",
+    "@cosmjs/encoding": "0.39.0",
     "@osmosis-labs/types": "^1.0.0",
     "@osmosis-labs/unit": "0.10.24-ibc.go.v7.hot.fix",
     "bitcoinjs-lib": "^7.0.5",
@@ -22,7 +22,7 @@
     "bs58check": "^4.0.0",
     "ecashaddrjs": "^2.0.3",
     "ripple-address-codec": "^5.0.0",
-    "viem": "~2.41.2"
+    "viem": "~2.58.13"
   },
   "devDependencies": {
     "@types/jest-in-case": "^1.0.9",

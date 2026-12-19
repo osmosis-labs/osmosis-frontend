@@ -1,9 +1,11 @@
-import type { MsgTransferAmino } from "@osmosis-labs/proto-codecs/build/codegen/ibc/applications/transfer/v1/tx";
+import type {
+  MsgTransfer,
+  MsgTransferAmino,
+} from "@osmosis-labs/proto-codecs/build/codegen/ibc/applications/transfer/v1/tx";
 import type {
   MsgBeginUnlocking,
   MsgBeginUnlockingAmino,
 } from "@osmosis-labs/proto-codecs/build/codegen/osmosis/lockup/tx";
-import type { MsgTransfer } from "cosmjs-types/ibc/applications/transfer/v1/tx";
 
 let aminoConverters: Record<string, any>;
 

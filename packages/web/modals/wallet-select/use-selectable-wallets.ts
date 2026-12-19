@@ -5,7 +5,7 @@ import { Connector } from "wagmi";
 import { AvailableCosmosWallets } from "~/config/generated/cosmos-kit-wallet-list";
 import { useEnsureEvmConnectors } from "~/config/wagmi";
 import { CosmosWalletRegistry } from "~/config/wallet-registry";
-import { useConnectEvmWallet } from "~/hooks/evm-wallet";
+import { useEvmConnectors } from "~/hooks/evm-wallet";
 
 export const WagmiWalletConnectType = "walletConnect";
 const WagmiMetamaskSdkType = "metaMask";
@@ -55,7 +55,7 @@ export const useSelectableWallets = ({
 }) => {
   const includeEvm = includedWallets.includes("evm");
   useEnsureEvmConnectors(includeEvm);
-  const { connectors } = useConnectEvmWallet();
+  const connectors = useEvmConnectors();
 
   const evmWallets = useMemo(() => {
     if (!includeEvm) return [];

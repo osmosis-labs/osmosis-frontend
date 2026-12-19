@@ -238,7 +238,7 @@ export const useBridgeQuotes = ({
     chainId: currentEvmChainId,
     chain: currentEvmChain,
   } = useEvmWalletAccount();
-  const { sendTransactionAsync, isPending: isEthTxPending } =
+  const { mutateAsync: sendTransactionAsync, isPending: isEthTxPending } =
     useSendEvmTransaction();
   const { t } = useTranslation();
   const [isBroadcastingTx, setIsBroadcastingTx] = useState(false);
@@ -1219,6 +1219,9 @@ export const useBridgeQuotes = ({
       setIsApprovingToken(false);
     }
 
+    // wagmi 3 types the fee fields as a union (legacy `gasPrice` xor EIP-1559
+    // fields). The provider's request carries any of them, so the type is
+    // asserted to keep the request passed through exactly as before.
     const sendTxHash = await sendTransactionAsync({
       to: transactionRequest.to,
       account: evmAddress,
@@ -1236,7 +1239,7 @@ export const useBridgeQuotes = ({
       maxPriorityFeePerGas: transactionRequest.maxPriorityFeePerGas
         ? BigInt(transactionRequest.maxPriorityFeePerGas)
         : undefined,
-    });
+    } as Parameters<typeof sendTransactionAsync>[0]);
 
     // The tx is on its way the moment the wallet returns a hash: give the
     // caller the chance to persist it BEFORE waiting on the receipt, so

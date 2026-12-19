@@ -38,7 +38,7 @@
     "fuse.js": "^6.5.3",
     "lru-cache": "^10.0.1",
     "superjson": "^2.2.7",
-    "viem": "~2.41.2",
+    "viem": "~2.58.13",
     "zod": "^4.6.6"
   },
   "devDependencies": {

@@ -28,17 +28,30 @@ import {
 export const NativeEVMTokenConstantAddress =
   "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
 
-function mapChainInfo<Chain>({
+/**
+ * Typed as `Chain` narrowed to the literal chain id rather than the concrete
+ * viem chain type: since viem 2.4x those concrete types reference
+ * viem-internal types, which breaks declaration emit (TS2883). Keeping the
+ * literal id preserves wagmi's per-chain typing (`EthereumChainIds`).
+ */
+type EthereumChainInfoEntry<Id extends number = number> = Chain & {
+  id: Id;
+  clientChainId: string;
+  color: string;
+  relativeLogoUrl: string;
+};
+
+function mapChainInfo<const Id extends number>({
   chain,
   clientChainId,
   color,
   relativeLogoUrl,
 }: {
-  chain: Chain;
+  chain: Chain & { id: Id };
   clientChainId: string;
   color: string;
   relativeLogoUrl: string;
-}) {
+}): EthereumChainInfoEntry<Id> {
   return {
     ...chain,
     clientChainId: clientChainId,

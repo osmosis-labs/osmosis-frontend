@@ -158,7 +158,7 @@ it.each([1, 31, 32])(
       tx.bodyBytes,
       tx.authInfoBytes,
       "osmosis-1",
-      "18446744073709551615" as unknown as number
+      BigInt("18446744073709551615")
     );
     expect(
       sessionKey

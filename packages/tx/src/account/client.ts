@@ -826,9 +826,8 @@ export function createWalletTxClient(deps: WalletTxDependencies) {
         txBodyBytes,
         authInfoBytes,
         chainId,
-        // Typed as a number upstream, but only ever handed to BigInt(), which is
-        // exact on a decimal string. Cast goes away on the @cosmjs 0.39.0 upgrade.
-        accountNumber as unknown as number
+        // Decimal string from the account query; BigInt keeps the full uint64.
+        BigInt(accountNumber)
       );
 
       const { signature, signed } = await (wallet.client.signDirect
