@@ -26,12 +26,12 @@
     "lint:fix": "oxlint --fix src && oxfmt src"
   },
   "dependencies": {
-    "utility-types": "^3.10.0"
+    "utility-types": "^3.11.0"
   },
   "devDependencies": {
     "jest": "^30.5.2",
     "oxfmt": "^0.79.0",
-    "oxlint": "^1.90.0",
+    "oxlint": "^1.97.0",
     "typescript": "6.0.3"
   }
 }
