@@ -77,7 +77,12 @@ export function sanitizeSvgContent(svg: string): string {
   // Serialize only the root element: prolog leftovers (e.g. the `]>` of a
   // DOCTYPE internal subset) would otherwise precede it and make the file
   // invalid XML, which browsers refuse to render as an image.
-  return fragment?.querySelector("svg")?.outerHTML ?? "";
+  // Throw rather than return an empty string: an empty file would be cached
+  // and skipped by later builds, so the logo would stay blank until the asset
+  // list hash changes.
+  const root = fragment?.querySelector("svg");
+  if (!root) throw new Error("SVG has no <svg> root element after sanitizing");
+  return root.outerHTML;
 }
 
 function getNodeImageRelativeFilePath(imageUrl: string, symbol: string) {
