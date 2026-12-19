@@ -1,14 +1,16 @@
 import { isCosmosAddressValid, isNil } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import { useLocalStorage } from "react-use";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const usePreviousConnectedCosmosAccount = () => {
+  const api = useTRPC();
   const [previousConnectedCosmosAccount, setPreviousConnectedCosmosAccount] =
     useLocalStorage<string>("previous-connected-cosmos-account");
 
-  const { data, isLoading: areLoadingBalances } =
-    api.local.balances.getUserBalances.useQuery(
+  const { data, isLoading: areLoadingBalances } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
       {
         bech32Address: previousConnectedCosmosAccount!,
       },
@@ -20,7 +22,8 @@ export const usePreviousConnectedCosmosAccount = () => {
             bech32Prefix: "osmo",
           }),
       }
-    );
+    )
+  );
 
   return {
     previousConnectedCosmosAccount,

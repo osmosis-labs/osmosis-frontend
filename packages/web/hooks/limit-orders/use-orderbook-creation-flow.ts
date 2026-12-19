@@ -1,5 +1,6 @@
 import { Int } from "@osmosis-labs/unit";
 import { getAssetFromAssetList } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { POOL_CREATION_FEE_COIN } from "~/components/complex/pool/create";
@@ -10,7 +11,7 @@ import { useTranslation } from "~/hooks/language";
 import { useCreateOrderbook } from "~/hooks/limit-orders/use-create-orderbook";
 import { useOrderbookRatioGuard } from "~/hooks/limit-orders/use-orderbook-ratio-guard";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * The confirm-modal flow shared by every orderbook-creation entry point (the
@@ -34,6 +35,7 @@ export function useOrderbookCreationFlow({
   quoteDenom: string;
   onCreated?: () => void;
 }) {
+  const api = useTRPC();
   const { t } = useTranslation();
   const { address, isWalletConnected } = useWallet();
   const { onOpenWalletSelect } = useWalletSelect();
@@ -76,11 +78,12 @@ export function useOrderbookCreationFlow({
     quoteDecimals: quoteAsset?.decimals,
   });
 
-  const { data: balances, isFetching: isFetchingBalances } =
-    api.local.balances.getUserBalances.useQuery(
+  const { data: balances, isFetching: isFetchingBalances } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
       { bech32Address: address ?? "" },
       { enabled: isOpen && !!address }
-    );
+    )
+  );
   const hasInsufficientFeeBalance = useMemo(() => {
     if (!balances) return false;
     const held =

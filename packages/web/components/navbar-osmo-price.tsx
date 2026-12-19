@@ -1,4 +1,5 @@
 import type { RatePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { FunctionComponent } from "react";
 
@@ -13,9 +14,10 @@ import { useBridgeStore } from "~/hooks/bridge";
 import { useWallet } from "~/hooks/use-wallet";
 import { theme } from "~/tailwind.config";
 import { formatPretty } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const NavbarOsmoPrice = () => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const flags = useFeatureFlags();
   const isDesktop = useIsDesktop();
@@ -23,13 +25,15 @@ export const NavbarOsmoPrice = () => {
   const { isWalletConnected } = useWallet();
 
   // NavbarOsmoPrice only renders in the desktop sidebar (`md:hidden`).
-  const { data: osmo, isPending } = api.edge.assets.getMarketAsset.useQuery(
-    {
-      findMinDenomOrSymbol: "OSMO",
-    },
-    {
-      enabled: isDesktop,
-    }
+  const { data: osmo, isPending } = useQuery(
+    api.edge.assets.getMarketAsset.queryOptions(
+      {
+        findMinDenomOrSymbol: "OSMO",
+      },
+      {
+        enabled: isDesktop,
+      }
+    )
   );
 
   // The price can be unavailable (data-services outage): it shows "–", and
@@ -110,15 +114,18 @@ const OsmoPriceAndChart: FunctionComponent<{
   isLoadingPriceChange: boolean;
   enabled: boolean;
 }> = ({ priceChange24h, isLoadingPriceChange, enabled }) => {
+  const api = useTRPC();
   const { data: recentPrices = [], isLoading: isLoadingHistoricalPrices } =
-    api.edge.assets.getAssetHistoricalPrice.useQuery(
-      {
-        coinMinimalDenom: "uosmo",
-        timeFrame: "1D",
-      },
-      {
-        enabled,
-      }
+    useQuery(
+      api.edge.assets.getAssetHistoricalPrice.queryOptions(
+        {
+          coinMinimalDenom: "uosmo",
+          timeFrame: "1D",
+        },
+        {
+          enabled,
+        }
+      )
     );
 
   const isNumberGoUp = priceChange24h?.toDec().isPositive();

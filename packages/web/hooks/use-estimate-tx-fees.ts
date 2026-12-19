@@ -17,12 +17,12 @@ import {
   isNil,
   SwapRequiresError,
 } from "@osmosis-labs/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LRUCache } from "lru-cache";
 import { useMemo } from "react";
 
 import { getChainInfo } from "~/config/chain";
-import { api } from "~/utils/trpc";
+import { type TRPCUtils, useTRPC } from "~/utils/trpc";
 
 import { useWallet, type WalletSnapshot } from "./use-wallet";
 
@@ -40,7 +40,7 @@ const BASE_GAS_DENOM_UOSMO = "uosmo";
 async function estimateTxFeesQueryFn({
   wallet,
   messages,
-  apiUtils,
+  trpcUtils,
   estimateFee,
   chainId,
   signOptions,
@@ -48,7 +48,7 @@ async function estimateTxFeesQueryFn({
   wallet: NonNullable<WalletSnapshot["wallet"]>;
   estimateFee: WalletSnapshot["estimateFee"];
   messages: EncodeObject[];
-  apiUtils: ReturnType<typeof api.useUtils>;
+  trpcUtils: TRPCUtils;
   chainId: string;
   signOptions?: SignOptions;
 }): Promise<QueryResult> {
@@ -70,7 +70,7 @@ async function estimateTxFeesQueryFn({
       throw new Error("Failed to estimate fees");
     }
 
-    const asset = await getCachedAssetWithPrice(apiUtils, fee.denom);
+    const asset = await getCachedAssetWithPrice(trpcUtils, fee.denom);
     if (!asset?.currentPrice) {
       throw new Error("Failed to estimate fees");
     }
@@ -95,7 +95,7 @@ async function estimateTxFeesQueryFn({
     return getFallbackFeeEstimate({
       wallet,
       chainId,
-      apiUtils,
+      trpcUtils,
     });
   }
 }
@@ -124,11 +124,11 @@ function isInsufficientFeeError(error: unknown) {
 async function getFallbackFeeEstimate({
   wallet,
   chainId,
-  apiUtils,
+  trpcUtils,
 }: {
   wallet: NonNullable<WalletSnapshot["wallet"]>;
   chainId: string;
-  apiUtils: ReturnType<typeof api.useUtils>;
+  trpcUtils: TRPCUtils;
 }): Promise<QueryResult> {
   if (!wallet.address) {
     throw new Error("No wallet address available.");
@@ -143,7 +143,7 @@ async function getFallbackFeeEstimate({
   const baseFeeDenom = feeDenoms[0] ?? BASE_GAS_DENOM_UOSMO;
   const feeDenomsForFallback =
     feeDenoms.length > 0 ? feeDenoms : [baseFeeDenom];
-  const baseAsset = await getCachedAssetWithPrice(apiUtils, baseFeeDenom);
+  const baseAsset = await getCachedAssetWithPrice(trpcUtils, baseFeeDenom);
 
   if (!baseAsset?.currentPrice) {
     throw new Error("Failed to estimate fees: missing base fee asset price");
@@ -158,10 +158,12 @@ async function getFallbackFeeEstimate({
       : (baseFeeCurrency?.gasPriceStep?.high ?? DEFAULT_GAS_PRICE_UOSMO);
 
   const baseGasPriceDec = new Dec(baseGasPrice.toString());
-  const balances = await apiUtils.local.balances.getUserBalances.fetch({
-    bech32Address: wallet.address,
-    chainId,
-  });
+  const balances = await trpcUtils.queryClient.query(
+    trpcUtils.api.local.balances.getUserBalances.queryOptions({
+      bech32Address: wallet.address,
+      chainId,
+    })
+  );
 
   const priceByDenom = new Map<string, { price: Dec; coinDecimals: number }>();
   const denomsToPrice = Array.from(
@@ -169,7 +171,7 @@ async function getFallbackFeeEstimate({
   );
   await Promise.all(
     denomsToPrice.map(async (denom) => {
-      const asset = await getCachedAssetWithPrice(apiUtils, denom);
+      const asset = await getCachedAssetWithPrice(trpcUtils, denom);
       if (!asset?.currentPrice) return;
       priceByDenom.set(denom, {
         price: asset.currentPrice.toDec(),
@@ -200,7 +202,7 @@ async function getFallbackFeeEstimate({
 
   const fallbackAmount = fallbackAmounts[0];
   const fallbackAsset = await getCachedAssetWithPrice(
-    apiUtils,
+    trpcUtils,
     fallbackAmount.denom
   );
   if (!fallbackAsset?.currentPrice) {
@@ -231,7 +233,8 @@ export function useEstimateTxFees({
   enabled?: boolean;
   signOptions?: SignOptions;
 }) {
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
 
   const { wallet, address, estimateFee } = useWallet(chainId);
 
@@ -249,7 +252,7 @@ export function useEstimateTxFees({
         wallet,
         estimateFee,
         messages: messages!,
-        apiUtils,
+        trpcUtils: { api, queryClient },
         chainId,
         signOptions,
       });
@@ -296,7 +299,7 @@ export function useEstimateTxFees({
 
 const getAssetCache = new LRUCache<string, CacheEntry>({ max: 50 });
 function getCachedAssetWithPrice(
-  apiUtils: ReturnType<typeof api.useUtils>,
+  trpcUtils: TRPCUtils,
   coinMinimalDenom: string
 ) {
   return cached({
@@ -304,8 +307,10 @@ function getCachedAssetWithPrice(
     key: coinMinimalDenom,
     ttl: 1000 * 10, // 10 seconds
     getFreshValue: () =>
-      apiUtils.edge.assets.getAssetWithPrice.fetch({
-        findMinDenomOrSymbol: coinMinimalDenom,
-      }),
+      trpcUtils.queryClient.query(
+        trpcUtils.api.edge.assets.getAssetWithPrice.queryOptions({
+          findMinDenomOrSymbol: coinMinimalDenom,
+        })
+      ),
   });
 }

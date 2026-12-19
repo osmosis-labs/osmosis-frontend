@@ -5,10 +5,11 @@ import type {
 } from "@osmosis-labs/bridge";
 import { MinimalAsset } from "@osmosis-labs/types";
 import { isNil } from "@osmosis-labs/utils";
+import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 
 import { useFeatureFlags } from "~/hooks/use-feature-flags";
-import { api, RouterOutputs } from "~/utils/trpc";
+import { RouterOutputs, useTRPC } from "~/utils/trpc";
 
 const supportedAssetsBridges: Bridge[] = [
   "Skip",
@@ -51,6 +52,7 @@ export const useBridgesSupportedAssets = ({
   chain: BridgeChain;
   direction: "deposit" | "withdraw";
 }) => {
+  const api = useTRPC();
   // Sources whose only route is multi-tx (e.g. Solana USDC into an alloy)
   // are advertised only where the flow can execute them: deposits, with the
   // flag on. Mirrors the quote-side `allowMultiTx` gating in useBridgeQuotes.
@@ -65,10 +67,10 @@ export const useBridgesSupportedAssets = ({
   // useBridgeQuotes.
   const allowFastTransfer = fastBridgeTransfers === true;
 
-  const supportedAssetsResults = api.useQueries((t) =>
-    supportedAssetsBridges.flatMap((bridge) =>
+  const supportedAssetsResults = useQueries({
+    queries: supportedAssetsBridges.flatMap((bridge) =>
       (assets ?? []).map((asset) =>
-        t.bridgeTransfer.getSupportedAssetsByBridge(
+        api.bridgeTransfer.getSupportedAssetsByBridge.queryOptions(
           {
             bridge,
             asset: {
@@ -105,8 +107,8 @@ export const useBridgesSupportedAssets = ({
           }
         )
       )
-    )
-  );
+    ),
+  });
 
   const successfulQueries = useMemo(
     () =>

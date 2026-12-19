@@ -1,6 +1,7 @@
 import type { PricePretty } from "@osmosis-labs/unit";
+import { useQueries } from "@tanstack/react-query";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /** Matches the `getAssetPrices` input limit. */
 const MAX_DENOMS_PER_REQUEST = 100;
@@ -27,6 +28,7 @@ export function useBatchedPrices(
   coinMinimalDenoms: string[],
   options?: { enabled?: boolean }
 ) {
+  const api = useTRPC();
   // `gamm` shares have no price, same as `usePrice`.
   const denoms = Array.from(
     new Set(coinMinimalDenoms.filter((denom) => !denom.startsWith("gamm")))
@@ -38,18 +40,17 @@ export function useBatchedPrices(
   }
 
   const enabled = options?.enabled ?? true;
-  return api.useQueries(
-    (t) =>
-      batches.map((batch) =>
-        t.edge.assets.getAssetPrices(
-          { coinMinimalDenoms: batch },
-          {
-            enabled,
-            gcTime: 1000 * 60, // 1 minute
-            staleTime: 1000 * 3, // 3 second
-          }
-        )
-      ),
-    { combine: combinePriceBatches }
-  );
+  return useQueries({
+    queries: batches.map((batch) =>
+      api.edge.assets.getAssetPrices.queryOptions(
+        { coinMinimalDenoms: batch },
+        {
+          enabled,
+          gcTime: 1000 * 60, // 1 minute
+          staleTime: 1000 * 3, // 3 second
+        }
+      )
+    ),
+    combine: combinePriceBatches,
+  });
 }

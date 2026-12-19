@@ -1,4 +1,5 @@
 import type { YourBookOrder } from "@osmosis-labs/server";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { FunctionComponent, useMemo, useState } from "react";
 
@@ -8,7 +9,7 @@ import { useOrderbookDepthPreferences } from "~/components/trade-view/depth-pref
 import { useFeatureFlags, useTranslation } from "~/hooks";
 import { useOrderbookOrders } from "~/hooks/limit-orders/use-orderbook";
 import { useWallet } from "~/hooks/use-wallet";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Live depth for one orderbook pool. Prices are quote per base in the
@@ -41,6 +42,7 @@ export const OrderBook: FunctionComponent<{
   hideOpenOrderbookLink = false,
   visibleLevels,
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
 
   // Whether CL pool liquidity is included: remembered per browser and shared
@@ -67,21 +69,23 @@ export const OrderBook: FunctionComponent<{
     isLoading,
     isError,
     isRefetching,
-  } = api.edge.pools.getPairDepth.useQuery(
-    { poolId: poolId ?? "", bucketSize, includeCl },
-    {
-      enabled: Boolean(poolId),
-      refetchInterval: 30000,
-      // Keep showing the last depth while bucketing changes, but never carry
-      // one pool's depth over to another: its prices and quantities would be
-      // shown under the new pair's symbols.
-      placeholderData: (previousData, previousQuery) =>
-        (previousQuery?.queryKey[1] as { input?: { poolId?: string } })?.input
-          ?.poolId === poolId
-          ? previousData
-          : undefined,
-      staleTime: 0,
-    }
+  } = useQuery(
+    api.edge.pools.getPairDepth.queryOptions(
+      { poolId: poolId ?? "", bucketSize, includeCl },
+      {
+        enabled: Boolean(poolId),
+        refetchInterval: 30000,
+        // Keep showing the last depth while bucketing changes, but never carry
+        // one pool's depth over to another: its prices and quantities would be
+        // shown under the new pair's symbols.
+        placeholderData: (previousData, previousQuery) =>
+          (previousQuery?.queryKey[1] as { input?: { poolId?: string } })?.input
+            ?.poolId === poolId
+            ? previousData
+            : undefined,
+        staleTime: 0,
+      }
+    )
   );
 
   // The wallet's active orders only, so filled and closed orders can't take

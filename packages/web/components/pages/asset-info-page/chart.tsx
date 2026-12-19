@@ -1,4 +1,5 @@
 import { Dec } from "@osmosis-labs/unit";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { UTCTimestamp } from "lightweight-charts";
 import { FunctionComponent, useMemo } from "react";
@@ -29,11 +30,12 @@ import { AvailablePriceRanges, useAssetInfoHover } from "~/hooks/ui-config";
 import { useAssetInfoView } from "~/hooks/use-asset-info-view";
 import { humanizeTime } from "~/utils/date";
 import { historicalDatafeed } from "~/utils/trading-view";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const AssetPriceChart: FunctionComponent = () => {
   const { assetInfoConfig } = useAssetInfoView();
-  const apiUtils = api.useUtils();
+  const api = useTRPC();
+  const queryClient = useQueryClient();
 
   const data = useMemo(
     () =>
@@ -57,7 +59,7 @@ export const AssetPriceChart: FunctionComponent = () => {
       <div className="h-[400px] w-full xl:h-[476px]">
         {assetInfoConfig.mode === "advanced" ? (
           <AdvancedChart
-            datafeed={historicalDatafeed({ apiUtils })}
+            datafeed={historicalDatafeed({ api, queryClient })}
             coinDenom={assetInfoConfig.denom}
             load_last_chart
           />
@@ -175,19 +177,21 @@ const ChartFooter: FunctionComponent = () => {
 };
 
 const ChartHeader: FunctionComponent = () => {
+  const api = useTRPC();
   const { assetInfoConfig } = useAssetInfoView();
   const { hoverData: hoveredPrice, hoverDate } =
     useAssetInfoHover(assetInfoConfig);
 
-  const { data: marketAsset, isLoading } =
-    api.edge.assets.getMarketAsset.useQuery(
+  const { data: marketAsset, isLoading } = useQuery(
+    api.edge.assets.getMarketAsset.queryOptions(
       {
         findMinDenomOrSymbol: assetInfoConfig.coinMinimalDenom!,
       },
       {
         enabled: assetInfoConfig.coinMinimalDenom !== undefined,
       }
-    );
+    )
+  );
 
   // Undefined when market data has no current value, so it isn't shown as $0. The last
   // chart close isn't used in its place: chart history can be served stale during a

@@ -1,4 +1,5 @@
 import type { TxSnapshot } from "@osmosis-labs/bridge";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 
 import {
@@ -6,7 +7,7 @@ import {
   useTransferHistoriesByAccount,
   useTransferHistoryStore,
 } from "~/stores/transfer-history-instance";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { useWallet } from "./use-wallet";
 
@@ -36,6 +37,7 @@ export const useTransactionHistory = ({
   /** Only these transaction types (filtered by the API); all by default. */
   types?: ("swap" | "deposit" | "withdraw")[];
 } = {}) => {
+  const api = useTRPC();
   const { address, isWalletConnected } = useWallet();
   const transferHistoryStore = useTransferHistoryStore();
   const storedTransfers = useTransferHistoriesByAccount(address || "");
@@ -46,32 +48,34 @@ export const useTransactionHistory = ({
     // Only a failed first load: a failed background refetch (e.g. the Axelar sender
     // poll) keeps the history already loaded.
     isLoadingError: isError,
-  } = api.edge.transactions.getTransactions.useQuery(
-    {
-      address: address || "",
-      page: pageNumber,
-      pageSize,
-      types,
-    },
-    {
-      enabled: Boolean(isWalletConnected && address),
-      // A failing transaction index takes about 15 s per request; retry once so the
-      // load error shows after about 30 s instead of a minute of spinner.
-      retry: 1,
-      // An Axelar deposit's source sender comes from Axelarscan, which can
-      // lag or time out; the server retries on the next request, so poll a
-      // few times while any is still unknown.
-      refetchInterval: (query) =>
-        query.state.dataUpdateCount <= UNKNOWN_SENDER_MAX_REFETCHES &&
-        query.state.data?.transfers.some(
-          (t) =>
-            t.direction === "deposit" &&
-            t.fromChain.chainType === "evm" &&
-            !t.fromAddress
-        )
-          ? UNKNOWN_SENDER_REFETCH_MS
-          : false,
-    }
+  } = useQuery(
+    api.edge.transactions.getTransactions.queryOptions(
+      {
+        address: address || "",
+        page: pageNumber,
+        pageSize,
+        types,
+      },
+      {
+        enabled: Boolean(isWalletConnected && address),
+        // A failing transaction index takes about 15 s per request; retry once so the
+        // load error shows after about 30 s instead of a minute of spinner.
+        retry: 1,
+        // An Axelar deposit's source sender comes from Axelarscan, which can
+        // lag or time out; the server retries on the next request, so poll a
+        // few times while any is still unknown.
+        refetchInterval: (query) =>
+          query.state.dataUpdateCount <= UNKNOWN_SENDER_MAX_REFETCHES &&
+          query.state.data?.transfers.some(
+            (t) =>
+              t.direction === "deposit" &&
+              t.fromChain.chainType === "evm" &&
+              !t.fromAddress
+          )
+            ? UNKNOWN_SENDER_REFETCH_MS
+            : false,
+      }
+    )
   );
 
   // Transfers from the transaction index, so history includes transfers

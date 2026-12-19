@@ -3,9 +3,10 @@ import {
   prepareLockAndSuperfluidDelegateMsg,
   prepareSuperfluidDelegateMsg,
 } from "@osmosis-labs/tx";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { useAmountInput } from "../input/use-amount-input";
 import { useWallet } from "../use-wallet";
@@ -18,8 +19,9 @@ export function useSuperfluidPool(bondDurations?: BondDuration[]): {
     lockLPTokensConfig?: ReturnType<typeof useAmountInput>
   ) => Promise<"delegated" | "locked-and-delegated">;
 } {
+  const api = useTRPC();
   const { wallet: account, signAndBroadcast, transactionContext } = useWallet();
-  const apiUtils = api.useUtils();
+  const queryClient = useQueryClient();
 
   const delegateSharesToValidator = useCallback(
     (
@@ -33,12 +35,14 @@ export function useSuperfluidPool(bondDurations?: BondDuration[]): {
 
           if (!address) return reject("No account address");
 
-          const bondDurations_ =
+          const bondDurations_: BondDuration[] =
             bondDurations ??
-            (await apiUtils.edge.pools.getSharePoolBondDurations.fetch({
-              poolId,
-              userOsmoAddress: address,
-            }));
+            (await queryClient.query(
+              api.edge.pools.getSharePoolBondDurations.queryOptions({
+                poolId,
+                userOsmoAddress: address,
+              })
+            ));
 
           const superfluidDuration = bondDurations_.find(({ superfluid }) =>
             Boolean(superfluid)
@@ -94,7 +98,8 @@ export function useSuperfluidPool(bondDurations?: BondDuration[]): {
     [
       account?.address,
       bondDurations,
-      apiUtils.edge.pools.getSharePoolBondDurations,
+      api,
+      queryClient,
       transactionContext,
       signAndBroadcast,
     ]

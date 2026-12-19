@@ -35,7 +35,7 @@ import { useFeatureFlags } from "~/hooks/use-feature-flags";
 import { useWallet } from "~/hooks/use-wallet";
 import { WalletSelectProvider } from "~/hooks/use-wallet-select";
 import { SEO } from "~/next-seo.config";
-import { api } from "~/utils/trpc";
+import { withTRPC } from "~/utils/trpc";
 
 // Note: for some reason, the above two icons were displaying black backgrounds when using sprite SVG.
 import dayjsLocaleEs from "../localizations/dayjs-locale-es.js";
@@ -201,4 +201,4 @@ const MainLayoutWrapper: FunctionComponent<{
   );
 };
 
-export default api.withTRPC(MyApp);
+export default withTRPC(MyApp);

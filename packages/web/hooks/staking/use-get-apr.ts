@@ -1,4 +1,6 @@
-import { api } from "~/utils/trpc";
+import { useQuery } from "@tanstack/react-query";
+
+import { useTRPC } from "~/utils/trpc";
 
 const getAprDateRange = () => {
   // average Numia's daily APR over the last 30 days
@@ -11,14 +13,16 @@ const getAprDateRange = () => {
 };
 
 export function useGetApr() {
+  const api = useTRPC();
   const { startDate, endDate } = getAprDateRange();
 
   // Undefined when the APR is unavailable, so it isn't shown as 0%.
-  const { data: stakingAPR, isLoading: isLoadingApr } =
-    api.edge.staking.getApr.useQuery({
+  const { data: stakingAPR, isLoading: isLoadingApr } = useQuery(
+    api.edge.staking.getApr.queryOptions({
       startDate,
       endDate,
-    });
+    })
+  );
 
   return { stakingAPR, isLoadingApr };
 }

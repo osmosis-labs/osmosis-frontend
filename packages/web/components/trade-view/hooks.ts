@@ -1,6 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * The canonical orderbook trading the two denoms, in either orientation.
@@ -16,8 +17,10 @@ export function useCanonicalOrderbookForPair({
   /** Use this orderbook pool instead of looking one up by pair. */
   poolId?: string;
 }) {
-  const { data: orderbooks, isLoading } =
-    api.edge.orderbooks.getPools.useQuery();
+  const api = useTRPC();
+  const { data: orderbooks, isLoading } = useQuery(
+    api.edge.orderbooks.getPools.queryOptions()
+  );
 
   const orderbook = useMemo(() => {
     if (poolId) return orderbooks?.find((ob) => ob.poolId === poolId);

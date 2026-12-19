@@ -6,9 +6,10 @@ import {
   type Pool,
 } from "@osmosis-labs/server";
 import { Dec } from "@osmosis-labs/unit";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /** Discriminated union describing a pool the user is about to create.
  *  Each arm carries the exact keys used to decide if an existing pool is an
@@ -301,6 +302,7 @@ export function useDuplicatePoolCheck({
   proposed: ProposedPool | null;
   enabled: boolean;
 }): DuplicatePoolCheckResult {
+  const api = useTRPC();
   const denoms = proposed ? getProposedDenoms(proposed) : [];
   const queryEnabled = enabled && denoms.length >= 2;
 
@@ -311,26 +313,28 @@ export function useDuplicatePoolCheck({
     hasNextPage,
     fetchNextPage,
     isError,
-  } = api.local.pools.getPools.useInfiniteQuery(
-    {
-      denoms,
-      limit: 100,
-      // Don't filter by min liquidity — a duplicate at $0 TVL is still a
-      // duplicate, and the user should know about it.
-      minLiquidityUsd: 0,
-    },
-    {
-      enabled: queryEnabled,
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      initialCursor: 0,
-      // Pool creation is irreversible and fee-bearing, so the check prefers
-      // freshness over cache reuse. A pool created seconds ago must surface
-      // here, not get hidden behind a stale-while-revalidate window.
-      staleTime: 0,
-      refetchOnMount: "always",
-      // expensive query, mirrors pools-table pattern
-      trpc: { context: { skipBatch: true } },
-    }
+  } = useInfiniteQuery(
+    api.local.pools.getPools.infiniteQueryOptions(
+      {
+        denoms,
+        limit: 100,
+        // Don't filter by min liquidity — a duplicate at $0 TVL is still a
+        // duplicate, and the user should know about it.
+        minLiquidityUsd: 0,
+      },
+      {
+        enabled: queryEnabled,
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        initialCursor: 0,
+        // Pool creation is irreversible and fee-bearing, so the check prefers
+        // freshness over cache reuse. A pool created seconds ago must surface
+        // here, not get hidden behind a stale-while-revalidate window.
+        staleTime: 0,
+        refetchOnMount: "always",
+        // expensive query, mirrors pools-table pattern
+        trpc: { context: { skipBatch: true } },
+      }
+    )
   );
 
   // Cap auto-pagination so a popular token (USDC, OSMO) can't trigger

@@ -6,6 +6,7 @@ import {
   PricePretty,
   RatePretty,
 } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { Duration } from "dayjs/plugin/duration";
 import Image from "next/image";
@@ -46,9 +47,10 @@ import {
 } from "~/modals";
 import { useUserSettingsStore } from "~/stores/user-settings-store";
 import { formatPretty } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const hideBalances = useUserSettingsStore((state) => state.hideBalances);
   const { isMobile } = useWindowSize();
@@ -70,45 +72,51 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
     data: userSharePool,
     isLoading: isLoadingUserSharePool,
     isRefetching: isRefetchingUserSharePool,
-  } = api.edge.pools.getUserSharePool.useQuery(
-    {
-      poolId: pool.id,
-      userOsmoAddress: address,
-    },
-    {
-      enabled: !isWalletLoading && Boolean(address),
-
-      // expensive query
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useQuery(
+    api.edge.pools.getUserSharePool.queryOptions(
+      {
+        poolId: pool.id,
+        userOsmoAddress: address,
       },
-    }
+      {
+        enabled: !isWalletLoading && Boolean(address),
+
+        // expensive query
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
-  const { data: sharePool } = api.edge.pools.getSharePool.useQuery({
-    poolId: pool.id,
-  });
+  const { data: sharePool } = useQuery(
+    api.edge.pools.getSharePool.queryOptions({
+      poolId: pool.id,
+    })
+  );
 
   const {
     data: bondDurations_,
     isLoading: isLoadingBondDurations,
     isRefetching: isRefetchingBondDurations,
-  } = api.edge.pools.getSharePoolBondDurations.useQuery(
-    {
-      poolId: pool.id,
-      userOsmoAddress: Boolean(address) ? address : undefined,
-    },
-    {
-      enabled: !isWalletLoading,
-
-      // expensive query
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useQuery(
+    api.edge.pools.getSharePoolBondDurations.queryOptions(
+      {
+        poolId: pool.id,
+        userOsmoAddress: Boolean(address) ? address : undefined,
       },
-    }
+      {
+        enabled: !isWalletLoading,
+
+        // expensive query
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
   const bondDurations = useMemo(
     () => bondDurations_ ?? ([] as BondDuration[]),

@@ -1,4 +1,5 @@
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { FunctionComponent } from "react";
 
@@ -14,11 +15,12 @@ import { RecentActivity } from "~/components/transactions/recent-activity/recent
 import { useDimension, useTranslation, useWalletSelect } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
 import { useUserSettingsStore } from "~/stores/user-settings-store";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { GetStartedWithOsmosis } from "./get-started-with-osmosis";
 
 export const PortfolioPage: FunctionComponent = () => {
+  const api = useTRPC();
   const { t } = useTranslation();
   const hideDust = useUserSettingsStore((state) => state.hideDust);
   const setHideDust = useUserSettingsStore((state) => state.setHideDust);
@@ -29,13 +31,15 @@ export const PortfolioPage: FunctionComponent = () => {
     data: allocation,
     isLoading: isLoadingAllocation,
     isFetched: isFetchedAllocation,
-  } = api.local.portfolio.getPortfolioAssets.useQuery(
-    {
-      address: address ?? "",
-    },
-    {
-      enabled: Boolean(isConnected && address),
-    }
+  } = useQuery(
+    api.local.portfolio.getPortfolioAssets.queryOptions(
+      {
+        address: address ?? "",
+      },
+      {
+        enabled: Boolean(isConnected && address),
+      }
+    )
   );
 
   const totalCap = allocation?.totalCap;

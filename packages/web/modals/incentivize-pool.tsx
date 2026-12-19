@@ -1,4 +1,5 @@
 import { CoinPretty, Dec, DecUtils, RatePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import dayjs from "dayjs";
 import { FunctionComponent, useEffect, useMemo, useState } from "react";
@@ -25,7 +26,7 @@ import { useDailyEpochCountdown } from "~/hooks/use-daily-epoch-countdown";
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase, ModalBaseProps } from "~/modals/base";
 import { formatPretty } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 const DEFAULT_NUM_EPOCHS = "30";
 
@@ -40,6 +41,7 @@ const DEFAULT_NUM_EPOCHS = "30";
 export const IncentivizePoolModal: FunctionComponent<
   { poolId: string; isConcentrated: boolean } & ModalBaseProps
 > = (props) => {
+  const api = useTRPC();
   const { poolId, isConcentrated } = props;
   const { t } = useTranslation();
   const { chainId } = OsmosisChainInfo;
@@ -48,7 +50,9 @@ export const IncentivizePoolModal: FunctionComponent<
 
   // Only used for the (non-critical) APR-against-TVL stat, which falls back to
   // a dash when absent. The message-shaping `isConcentrated` is a prop above.
-  const { data: pool } = api.local.pools.getPool.useQuery({ poolId });
+  const { data: pool } = useQuery(
+    api.local.pools.getPool.queryOptions({ poolId })
+  );
 
   const { selectedCurrency, setSelectedCurrency, config, createGauge } =
     useIncentivizePoolConfig();
@@ -60,9 +64,11 @@ export const IncentivizePoolModal: FunctionComponent<
   // Selection is keyed by coinMinimalDenom (via TokenSelect's
   // keyByMinimalDenom), so same-symbol assets (bridged variants) stay distinct
   // and resolve unambiguously in this irreversible flow.
-  const { data: userBalances } = api.local.balances.getUserBalances.useQuery(
-    { bech32Address: address },
-    { enabled: Boolean(address) }
+  const { data: userBalances } = useQuery(
+    api.local.balances.getUserBalances.queryOptions(
+      { bech32Address: address },
+      { enabled: Boolean(address) }
+    )
   );
   const selectableTokens = useMemo(
     () =>
@@ -88,8 +94,9 @@ export const IncentivizePoolModal: FunctionComponent<
 
   // Lock-duration choices for share pools; concentrated pools use the
   // chain's no-lock gauge instead.
-  const { data: lockableDurationsRaw } =
-    api.edge.pools.getLockableDurations.useQuery();
+  const { data: lockableDurationsRaw } = useQuery(
+    api.edge.pools.getLockableDurations.queryOptions()
+  );
   // Only the longest lockup (14 days) is promoted for external incentives —
   // shorter gauges fragment rewards across durations for no benefit.
   const fixedDuration = useMemo(
@@ -106,8 +113,8 @@ export const IncentivizePoolModal: FunctionComponent<
   // param; 1 hour is the promoted default, 24 hours suits stable pairs. When
   // the param can't be fetched, fall back to the mainnet-standard set so all
   // options still render rather than collapsing to a single button.
-  const { data: authorizedUptimes } =
-    api.local.concentratedLiquidity.getClParams.useQuery(undefined, {
+  const { data: authorizedUptimes } = useQuery(
+    api.local.concentratedLiquidity.getClParams.queryOptions(undefined, {
       select: ({ authorizedUptimes }) => {
         // Duration strings like "0.000000001s", "60s", "3600s", "86400s".
         const parsed = (authorizedUptimes ?? [])
@@ -116,7 +123,8 @@ export const IncentivizePoolModal: FunctionComponent<
         // undefined (not an empty array) so the `?? fallback` below fires.
         return parsed.length > 0 ? parsed : undefined;
       },
-    });
+    })
+  );
   const uptimeOptions = authorizedUptimes ?? FALLBACK_UPTIMES_SECONDS;
   const [uptimeSeconds, setUptimeSeconds] = useState(3600);
   useEffect(() => {

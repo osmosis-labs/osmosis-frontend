@@ -1,11 +1,12 @@
 import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
 import { prepareCollectAllPositionsRewardsMsgs } from "@osmosis-labs/tx";
 import { Dec, PricePretty } from "@osmosis-labs/unit";
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { useWallet } from "~/hooks/use-wallet";
 import { useWalletSelect } from "~/hooks/use-wallet-select";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 /**
  * Collects spread rewards and incentives from every CL position the user holds
@@ -13,11 +14,12 @@ import { api } from "~/utils/trpc";
  * only check that the sender owns each position, so one tx can span pools.
  */
 export function useCollectAllRewards({ forPoolId }: { forPoolId?: string }) {
+  const api = useTRPC();
   const { address, signAndBroadcast, transactionContext } = useWallet();
   const { isLoading: isWalletLoading } = useWalletSelect();
 
-  const { data: positions } =
-    api.local.concentratedLiquidity.getUserPositions.useQuery(
+  const { data: positions } = useQuery(
+    api.local.concentratedLiquidity.getUserPositions.queryOptions(
       {
         userOsmoAddress: address ?? "",
         forPoolId,
@@ -32,7 +34,8 @@ export function useCollectAllRewards({ forPoolId }: { forPoolId?: string }) {
           },
         },
       }
-    );
+    )
+  );
 
   const claimableSpreadRewardPositions = useMemo(
     () =>

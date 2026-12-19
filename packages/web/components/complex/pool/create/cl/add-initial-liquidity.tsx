@@ -3,6 +3,7 @@ import { prepareCreateConcentratedLiquidityInitialFullRangePositionMsg } from "@
 import { MinimalAsset } from "@osmosis-labs/types";
 import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
 import { isValidNumericalRawInput } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import classNames from "classnames";
 import { useState } from "react";
 
@@ -14,7 +15,7 @@ import { EntityImage } from "~/components/ui/entity-image";
 import { useWallet } from "~/hooks/use-wallet";
 import { formatPretty } from "~/utils/formatter";
 import { getLogoURIs } from "~/utils/logo-uri";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 interface AddInitialLiquidityProps {
   poolId: string;
@@ -47,39 +48,46 @@ export const AddInitialLiquidity = ({
   poolId,
   onClose,
 }: AddInitialLiquidityProps) => {
+  const api = useTRPC();
   const [baseAmount, setBaseAmount] = useState<string>();
   const [quoteAmount, setQuoteAmount] = useState<string>();
 
   const [isTxLoading, setIsTxLoading] = useState(false);
   const { address, signAndBroadcast, transactionContext } = useWallet();
 
-  const { data: quoteUsdValue } = api.edge.assets.getAssetPrice.useQuery(
-    {
-      coinMinimalDenom: selectedQuote?.token.coinMinimalDenom ?? "",
-    },
-    { enabled: !!selectedQuote?.token.coinMinimalDenom }
+  const { data: quoteUsdValue } = useQuery(
+    api.edge.assets.getAssetPrice.queryOptions(
+      {
+        coinMinimalDenom: selectedQuote?.token.coinMinimalDenom ?? "",
+      },
+      { enabled: !!selectedQuote?.token.coinMinimalDenom }
+    )
   );
 
   const {
     data: baseAssetBalanceData,
     isLoading: isLoadingBaseAssetBalanceData,
-  } = api.edge.assets.getUserAsset.useQuery(
-    {
-      userOsmoAddress: address ?? "",
-      findMinDenomOrSymbol: selectedBase?.token.coinMinimalDenom ?? "",
-    },
-    { enabled: !!address }
+  } = useQuery(
+    api.edge.assets.getUserAsset.queryOptions(
+      {
+        userOsmoAddress: address ?? "",
+        findMinDenomOrSymbol: selectedBase?.token.coinMinimalDenom ?? "",
+      },
+      { enabled: !!address }
+    )
   );
 
   const {
     data: quoteAssetBalanceData,
     isLoading: isLoadingQuoteAssetBalanceData,
-  } = api.edge.assets.getUserAsset.useQuery(
-    {
-      userOsmoAddress: address ?? "",
-      findMinDenomOrSymbol: selectedQuote?.token.coinMinimalDenom ?? "",
-    },
-    { enabled: !!address }
+  } = useQuery(
+    api.edge.assets.getUserAsset.queryOptions(
+      {
+        userOsmoAddress: address ?? "",
+        findMinDenomOrSymbol: selectedQuote?.token.coinMinimalDenom ?? "",
+      },
+      { enabled: !!address }
+    )
   );
 
   if (!selectedBase || !selectedQuote) return;

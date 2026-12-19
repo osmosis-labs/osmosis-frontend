@@ -5,6 +5,7 @@ import {
 } from "@headlessui/react";
 import { CoinPretty, PricePretty } from "@osmosis-labs/unit";
 import { isNil, shorten } from "@osmosis-labs/utils";
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { FunctionComponent, useEffect, useState } from "react";
@@ -20,7 +21,7 @@ import { useTranslation, useWindowSize } from "~/hooks";
 import { useClipboard } from "~/hooks/use-clipboard";
 import type { BridgeChainWithDisplayInfo } from "~/server/api/routers/bridge-transfer";
 import { formatPretty } from "~/utils/formatter";
-import { api } from "~/utils/trpc";
+import { useTRPC } from "~/utils/trpc";
 
 import { QueryRemainingTime } from "./query-remaining-time";
 import {
@@ -82,6 +83,7 @@ export const ReviewScreen: FunctionComponent<ConfirmationScreenProps> = ({
 
   isManualAddress,
 }) => {
+  const api = useTRPC();
   const { t } = useTranslation();
 
   // A high-loss warning intentionally *enables* the confirm button
@@ -133,8 +135,8 @@ export const ReviewScreen: FunctionComponent<ConfirmationScreenProps> = ({
     ? t("transfer.quoteProviderUnavailableDescription")
     : t("transfer.noQuotesAvailableDescription");
 
-  const { data: assetsInOsmosis } =
-    api.edge.assets.getBridgeAssetWithVariants.useQuery(
+  const { data: assetsInOsmosis } = useQuery(
+    api.edge.assets.getBridgeAssetWithVariants.queryOptions(
       {
         findMinDenomOrSymbol: selectedDenom!,
       },
@@ -143,7 +145,8 @@ export const ReviewScreen: FunctionComponent<ConfirmationScreenProps> = ({
         gcTime: 10 * 60 * 1000, // 10 minutes
         staleTime: 10 * 60 * 1000, // 10 minutes
       }
-    );
+    )
+  );
 
   // Find the asset variant or default to the first asset in the list for display metadata
   const fromVariantAsset =

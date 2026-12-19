@@ -1,7 +1,7 @@
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import type { Search } from "@osmosis-labs/server";
 import type { SortDirection } from "@osmosis-labs/utils";
-import { keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import {
   CellContext,
   createColumnHelper,
@@ -52,7 +52,7 @@ import {
   depositHaltReasonKey,
   withdrawalHaltReasonKey,
 } from "~/utils/halt-reasons";
-import { api, RouterInputs, RouterOutputs } from "~/utils/trpc";
+import { RouterInputs, RouterOutputs, useTRPC } from "~/utils/trpc";
 
 import { Icon } from "../assets";
 import { PriceChange } from "../assets/price";
@@ -73,6 +73,7 @@ export const PortfolioAssetBalancesTable: FunctionComponent<{
   hideDust: boolean;
   setHideDust: (value: boolean) => void;
 }> = ({ tableTopPadding = 0, hideDust, setHideDust }) => {
+  const api = useTRPC();
   const { watchListDenoms, toggleWatchAssetDenom } = useUserWatchlist();
 
   const showUnverifiedAssetsFromStore = useUserSettingsStore(
@@ -132,30 +133,32 @@ export const PortfolioAssetBalancesTable: FunctionComponent<{
     isPlaceholderData,
     isFetchingNextPage,
     fetchNextPage,
-  } = api.edge.assets.getUserBridgeAssets.useInfiniteQuery(
-    {
-      userOsmoAddress: address,
-      limit: 50,
-      search: searchQuery,
-      // ranks watchlisted assets up in search results
-      watchListDenoms: searchQuery ? watchListDenoms : undefined,
-      onlyVerified: !searchQuery && showUnverifiedAssets === false,
-      includePreview: showPreviewAssets,
-      sort,
-    },
-    {
-      enabled: !isLoadingWallet && Boolean(address),
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      initialCursor: 0,
-      placeholderData: keepPreviousData,
-
-      // expensive query
-      trpc: {
-        context: {
-          skipBatch: true,
-        },
+  } = useInfiniteQuery(
+    api.edge.assets.getUserBridgeAssets.infiniteQueryOptions(
+      {
+        userOsmoAddress: address,
+        limit: 50,
+        search: searchQuery,
+        // ranks watchlisted assets up in search results
+        watchListDenoms: searchQuery ? watchListDenoms : undefined,
+        onlyVerified: !searchQuery && showUnverifiedAssets === false,
+        includePreview: showPreviewAssets,
+        sort,
       },
-    }
+      {
+        enabled: !isLoadingWallet && Boolean(address),
+        getNextPageParam: (lastPage) => lastPage.nextCursor,
+        initialCursor: 0,
+        placeholderData: keepPreviousData,
+
+        // expensive query
+        trpc: {
+          context: {
+            skipBatch: true,
+          },
+        },
+      }
+    )
   );
 
   const assetsData = useMemo(
