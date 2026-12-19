@@ -10,7 +10,7 @@ module.exports = {
   },
   transform: swcTransform,
   transformIgnorePatterns: [
-    "node_modules/(?!(superjson|msw|@mswjs|@open-draft|rettime|until-async)/)",
+    "node_modules/(?!(superjson|msw|@msw|@mswjs|cookie|@open-draft|rettime|until-async)/)",
   ],
   watchPlugins: [
     "jest-watch-typeahead/filename",

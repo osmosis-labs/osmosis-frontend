@@ -1,4 +1,4 @@
-import Fuse from "fuse.js";
+import Fuse, { type FuseOptionKey } from "fuse.js";
 
 import { DataProcessor } from "~/hooks/data/types";
 
@@ -10,7 +10,7 @@ export class DataFilter<TData> implements DataProcessor<TData[]> {
 
   constructor(
     readonly data: TData[],
-    keys?: Fuse.FuseOptionKey<TData>[]
+    keys?: FuseOptionKey<TData>[]
   ) {
     this.searcher = new Fuse(data, {
       keys,

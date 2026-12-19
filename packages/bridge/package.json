@@ -35,13 +35,13 @@
     "@osmosis-labs/unit": "0.10.24-ibc.go.v7.hot.fix",
     "@osmosis-labs/utils": "^1.0.0",
     "long": "^5.2.3",
-    "lru-cache": "^10.0.1",
+    "lru-cache": "^11.6.0",
     "viem": "~2.41.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {
     "jest": "^30.5.2",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "typescript": "6.0.3"
   },

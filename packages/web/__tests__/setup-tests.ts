@@ -119,7 +119,7 @@ beforeEach(() => {
   jest.requireActual("~/__tests__/feature-flags-mock").setMockFeatureFlags({});
 });
 
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(async () => {
   // Unmount observers first, then cancel queries and settle registry loads while
   // this test's handlers are still installed. RTL's own cleanup is idempotent.

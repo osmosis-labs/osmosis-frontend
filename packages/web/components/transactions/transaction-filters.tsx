@@ -1,4 +1,4 @@
-import Fuse from "fuse.js";
+import type { FuseOptionKey } from "fuse.js";
 import {
   parseAsArrayOf,
   parseAsString,
@@ -27,7 +27,7 @@ function getTransactionKind(tx: HistoryTransaction): TransactionKind {
 }
 
 /** What a search query matches: asset symbols, chain names and provider. */
-const SEARCH_KEYS: Fuse.FuseOptionKey<HistoryTransaction>[] = [
+const SEARCH_KEYS: FuseOptionKey<HistoryTransaction>[] = [
   {
     name: "assets",
     getFn: (tx) => {

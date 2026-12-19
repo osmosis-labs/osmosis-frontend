@@ -58,6 +58,8 @@ const defaultOptions: DeepPartial<TimeChartOptions> = {
     },
     textColor: theme.colors.osmoverse[500],
     fontSize: 12,
+    // v5 shows a TradingView logo by default; v4.1 (our previous version) had none.
+    attributionLogo: false,
   },
   grid: { horzLines: { visible: false }, vertLines: { visible: false } },
   rightPriceScale: {

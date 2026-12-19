@@ -17,13 +17,16 @@ import { normalizeUrl, truncate } from "@osmosis-labs/utils";
 import { RankingInfo, rankItem } from "@tanstack/match-sorter-utils";
 import {
   CellContext,
+  columnFilteringFeature,
+  createFilteredRowModel,
   FilterFn,
-  getCoreRowModel,
-  getFilteredRowModel,
+  flexRender,
+  globalFilteringFeature,
+  rowSelectionFeature,
   RowSelectionState,
-  useReactTable,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
-import { flexRender } from "@tanstack/react-table";
 import classNames from "classnames";
 import {
   Fragment,
@@ -80,12 +83,12 @@ declare module "@tanstack/table-core" {
   }
 }
 
-const fuzzyFilter: FilterFn<any> = (row, columnId, value, addMeta) => {
+const fuzzyFilter: FilterFn<any, any> = (row, columnId, value, addMeta) => {
   // Rank the item
   const itemRank = rankItem(row.getValue(columnId), value);
 
   // Store the itemRank info
-  addMeta({
+  addMeta?.({
     itemRank,
   });
 
@@ -109,6 +112,19 @@ type FormattedValidator = {
   /** Among the largest validators holding the first third of bonded stake. */
   isTopThird: boolean;
 };
+
+const validatorSquadTableFeatures = tableFeatures({
+  rowSelectionFeature,
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+});
+
+type ValidatorCellContext = CellContext<
+  typeof validatorSquadTableFeatures,
+  FormattedValidator,
+  FormattedValidator
+>;
 
 interface ValidatorSquadModalProps extends ModalBaseProps {
   usersValidatorsMap: Map<string, Staking.Delegation>;
@@ -137,6 +153,9 @@ export const ValidatorSquadModal: FunctionComponent<
   usersValidatorSetPreferenceMap,
   isRedelegating = false,
 }) => {
+  // The compiler skipped this component under useReactTable (v8). Keep it
+  // that way: the table instance is stable while its row model changes.
+  "use no memo";
   // chain
   const { chainId } = OsmosisChainInfo;
 
@@ -387,9 +406,7 @@ export const ValidatorSquadModal: FunctionComponent<
       columns: [
         {
           id: "select",
-          cell: (
-            props: CellContext<FormattedValidator, FormattedValidator>
-          ) => (
+          cell: (props: ValidatorCellContext) => (
             <div className="flex h-full items-center justify-center">
               <Checkbox
                 checked={props.row.getIsSelected()}
@@ -403,9 +420,7 @@ export const ValidatorSquadModal: FunctionComponent<
           id: "validatorName",
           accessorKey: "validatorName",
           header: () => t("stake.validatorSquad.column.validator"),
-          cell: (
-            props: CellContext<FormattedValidator, FormattedValidator>
-          ) => {
+          cell: (props: ValidatorCellContext) => {
             const formattedWebsite = props.row.original.formattedWebsite;
             const website = props.row.original.website;
 
@@ -475,9 +490,7 @@ export const ValidatorSquadModal: FunctionComponent<
           id: "myStake",
           accessorKey: "myStake",
           header: () => t("stake.validatorSquad.column.myStake"),
-          cell: (
-            props: CellContext<FormattedValidator, FormattedValidator>
-          ) => {
+          cell: (props: ValidatorCellContext) => {
             const formattedMyStake = props.row.original.formattedMyStake;
 
             return (
@@ -493,9 +506,7 @@ export const ValidatorSquadModal: FunctionComponent<
           id: "votingPower",
           accessorKey: "votingPower",
           header: () => t("stake.validatorSquad.column.votingPower"),
-          cell: (
-            props: CellContext<FormattedValidator, FormattedValidator>
-          ) => {
+          cell: (props: ValidatorCellContext) => {
             const formattedVotingPower =
               props.row.original.formattedVotingPower;
 
@@ -510,9 +521,7 @@ export const ValidatorSquadModal: FunctionComponent<
           id: "commissions",
           accessorKey: "commissions",
           header: () => t("stake.validatorSquad.column.commission"),
-          cell: (
-            props: CellContext<FormattedValidator, FormattedValidator>
-          ) => {
+          cell: (props: ValidatorCellContext) => {
             const formattedCommissions =
               props.row.original.formattedCommissions;
 
@@ -527,8 +536,8 @@ export const ValidatorSquadModal: FunctionComponent<
     },
   ];
 
-  // eslint-disable-next-line hooks-compat/incompatible-library -- TanStack Table v8 is not compiler-compatible; the compiler skips this component, which is the intended behavior.
-  const table = useReactTable({
+  const table = useTable({
+    features: validatorSquadTableFeatures,
     data,
     columns,
     state: {
@@ -540,11 +549,8 @@ export const ValidatorSquadModal: FunctionComponent<
     // key selection by validator so it survives rows being shown or hidden
     getRowId: (row) => row.operatorAddress,
     enableRowSelection: (row) => !row.original.inactiveStatus,
-    // the order is fixed and built into data
-    enableSorting: false,
+    // the order is fixed and built into data (no sorting feature)
     onRowSelectionChange: setRowSelection,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
   });
 
   // matches the user's valsetpref (if any) to the table model, and sets default checkboxes accordingly via id
@@ -555,6 +561,7 @@ export const ValidatorSquadModal: FunctionComponent<
       usersValidatorSetPreferenceMap.keys()
     );
 
+    // eslint-disable-next-line hooks-compat/set-state-in-effect -- Pre-existing; surfaced once useReactTable stopped short-circuiting the compiler lint. The component opts out with "use no memo".
     setRowSelection((currentRowSelection) => {
       const defaultRowSelection = { ...currentRowSelection };
 
@@ -601,6 +608,7 @@ export const ValidatorSquadModal: FunctionComponent<
     if (!isOpen) {
       // the modal stays mounted, so don't carry one opening's selection
       // into the next
+      // eslint-disable-next-line hooks-compat/set-state-in-effect -- Pre-existing; surfaced once useReactTable stopped short-circuiting the compiler lint. The component opts out with "use no memo".
       setRowSelection({});
       return;
     }
@@ -844,7 +852,7 @@ export const ValidatorSquadModal: FunctionComponent<
               </tr>
             ) : (
               rows.map((row, index) => {
-                const cells = row?.getVisibleCells();
+                const cells = row?.getAllCells();
                 const rowElement = (
                   <tr
                     key={row?.id}

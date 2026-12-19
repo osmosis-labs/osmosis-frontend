@@ -1,5 +1,6 @@
 import {
   AreaData,
+  AreaSeries,
   AreaSeriesOptions,
   AreaStyleOptions,
   DeepPartial,
@@ -29,7 +30,7 @@ export class AreaChartController<
 
     if (params.series && params.series.length > 0) {
       for (const s of params.series) {
-        const series = this.api.addAreaSeries(s.options);
+        const series = this.api.addSeries(AreaSeries, s.options);
         series.setData(s.data);
 
         this.series.push(series);
