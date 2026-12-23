@@ -465,9 +465,12 @@
       "startButton": "Începeți tranzacționarea cu 1 clic",
       "editSessionButton": "Salvează modificările",
       "endingSession": "Încheierea sesiunii",
-      "otherSession": {
-        "description": "O sesiune de tranzacționare cu 1 clic pornită în alt browser sau pe alt dispozitiv este încă activă timp de {time}. Acest browser nu o poate folosi.",
-        "endButton": "Încheie acea sesiune"
+      "otherSessions": {
+        "title": "Alte sesiuni active ({count})",
+        "description": "Pornite în alt browser sau pe alt dispozitiv. Acest browser nu le poate folosi.",
+        "endsIn": "Se încheie în {time}",
+        "spentToday": "{spent} din {limit} cheltuit azi",
+        "endButton": "Încheie sesiunea"
       },
       "feeToDisable": "Taxă pentru dezactivarea tranzacționării cu 1 clic:",
       "spendLimitScreen": {

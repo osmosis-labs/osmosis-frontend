@@ -1,9 +1,14 @@
+import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
+import { Dec, DecUtils, PricePretty } from "@osmosis-labs/unit";
 import dayjs from "dayjs";
 import { useMemo } from "react";
 
 import { displayErrorRemovingSessionToast } from "~/components/alert/one-click-trading-toasts";
 import { isRejectedTxErrorMessage } from "~/components/alert/prettify";
-import { OneClickTradingSettings } from "~/components/one-click-trading/one-click-trading-settings";
+import {
+  OneClickTradingSettings,
+  OrphanedOneClickTradingSession,
+} from "~/components/one-click-trading/one-click-trading-settings";
 import { useOneClickTradingParams, useOneClickTradingSession } from "~/hooks";
 import { useCreateOneClickTradingSession } from "~/hooks/mutations/one-click-trading";
 import { getOrphanedOneClickTradingSessions } from "~/hooks/mutations/one-click-trading/use-create-one-click-trading-session";
@@ -69,6 +74,14 @@ export const ProfileOneClickTradingSettings = ({
     oneClickTradingInfo?.publicKey,
     shouldFetchOrphanedSessions,
   ]);
+  const orphanedSessionsSpent = api.useQueries((t) =>
+    orphanedSessions.map(({ id }) =>
+      t.local.oneClickTrading.getAmountSpent(
+        { userOsmoAddress: address ?? "", authenticatorId: id },
+        { enabled: !!address, staleTime: 15_000, retry: false }
+      )
+    )
+  );
   const removeOrphanedSessions = useRemoveOrphanedOneClickTradingSessions({
     queryOptions: {
       onError: (e) => {
@@ -97,6 +110,23 @@ export const ProfileOneClickTradingSettings = ({
     oneClickTradingInfo,
     defaultIsOneClickEnabled: isOneClickTradingEnabled ? true : false,
   });
+
+  const orphanedSessionRows: OrphanedOneClickTradingSession[] = orphanedSessions
+    .map(({ id, endUnix, limit }, index) => ({
+      id,
+      endUnix,
+      spendLimit:
+        limit !== undefined && spendLimitTokenDecimals !== undefined
+          ? new PricePretty(
+              DEFAULT_VS_CURRENCY,
+              new Dec(limit).quo(
+                DecUtils.getTenExponentN(spendLimitTokenDecimals)
+              )
+            )
+          : undefined,
+      amountSpent: orphanedSessionsSpent[index]?.data?.amountSpent,
+    }))
+    .sort((a, b) => a.endUnix - b.endUnix);
 
   return (
     <OneClickTradingSettings
@@ -168,17 +198,15 @@ export const ProfileOneClickTradingSettings = ({
         );
       }}
       isEndingSession={removeSession.isPending}
-      orphanedSessionEndUnix={
-        orphanedSessions.length > 0
-          ? Math.max(...orphanedSessions.map(({ endUnix }) => endUnix))
+      orphanedSessions={orphanedSessionRows}
+      onEndOrphanedSession={(id) =>
+        removeOrphanedSessions.mutate({ authenticatorIds: [id] })
+      }
+      endingOrphanedSessionId={
+        removeOrphanedSessions.isPending
+          ? removeOrphanedSessions.variables?.authenticatorIds[0]
           : undefined
       }
-      onEndOrphanedSessions={() =>
-        removeOrphanedSessions.mutate({
-          authenticatorIds: orphanedSessions.map(({ id }) => id),
-        })
-      }
-      isEndingOrphanedSessions={removeOrphanedSessions.isPending}
     />
   );
 };

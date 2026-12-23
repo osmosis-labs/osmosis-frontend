@@ -65,13 +65,14 @@ function isAuthenticatorOneClickTradingSession({
 }
 
 /**
- * Session end, in unix seconds, read from the spend-limit `time_limit` of a
- * 1-Click Trading authenticator. Undefined when the authenticator isn't a 1CT
- * session or its end can't be read.
+ * Session end (unix seconds) and daily spend limit (quote denom base units),
+ * read from the spend-limit params of a 1-Click Trading authenticator.
+ * Undefined when the authenticator isn't a 1CT session or its end can't be
+ * read. `limit` is undefined when it can't be read.
  */
-function getOneClickTradingSessionEndUnix(
+function getOneClickTradingSessionTerms(
   authenticator: ParsedAuthenticator
-): number | undefined {
+): { endUnix: number; limit?: string } | undefined {
   if (
     authenticator.type !== "AllOf" ||
     !isAuthenticatorOneClickTradingSession({ authenticator })
@@ -87,8 +88,20 @@ function getOneClickTradingSessionEndUnix(
   const end: unknown = spendLimit?.params?.time_limit?.end;
   if (typeof end !== "string" || !/^\d+$/.test(end)) return undefined;
 
-  return unixNanoSecondsToSeconds(end);
+  const limit: unknown = spendLimit?.params?.limit;
+
+  return {
+    endUnix: unixNanoSecondsToSeconds(end),
+    limit: typeof limit === "string" && /^\d+$/.test(limit) ? limit : undefined,
+  };
 }
+
+type OneClickTradingSessionSummary = {
+  id: string;
+  endUnix: number;
+  /** Daily spend limit in quote denom base units, if readable. */
+  limit?: string;
+};
 
 /**
  * Splits the account's 1-Click Trading authenticators that don't belong to the
@@ -105,14 +118,14 @@ export function getOrphanedOneClickTradingSessions({
   currentPublicKey?: string;
   nowUnixSeconds: number;
 }) {
-  const live: { id: string; endUnix: number }[] = [];
-  const expired: { id: string; endUnix: number }[] = [];
+  const live: OneClickTradingSessionSummary[] = [];
+  const expired: OneClickTradingSessionSummary[] = [];
 
   for (const authenticator of authenticators) {
     if (authenticator.type !== "AllOf") continue;
 
-    const endUnix = getOneClickTradingSessionEndUnix(authenticator);
-    if (endUnix === undefined) continue;
+    const terms = getOneClickTradingSessionTerms(authenticator);
+    if (terms === undefined) continue;
 
     const publicKey = authenticator.subAuthenticators.find(
       (sub) => sub.type === "SignatureVerification"
@@ -125,9 +138,9 @@ export function getOrphanedOneClickTradingSessions({
       continue;
     }
 
-    (endUnix > nowUnixSeconds ? live : expired).push({
+    (terms.endUnix > nowUnixSeconds ? live : expired).push({
       id: authenticator.id,
-      endUnix,
+      ...terms,
     });
   }
 

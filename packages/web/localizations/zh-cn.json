@@ -465,9 +465,12 @@
       "startButton": "开始一键交易",
       "editSessionButton": "保存更改",
       "endingSession": "结束会议",
-      "otherSession": {
-        "description": "在其他浏览器或设备上启动的一键交易会话仍将有效 {time}。此浏览器无法使用该会话。",
-        "endButton": "结束该会话"
+      "otherSessions": {
+        "title": "其他活跃会话 ({count})",
+        "description": "在其他浏览器或设备上启动。此浏览器无法使用这些会话。",
+        "endsIn": "{time}后结束",
+        "spentToday": "今日已花费 {spent} / {limit}",
+        "endButton": "结束会话"
       },
       "feeToDisable": "禁用一键交易的费用：",
       "spendLimitScreen": {

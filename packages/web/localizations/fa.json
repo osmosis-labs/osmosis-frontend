@@ -465,9 +465,12 @@
       "startButton": "شروع تجارت با 1 کلیک",
       "editSessionButton": "ذخیره تغییرات",
       "endingSession": "پایان جلسه",
-      "otherSession": {
-        "description": "یک جلسه معامله با یک کلیک که در مرورگر یا دستگاه دیگری شروع شده، هنوز به مدت {time} فعال است. این مرورگر نمی‌تواند از آن استفاده کند.",
-        "endButton": "پایان آن جلسه"
+      "otherSessions": {
+        "title": "جلسه‌های فعال دیگر ({count})",
+        "description": "در مرورگر یا دستگاه دیگری شروع شده‌اند. این مرورگر نمی‌تواند از آن‌ها استفاده کند.",
+        "endsIn": "پایان در {time}",
+        "spentToday": "{spent} از {limit} امروز خرج شده",
+        "endButton": "پایان جلسه"
       },
       "feeToDisable": "هزینه غیرفعال کردن تجارت 1 کلیک:",
       "spendLimitScreen": {

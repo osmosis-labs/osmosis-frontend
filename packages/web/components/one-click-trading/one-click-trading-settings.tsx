@@ -1,9 +1,8 @@
 import { makeRemoveAuthenticatorMsg } from "@osmosis-labs/tx";
 import { OneClickTradingTransactionParams } from "@osmosis-labs/types";
-import { Dec } from "@osmosis-labs/unit";
+import { Dec, PricePretty } from "@osmosis-labs/unit";
 import {
   InsufficientBalanceForFeeError,
-  isNil,
   noop,
   runIfFn,
 } from "@osmosis-labs/utils";
@@ -65,10 +64,18 @@ type BaseOneClickTradingSettingsProps = {
   isEndingSession?: boolean;
   hideBackButton?: boolean;
   hasExistingSession?: boolean;
-  /** Latest end (unix seconds) of live 1CT sessions this browser can't use. */
-  orphanedSessionEndUnix?: number;
-  onEndOrphanedSessions?: () => void;
-  isEndingOrphanedSessions?: boolean;
+  /** Live 1CT sessions on the account that this browser can't use. */
+  orphanedSessions?: OrphanedOneClickTradingSession[];
+  onEndOrphanedSession?: (authenticatorId: string) => void;
+  endingOrphanedSessionId?: string;
+};
+
+export type OrphanedOneClickTradingSession = {
+  id: string;
+  /** Session end, unix seconds. */
+  endUnix: number;
+  spendLimit?: PricePretty;
+  amountSpent?: PricePretty;
 };
 
 type StandaloneProps = BaseOneClickTradingSettingsProps & {
@@ -145,9 +152,9 @@ export const OneClickTradingSettings = ({
   hideBackButton,
   hasExistingSession,
   onEndSession,
-  orphanedSessionEndUnix,
-  onEndOrphanedSessions,
-  isEndingOrphanedSessions,
+  orphanedSessions = [],
+  onEndOrphanedSession,
+  endingOrphanedSessionId,
   onClose,
   standalone = true,
   externalChanges = [],
@@ -388,43 +395,85 @@ export const OneClickTradingSettings = ({
                   </div>
                 )}
 
-                {standalone && !isNil(orphanedSessionEndUnix) && (
+                {standalone && orphanedSessions.length > 0 && (
                   <div className="px-8">
-                    <div className="flex gap-3 rounded-2xl border border-osmoverse-700 p-4">
-                      <Icon
-                        id="alert-circle"
-                        width={20}
-                        height={20}
-                        className="mt-1 min-w-[20px] text-osmoverse-300"
-                      />
-                      <div className="flex flex-col items-start gap-2">
-                        <span className="subtitle2 text-osmoverse-300">
-                          {t(
-                            "oneClickTrading.settings.otherSession.description",
-                            {
-                              time: displayHumanizedTime({
-                                humanizedTime: humanizeTime(
-                                  dayjs.unix(orphanedSessionEndUnix)
-                                ),
-                                t,
-                              }),
-                            }
-                          )}
-                        </span>
-                        <Button
-                          variant="link"
-                          size="sm"
-                          className="h-auto px-0 text-wosmongton-200"
-                          disabled={isEndingOrphanedSessions || isSendingTx}
-                          onClick={onEndOrphanedSessions}
-                        >
-                          {isEndingOrphanedSessions ? (
-                            <Spinner className="text-wosmongton-200" />
-                          ) : (
-                            t("oneClickTrading.settings.otherSession.endButton")
-                          )}
-                        </Button>
+                    <div className="flex flex-col gap-3 rounded-2xl border border-osmoverse-700 p-4">
+                      <div className="flex gap-3">
+                        <Icon
+                          id="alert-circle"
+                          width={20}
+                          height={20}
+                          className="mt-1 min-w-[20px] text-osmoverse-300"
+                        />
+                        <div className="flex flex-col gap-1">
+                          <span className="subtitle1 text-white-full">
+                            {t("oneClickTrading.settings.otherSessions.title", {
+                              count: orphanedSessions.length.toString(),
+                            })}
+                          </span>
+                          <span className="body2 text-osmoverse-300">
+                            {t(
+                              "oneClickTrading.settings.otherSessions.description"
+                            )}
+                          </span>
+                        </div>
                       </div>
+                      <ul className="flex flex-col divide-y divide-osmoverse-700">
+                        {orphanedSessions.map((session) => (
+                          <li
+                            key={session.id}
+                            className="flex items-center justify-between gap-3 py-3 last:pb-0"
+                          >
+                            <div className="flex flex-col gap-1">
+                              <span className="subtitle2 text-osmoverse-100">
+                                {t(
+                                  "oneClickTrading.settings.otherSessions.endsIn",
+                                  {
+                                    time: displayHumanizedTime({
+                                      humanizedTime: humanizeTime(
+                                        dayjs.unix(session.endUnix)
+                                      ),
+                                      t,
+                                    }),
+                                  }
+                                )}
+                              </span>
+                              {session.spendLimit && session.amountSpent && (
+                                <span className="body2 text-osmoverse-300">
+                                  {t(
+                                    "oneClickTrading.settings.otherSessions.spentToday",
+                                    {
+                                      spent: formatSpendLimit(
+                                        session.amountSpent
+                                      ),
+                                      limit: formatSpendLimit(
+                                        session.spendLimit
+                                      ),
+                                    }
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                            <Button
+                              variant="link"
+                              size="sm"
+                              className="h-auto shrink-0 px-0 text-wosmongton-200"
+                              disabled={
+                                !!endingOrphanedSessionId || isSendingTx
+                              }
+                              onClick={() => onEndOrphanedSession?.(session.id)}
+                            >
+                              {endingOrphanedSessionId === session.id ? (
+                                <Spinner className="text-wosmongton-200" />
+                              ) : (
+                                t(
+                                  "oneClickTrading.settings.otherSessions.endButton"
+                                )
+                              )}
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
                 )}

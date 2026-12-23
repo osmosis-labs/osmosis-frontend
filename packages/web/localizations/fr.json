@@ -465,9 +465,12 @@
       "startButton": "Commencez le trading en 1 clic",
       "editSessionButton": "Sauvegarder les modifications",
       "endingSession": "Fin de la séance",
-      "otherSession": {
-        "description": "Une session de Trading en 1 clic démarrée dans un autre navigateur ou sur un autre appareil est encore active pendant {time}. Ce navigateur ne peut pas l'utiliser.",
-        "endButton": "Mettre fin à cette session"
+      "otherSessions": {
+        "title": "Autres sessions actives ({count})",
+        "description": "Démarrées dans un autre navigateur ou sur un autre appareil. Ce navigateur ne peut pas les utiliser.",
+        "endsIn": "Se termine dans {time}",
+        "spentToday": "{spent} sur {limit} dépensés aujourd'hui",
+        "endButton": "Mettre fin à la session"
       },
       "feeToDisable": "Frais pour désactiver le trading en 1 clic :",
       "spendLimitScreen": {

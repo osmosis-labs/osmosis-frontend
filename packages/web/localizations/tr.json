@@ -465,9 +465,12 @@
       "startButton": "Tek Tıklamayla Ticareti Başlatın",
       "editSessionButton": "Değişiklikleri Kaydet",
       "endingSession": "Oturumu sonlandır",
-      "otherSession": {
-        "description": "Başka bir tarayıcıda veya cihazda başlatılan Tek Tıkla İşlem oturumu {time} daha etkin. Bu tarayıcı onu kullanamaz.",
-        "endButton": "O oturumu sonlandır"
+      "otherSessions": {
+        "title": "Diğer etkin oturumlar ({count})",
+        "description": "Başka bir tarayıcıda veya cihazda başlatıldı. Bu tarayıcı bunları kullanamaz.",
+        "endsIn": "{time} içinde sona erer",
+        "spentToday": "Bugün {limit} limitin {spent} kadarı harcandı",
+        "endButton": "Oturumu sonlandır"
       },
       "feeToDisable": "Tek Tıkla Ticareti devre dışı bırakma ücreti:",
       "spendLimitScreen": {
