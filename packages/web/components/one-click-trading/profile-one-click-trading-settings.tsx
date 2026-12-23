@@ -138,7 +138,11 @@ export const ProfileOneClickTradingSettings = ({
           ? isLoadingSessionAuthenticator
           : false)
       }
-      isSendingTx={create1CTSession.isPending}
+      // Ending another session is a tx too: block Start until it lands, so the
+      // create tx is built from the updated authenticator list.
+      isSendingTx={
+        create1CTSession.isPending || removeOrphanedSessions.isPending
+      }
       onStartTrading={() => {
         create1CTSession.mutate(
           {

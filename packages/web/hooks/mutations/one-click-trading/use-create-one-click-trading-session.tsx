@@ -41,6 +41,9 @@ export class CreateOneClickSessionError extends Error {
 
 const textEncoder = new TextEncoder();
 
+/** How long after its end a 1CT session is removed when creating a new one. */
+const EXPIRED_SESSION_REMOVAL_GRACE_SECONDS = 60 * 60;
+
 function isAuthenticatorOneClickTradingSession({
   authenticator,
 }: {
@@ -437,11 +440,14 @@ export async function makeCreate1CTSessionMessage({
    * Expired 1CT sessions (from this or any other browser) can't sign anything,
    * so remove them in the same tx to free their authenticator slots. Live
    * sessions from other browsers are left alone; the profile settings offer to
-   * end those explicitly.
+   * end those explicitly. Expiry is read from this browser's clock, so a
+   * session only counts as expired once it ended more than
+   * `EXPIRED_SESSION_REMOVAL_GRACE_SECONDS` ago: a clock running ahead of the
+   * chain must not remove a session another browser can still use.
    */
   const { expired: expiredSessions } = getOrphanedOneClickTradingSessions({
     authenticators,
-    nowUnixSeconds: dayjs().unix(),
+    nowUnixSeconds: dayjs().unix() - EXPIRED_SESSION_REMOVAL_GRACE_SECONDS,
   });
   const authenticatorIdsToRemove = new Set<string>([
     ...expiredSessions.map(({ id }) => id),
