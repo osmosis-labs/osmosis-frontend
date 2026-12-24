@@ -45,10 +45,6 @@ const useAllPoolsTable = () => {
       ).withDefault(
         poolFilterTypes.filter((type) => type !== "cosmwasm-transmuter")
       ),
-      // The incentive-type filter UI was removed in the pools page redesign.
-      // PoolsTable defaults poolIncentivesFilter to all incentive types (no
-      // filtering) when the prop is absent, so we no longer track it as URL
-      // state here.
     },
     {
       history: "push",

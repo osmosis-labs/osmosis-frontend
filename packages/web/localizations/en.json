@@ -32,7 +32,6 @@
     "outOfRangeWarning": "The market price is outside your specified price range. Single-asset deposit only.",
     "high": "high",
     "low": "low",
-    "buttonCreateAndStake": "Create Position & Stake",
     "estimated": "Estimated",
     "estimatedInfo": "This is an estimate based on the current selected prices. The actual APR may vary. If the position goes out of range, the APR will be 0%.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "OUT OF RANGE",
     "fullRange": "FULL RANGE",
     "unbonding": "UNBONDING",
-    "superfluidStaked": "SUPERFLUID STAKED",
-    "superfluidUnstakingStatus": "SUPERFLUID UNSTAKING",
     "currentAssets": "Current Assets",
     "principalAssets": "Principal Assets",
     "totalRewardsEarned": "Total Rewards Earned",
@@ -104,11 +101,6 @@
     "createAPosition": "Create a position",
     "addMoreLiquidity": "Add more liquidity",
     "pendingRewards": "Pending rewards",
-    "superfluidValidator": "Validator",
-    "superfluidUnstake": "Once unstaked, available after {duration}",
-    "superfluidUnstaking": "Unstaking, available in {fromNow}",
-    "superfluidCommission": "commission",
-    "unstake": "Unstake liquidity",
     "unbondingFromNow": "Unbonding, available in {fromNow}",
     "checkBackForRewards": "Check back for rewards",
     "totalBalance": "Total balance",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "Amount to bond",
     "availableToken": "Available",
-    "bondingRequirement": "{numDays} day bonding requirement",
     "buttonBond": "Bond",
-    "buttonBondStake": "Bond & Stake",
-    "buttonNext": "Next",
     "selectPeriod": "Select unbonding period",
-    "superfluidStake": "Superfluid staking",
     "title": "Bond LP Shares",
     "titleInPool": "Lock shares in pool #{poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "Lock up your shares for longer durations to earn higher APRs.",
     "bondLiquidityUnavailable": "Bond liquidity (unavailable)",
     "bondShares": "Bond Shares",
-    "bondSuperfluidLiquidityCaption": "Go Superfluid for maximum rewards.",
     "checkBackForBondingRewards": "Check back for bonding rewards",
     "collapseDetails": "Hide pool composition",
-    "commission": "commission",
     "dailyEarnAmount": "{amount} / day",
-    "delegated": "delegated",
     "details": "Details",
     "earnSwapFees": "Earn swap fees",
     "earnSwapFeesCaption": "Convert your tokens into shares and earn on every swap.",
@@ -543,16 +528,12 @@
     "showDetails": "Show pool composition",
     "stableswapEnabled": "Stableswap",
     "transmuter": "Transmuter",
-    "superfluidEarnMore": "Earn {rate} more. Go Superfluid",
-    "superfluidEnabled": "Superfluid",
-    "superfluidStaking": "Superfluid Staking",
     "swap": "Trade Pair",
     "swapFee": "Swap fee",
     "swapFees": "swap fees",
     "title": "Pool #{id}",
     "unbond": "Unbond",
     "unbonding": "unbonding",
-    "undelegating": "undelegating",
     "yourStats": "Your pool balance",
     "onlyInRangePositions": "Only for positions in range",
     "custom": "Custom",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "Swap fees",
       "boost": "Boost",
-      "superfluid": "Superfluid",
       "externalBoost": "External Boost",
       "total": "Total APR",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "Select New Validators"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "Bonded Amount",
-    "buttonBond": "Bond & Stake",
-    "choose": "Choose your Superfluid validator",
-    "columns": {
-      "commission": "Commission",
-      "validator": "Validator"
-    },
-    "estimation": "Estimated Superfluid Delegation",
-    "estimationInfo": "The value of this delegation fluctuates and is estimated based on the amount of OSMO in the pool.",
-    "estimationMobile": "Est. Delegation",
-    "search": "Search by name",
-    "title": "Select Superfluid Validator",
-    "titleMobile": "Select Validator"
   },
   "swap": {
     "autoRouter": "Route taken",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "Liquidity pools",
     "limitOrdersTitle": "Limit orders",
     "bonded": "Bonded",
-    "superfluidStaked": "Superfluid staked",
     "unlocking": "Unlocking",
     "unlockingUntil": "Unlocking until {date}",
     "unlockEndsAfterDeadline": "Unlock finishes after {deadline}.",

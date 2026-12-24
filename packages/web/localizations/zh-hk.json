@@ -32,7 +32,6 @@
     "outOfRangeWarning": "市場價格超出了您指定的價格範圍。僅限單一資產存款。",
     "high": "高的",
     "low": "低的",
-    "buttonCreateAndStake": "創建倉位和股份",
     "estimated": "估計的",
     "estimatedInfo": "這是基於當前選定價格的估計值。實際年利率可能會有所不同。如果部位超出範圍，年利率將為 0%。",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "超出範圍",
     "fullRange": "全系列",
     "unbonding": "解除束縛",
-    "superfluidStaked": "超級流體固定",
-    "superfluidUnstakingStatus": "超流體解鎖",
     "currentAssets": "當前資產",
     "principalAssets": "主要資產",
     "totalRewardsEarned": "獲得的總獎勵",
@@ -102,11 +99,6 @@
     "createAPosition": "創建職位",
     "addMoreLiquidity": "添加更多流動性",
     "pendingRewards": "待獎勵",
-    "superfluidValidator": "驗證器",
-    "superfluidUnstake": "一旦解除質押，可用後",
-    "superfluidUnstaking": "解鎖，{fromNow}後可用",
-    "superfluidCommission": "委員會",
-    "unstake": "解除流動性質押",
     "unbondingFromNow": "脫粘，可用於",
     "checkBackForRewards": "回來查看獎勵",
     "totalBalance": "總餘額",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "要鎖定嘅數量",
     "availableToken": "可用",
-    "bondingRequirement": "{numDays} 日鎖定要求",
     "buttonBond": "鎖定",
-    "buttonBondStake": "鎖定及質押",
-    "buttonNext": "下一步",
     "selectPeriod": "選擇解鎖時間長度",
-    "superfluidStake": "超流體質押",
     "title": "鎖定流動性池份額",
     "titleInPool": "鎖定流動性池 #{poolId} 嘅份額"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "鎖定你嘅流動性池份額更久以賺取年利率(APR)",
     "bondLiquidityUnavailable": "鎖定流動性 (唔用得)",
     "bondShares": "鎖定份額",
-    "bondSuperfluidLiquidityCaption": "啟用超流體質押以賺取最多獎勵",
     "checkBackForBondingRewards": "稍後回來確認鎖定獎勵",
     "collapseDetails": "收起詳情",
-    "commission": "佣金",
     "dailyEarnAmount": "{amount} /天",
-    "delegated": "已質押",
     "details": "詳情",
     "earnSwapFees": "賺取兌換費",
     "earnSwapFeesCaption": "轉換你嘅代幣成流動性池份額並賺取每次兌換嘅兌換費",
@@ -543,16 +528,12 @@
     "showDetails": "顯示詳情",
     "stableswapEnabled": "穩定交換",
     "transmuter": "轉換器",
-    "superfluidEarnMore": "要賺取額外 {rate}，啟用超流體質押",
-    "superfluidEnabled": "超流",
-    "superfluidStaking": "超流體質押",
     "swap": "兌換代幣",
     "swapFee": "兌換費",
     "swapFees": "兌換費",
     "title": "流動性池 #{id}",
     "unbond": "解鎖",
     "unbonding": "解鎖中",
-    "undelegating": "解除質押中",
     "yourStats": "您嘅資金池餘額",
     "onlyInRangePositions": "僅適用於範圍內的位置",
     "custom": "風俗",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "掉期費用",
       "boost": "促進",
-      "superfluid": "超流體",
       "externalBoost": "外部升壓",
       "total": "總年利率",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "選擇新的驗證器"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "鎖定數量",
-    "buttonBond": "鎖定及質押",
-    "choose": "選擇你嘅超流體質押驗證人",
-    "columns": {
-      "commission": "佣金",
-      "validator": "驗證人"
-    },
-    "estimation": "估計超流體質押量",
-    "estimationInfo": "此質押價值會浮動，此估計是基於在此流動性池中嘅OSMO數量",
-    "estimationMobile": "估計超流體質押量",
-    "search": "以名稱搜尋",
-    "title": "選擇超流體質押驗證人",
-    "titleMobile": "選擇驗證人"
   },
   "swap": {
     "autoRouter": "路線",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "流動性池",
     "limitOrdersTitle": "限價單",
     "bonded": "已綁定",
-    "superfluidStaked": "超流質押中",
     "unlocking": "解鎖中",
     "unlockingUntil": "解鎖至 {date}",
     "unlockEndsAfterDeadline": "解鎖將於 {deadline} 之後完成。",

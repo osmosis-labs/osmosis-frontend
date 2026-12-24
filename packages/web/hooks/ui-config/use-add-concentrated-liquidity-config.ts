@@ -90,8 +90,6 @@ export interface AddConcentratedLiquidityConfig extends Omit<
   readonly baseDenom: string;
   readonly quoteDenom: string;
   readonly fullRange: boolean;
-  /** Flag indicating that the user prefers superfluid staking for this full range position. */
-  readonly shouldBeSuperfluidStaked: boolean;
   readonly depositPercentages: [RatePretty, RatePretty];
   readonly baseDepositAmountIn: ConcentratedDepositAmount;
   readonly quoteDepositAmountIn: ConcentratedDepositAmount;
@@ -114,7 +112,6 @@ export interface AddConcentratedLiquidityConfig extends Omit<
   readonly setAnchorAsset: (anchor: DepositSide) => void;
   readonly setBaseDepositAmountMax: () => void;
   readonly setQuoteDepositAmountMax: () => void;
-  readonly setElectSuperfluidStaking: (elected: boolean) => void;
 }
 
 /** Returns the previous currency object while its identity (denom, decimals, display) is unchanged,
@@ -276,10 +273,6 @@ function useAddConcentratedLiquidityState({
   );
   const setQuoteDepositAmountMax = useCallback(
     () => dispatch({ type: "setMax", side: "quote" }),
-    []
-  );
-  const setElectSuperfluidStaking = useCallback(
-    (elected: boolean) => dispatch({ type: "setSuperfluid", elected }),
     []
   );
   const setSingleAssetMode = useCallback(
@@ -537,8 +530,6 @@ function useAddConcentratedLiquidityState({
     singleAssetDepositAmountIn,
   ]);
 
-  const shouldBeSuperfluidStaked = state.superfluidStakingElected && fullRange;
-
   return useMemo(
     () => ({
       ...rangeView,
@@ -548,7 +539,6 @@ function useAddConcentratedLiquidityState({
       baseDenom: poolParams?.baseCurrency.coinDenom ?? "",
       quoteDenom: poolParams?.quoteCurrency.coinDenom ?? "",
       fullRange,
-      shouldBeSuperfluidStaked,
       depositPercentages,
       baseDepositAmountIn,
       quoteDepositAmountIn,
@@ -566,7 +556,6 @@ function useAddConcentratedLiquidityState({
       setAnchorAsset,
       setBaseDepositAmountMax,
       setQuoteDepositAmountMax,
-      setElectSuperfluidStaking,
     }),
     [
       rangeView,
@@ -574,7 +563,6 @@ function useAddConcentratedLiquidityState({
       isInactivePool,
       poolParams,
       fullRange,
-      shouldBeSuperfluidStaked,
       depositPercentages,
       baseDepositAmountIn,
       quoteDepositAmountIn,
@@ -592,7 +580,6 @@ function useAddConcentratedLiquidityState({
       setAnchorAsset,
       setBaseDepositAmountMax,
       setQuoteDepositAmountMax,
-      setElectSuperfluidStaking,
     ]
   );
 }
@@ -605,7 +592,7 @@ export function useAddConcentratedLiquidityConfig(
   poolId: string
 ): {
   config: AddConcentratedLiquidityConfig;
-  addLiquidity: (superfluidValidatorAddress?: string) => Promise<void>;
+  addLiquidity: () => Promise<void>;
   increaseLiquidity: (positionId: string) => Promise<void>;
 } & ZapInConfig {
   const apiUtils = api.useUtils();
@@ -710,80 +697,76 @@ export function useAddConcentratedLiquidityConfig(
     pool: clPoolParams,
   } = config;
 
-  const addLiquidity = useCallback(
-    (superfluidValidatorAddress?: string) => {
-      return new Promise<void>(async (resolve, reject) => {
-        try {
-          const quoteCoin = {
-            currency: quoteDepositAmountIn.sendCurrency,
-            amount: quoteDepositAmountIn.amount,
-          };
-          const baseCoin = {
-            currency: baseDepositAmountIn.sendCurrency,
-            amount: baseDepositAmountIn.amount,
-          };
-          let quoteDepositValue = undefined;
-          let baseDepositValue = undefined;
-          if (baseDepositOnly) {
-            baseDepositValue = baseCoin;
-          } else if (quoteDepositOnly) {
-            quoteDepositValue = quoteCoin;
-          } else {
-            quoteDepositValue = quoteCoin;
-            baseDepositValue = baseCoin;
-          }
-
-          const clPool = clPoolParams;
-          if (!clPool) throw new Error(`Pool #${poolId} not found`);
-
-          await prepareCreateConcentratedLiquidityPositionMsg(
-            transactionContext,
-            poolId,
-            clPool,
-            tickRange[0],
-            tickRange[1],
-            superfluidValidatorAddress,
-            baseDepositValue,
-            quoteDepositValue,
-            undefined,
-            undefined,
-            (tx) => {
-              if (tx.code) reject(tx.rawLog);
-              else {
-                // refresh pool data and tick data
-                Promise.all([
-                  apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange.invalidate(
-                    { poolId }
-                  ),
-                  apiUtils.local.pools.getPool.invalidate({ poolId }),
-                ])
-                  .then(() => resolve())
-                  .catch(reject);
-              }
-            }
-          ).then((prepared) => signAndBroadcast(...prepared));
-        } catch (e: any) {
-          console.error(e);
-          reject(e.message);
+  const addLiquidity = useCallback(() => {
+    return new Promise<void>(async (resolve, reject) => {
+      try {
+        const quoteCoin = {
+          currency: quoteDepositAmountIn.sendCurrency,
+          amount: quoteDepositAmountIn.amount,
+        };
+        const baseCoin = {
+          currency: baseDepositAmountIn.sendCurrency,
+          amount: baseDepositAmountIn.amount,
+        };
+        let quoteDepositValue = undefined;
+        let baseDepositValue = undefined;
+        if (baseDepositOnly) {
+          baseDepositValue = baseCoin;
+        } else if (quoteDepositOnly) {
+          quoteDepositValue = quoteCoin;
+        } else {
+          quoteDepositValue = quoteCoin;
+          baseDepositValue = baseCoin;
         }
-      });
-    },
-    [
-      quoteDepositAmountIn.sendCurrency,
-      quoteDepositAmountIn.amount,
-      baseDepositAmountIn.sendCurrency,
-      baseDepositAmountIn.amount,
-      baseDepositOnly,
-      quoteDepositOnly,
-      clPoolParams,
-      poolId,
-      transactionContext,
-      tickRange,
-      apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange,
-      apiUtils.local.pools.getPool,
-      signAndBroadcast,
-    ]
-  );
+
+        const clPool = clPoolParams;
+        if (!clPool) throw new Error(`Pool #${poolId} not found`);
+
+        await prepareCreateConcentratedLiquidityPositionMsg(
+          transactionContext,
+          poolId,
+          clPool,
+          tickRange[0],
+          tickRange[1],
+          baseDepositValue,
+          quoteDepositValue,
+          undefined,
+          undefined,
+          (tx) => {
+            if (tx.code) reject(tx.rawLog);
+            else {
+              // refresh pool data and tick data
+              Promise.all([
+                apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange.invalidate(
+                  { poolId }
+                ),
+                apiUtils.local.pools.getPool.invalidate({ poolId }),
+              ])
+                .then(() => resolve())
+                .catch(reject);
+            }
+          }
+        ).then((prepared) => signAndBroadcast(...prepared));
+      } catch (e: any) {
+        console.error(e);
+        reject(e.message);
+      }
+    });
+  }, [
+    quoteDepositAmountIn.sendCurrency,
+    quoteDepositAmountIn.amount,
+    baseDepositAmountIn.sendCurrency,
+    baseDepositAmountIn.amount,
+    baseDepositOnly,
+    quoteDepositOnly,
+    clPoolParams,
+    poolId,
+    transactionContext,
+    tickRange,
+    apiUtils.local.concentratedLiquidity.getLiquidityPerTickRange,
+    apiUtils.local.pools.getPool,
+    signAndBroadcast,
+  ]);
 
   const increaseLiquidity = useCallback(
     (positionId: string) =>
@@ -1112,7 +1095,6 @@ function useZapIn({
                 clPool,
                 lowerTick,
                 upperTick,
-                undefined,
                 singleAssetSide === "base" ? provided : undefined,
                 singleAssetSide === "quote" ? provided : undefined,
                 undefined,

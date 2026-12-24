@@ -32,7 +32,6 @@
     "outOfRangeWarning": "قیمت بازار خارج از محدوده قیمتی تعیین شده شما است. فقط سپرده تک دارایی.",
     "high": "بالا",
     "low": "کم",
-    "buttonCreateAndStake": "ایجاد موقعیت و سهام",
     "estimated": "تخمین زده",
     "estimatedInfo": "این یک تخمین بر اساس قیمت های انتخابی فعلی است. APR واقعی ممکن است متفاوت باشد. اگر موقعیت از محدوده خارج شود، APR 0٪ خواهد بود.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "خارج از محدوده",
     "fullRange": "محدوده کامل",
     "unbonding": "گسستن",
-    "superfluidStaked": "SUPERFLUID STAKED",
-    "superfluidUnstakingStatus": "SUPERFLUID UNSTAKING",
     "currentAssets": "دارایی های جاری",
     "principalAssets": "دارایی های اصلی",
     "totalRewardsEarned": "مجموع جوایز کسب شده",
@@ -102,11 +99,6 @@
     "createAPosition": "یک موقعیت ایجاد کنید",
     "addMoreLiquidity": "نقدینگی بیشتری اضافه کنید",
     "pendingRewards": "جوایز در انتظار",
-    "superfluidValidator": "اعتبار سنجی",
-    "superfluidUnstake": "یک بار بدون شرط، پس از آن در دسترس است",
-    "superfluidUnstaking": "برداشت از سهام، در دسترس در {fromNow}",
-    "superfluidCommission": "کمیسیون",
-    "unstake": "نقدینگی بی خطر",
     "unbondingFromNow": "بدون پیوند، موجود در",
     "checkBackForRewards": "برای دریافت پاداش دوباره بررسی کنید",
     "totalBalance": "کل موجودی",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "مقدار قفل شده",
     "availableToken": "مقدار قابل برداشت",
-    "bondingRequirement": "{numDays} روز مانده تا باز شدن",
     "buttonBond": "قفل کردن",
-    "buttonBondStake": "قفل کردن و سپرده گذاری",
-    "buttonNext": "بعدی",
     "selectPeriod": "مدت زمان قفل شدن را انتخاب کنید",
-    "superfluidStake": "Superfluid سپرده گذاری",
     "title": "قفل کردن میزان نقدینگی",
     "titleInPool": "قفل کردن در استخر #{poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "قفل کنید سهم های خود را در دوره های زمانی مختلف تا دارای شما بازدهی داشته باشد.",
     "bondLiquidityUnavailable": "نقدینگی قفل شده(غیر قابل دسترس)",
     "bondShares": "قفل کردن سهم ها",
-    "bondSuperfluidLiquidityCaption": "از سپرده گذاری superfluid استفاده کنید تا بهیشترین بهره وری را داشته باشید.",
     "checkBackForBondingRewards": "بررسی مجدد برای جوایز دریافتی",
     "collapseDetails": "مخفی کردن جزئیات",
-    "commission": "کمسیون",
     "dailyEarnAmount": "{amount} / روز",
-    "delegated": "مشارکت شده",
     "details": "جزئیات",
     "earnSwapFees": "دریافت کارمزد تبدیل",
     "earnSwapFeesCaption": "توکن ها را به سهم تبدیل کنید و کارمزد دریافت کنید.",
@@ -543,16 +528,12 @@
     "showDetails": "نمایش جزئیات استخر",
     "stableswapEnabled": "معامله پایدار",
     "transmuter": "تبدیل کننده",
-    "superfluidEarnMore": "بدست آوردن {rate} بازده بیشتر با فعال سازی Superfluid ممکن است",
-    "superfluidEnabled": "Superfluid",
-    "superfluidStaking": "Superfluid سپرده گداری",
     "swap": "تبدیل جفت ارز",
     "swapFee": "کارمزد تبدیل",
     "swapFees": "کارمزد تبدیل",
     "title": "استخر #{id}",
     "unbond": "باز کردن",
     "unbonding": "باز شدن",
-    "undelegating": "در حال خروج",
     "yourStats": "موجودی استخر شما",
     "onlyInRangePositions": "فقط برای موقعیت های در محدوده",
     "custom": "سفارشی",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "کارمزد تعویض",
       "boost": "تقویت کنید",
-      "superfluid": "ابر سیال",
       "externalBoost": "تقویت خارجی",
       "total": "کل آوریل",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "انتخاب اعتبارسنج‌های جدید"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "میزان قفل کردن",
-    "buttonBond": "قفل کردن و سپرده گذاری",
-    "choose": "انتخاب تایید کننده superfluid",
-    "columns": {
-      "commission": "کمسیون",
-      "validator": "تایید کننده"
-    },
-    "estimation": "میزان مشارکت تقریبی",
-    "estimationInfo": "میزان مشارکت تقریبی شما با توجه به OSMO موجود در استخر بدست می آید.",
-    "estimationMobile": "مشارکت تقریبی",
-    "search": "جستجو با نام",
-    "title": "انتخاب تایید کننده Superfuild",
-    "titleMobile": "انتخاب تایید کننده"
   },
   "swap": {
     "autoRouter": "مسیر",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "استخرهای نقدینگی",
     "limitOrdersTitle": "سفارش‌های محدود",
     "bonded": "قفل‌شده",
-    "superfluidStaked": "استیک سوپرفلوئید",
     "unlocking": "در حال آزادسازی",
     "unlockingUntil": "در حال آزادسازی تا {date}",
     "unlockEndsAfterDeadline": "آزادسازی پس از {deadline} تمام می‌شود.",

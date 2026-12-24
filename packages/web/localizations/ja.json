@@ -32,7 +32,6 @@
     "outOfRangeWarning": "市場価格が指定した価格範囲外です。単一資産の入金のみ。",
     "high": "高い",
     "low": "低い",
-    "buttonCreateAndStake": "ポジションとステークの作成",
     "estimated": "推定",
     "estimatedInfo": "これは現在選択されている価格に基づいた見積もりです。実際の年利は異なる場合があります。ポジションが範囲外になると、APR は 0% になります。",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "範囲外です",
     "fullRange": "フルレンジ",
     "unbonding": "結合を解く",
-    "superfluidStaked": "超流動体ステーキング",
-    "superfluidUnstakingStatus": "超流動体の解体",
     "currentAssets": "流動資産",
     "principalAssets": "主要な資産",
     "totalRewardsEarned": "獲得した報酬の合計",
@@ -102,11 +99,6 @@
     "createAPosition": "ポジションを作成する",
     "addMoreLiquidity": "流動性をさらに追加する",
     "pendingRewards": "保留中の報酬",
-    "superfluidValidator": "バリデーター",
-    "superfluidUnstake": "ステーキングが解除されると、 {duration}後に利用可能になります",
-    "superfluidUnstaking": "アンステーキング、 {fromNow}で利用可能",
-    "superfluidCommission": "手数料",
-    "unstake": "流動性のステークを解除する",
     "unbondingFromNow": "結合解除、 {fromNow}で利用可能",
     "checkBackForRewards": "報酬を確認してください",
     "totalBalance": "総合収支",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "保証金額",
     "availableToken": "利用可能",
-    "bondingRequirement": "{numDays}日のボンディング要件",
     "buttonBond": "つなぐ",
-    "buttonBondStake": "債券とステーク",
-    "buttonNext": "次",
     "selectPeriod": "剥離期間を選択してください",
-    "superfluidStake": "超流動ステーキング",
     "title": "債券LP株式",
     "titleInPool": "プール内のロック共有 # {poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "より高い APR を獲得するには、株式を長期間ロックしてください。",
     "bondLiquidityUnavailable": "債券の流動性 (利用不可)",
     "bondShares": "社債株式",
-    "bondSuperfluidLiquidityCaption": "最大限の報酬を獲得するには、Superfluid にアクセスしてください。",
     "checkBackForBondingRewards": "絆の報酬をもう一度チェックしてください",
     "collapseDetails": "プール構成を非表示にする",
-    "commission": "手数料",
     "dailyEarnAmount": "{amount} / 日",
-    "delegated": "委任された",
     "details": "詳細",
     "earnSwapFees": "スワップ手数料を獲得する",
     "earnSwapFeesCaption": "トークンを株式に変換し、交換するたびに収益を上げます。",
@@ -543,16 +528,12 @@
     "showDetails": "プールの構成を表示する",
     "stableswapEnabled": "ステーブルスワップ",
     "transmuter": "トランスミューター",
-    "superfluidEarnMore": "さらに{rate}獲得しましょう。超流動体に行く",
-    "superfluidEnabled": "超流動体",
-    "superfluidStaking": "超流動性ステーキング",
     "swap": "トレードペア",
     "swapFee": "スワップ手数料",
     "swapFees": "スワップ手数料",
     "title": "プール番号{id}",
     "unbond": "結合を解除する",
     "unbonding": "結合を解く",
-    "undelegating": "委任を解除する",
     "yourStats": "プール残高",
     "onlyInRangePositions": "範囲内の位置のみ",
     "custom": "カスタム",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "スワップ手数料",
       "boost": "ブースト",
-      "superfluid": "超流動体",
       "externalBoost": "外部ブースト",
       "total": "合計年利",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "新しいバリデータの選択"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "保税額",
-    "buttonBond": "債券とステーク",
-    "choose": "Superfluid バリデーターを選択してください",
-    "columns": {
-      "commission": "手数料",
-      "validator": "バリデーター"
-    },
-    "estimation": "推定される超流動委任",
-    "estimationInfo": "この委任の値は変動し、プール内の OSMO の量に基づいて推定されます。",
-    "estimationMobile": "EST（東部基準時。代表団",
-    "search": "名前で検索",
-    "title": "超流動バリデーターの選択",
-    "titleMobile": "バリデーターの選択"
   },
   "swap": {
     "autoRouter": "通ったルート",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "流動性プール",
     "limitOrdersTitle": "指値注文",
     "bonded": "ボンド中",
-    "superfluidStaked": "スーパーフルイドステーキング中",
     "unlocking": "アンロック中",
     "unlockingUntil": "{date} までアンロック中",
     "unlockEndsAfterDeadline": "アンロックは {deadline} より後に完了します。",

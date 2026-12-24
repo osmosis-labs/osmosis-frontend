@@ -18,8 +18,8 @@ import { UserOsmoAddressSchema } from "./parameter-types";
 
 // Status grouping order for the user-positions sort: surface positions that
 // need attention (out of range) first, then those approaching the boundary,
-// then everything else. Unbonding/superfluid statuses aren't ranked because
-// CL positions never enter those states in this surface.
+// then everything else. The unbonding status isn't ranked because CL positions
+// never enter it in this surface.
 const POSITION_STATUS_ORDER: Partial<Record<PositionStatus, number>> = {
   outOfRange: 0,
   nearBounds: 1,

@@ -32,7 +32,6 @@
     "outOfRangeWarning": "Рыночная цена находится за пределами указанного вами ценового диапазона. Депозит только для одного актива.",
     "high": "высокий",
     "low": "низкий",
-    "buttonCreateAndStake": "Создать позицию и ставку",
     "estimated": "Оцененный",
     "estimatedInfo": "Это оценка, основанная на текущих выбранных ценах. Фактическая годовая процентная ставка может отличаться. Если позиция выйдет за пределы диапазона, годовая процентная ставка составит 0%.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "ВНЕ ДИАПАЗОНА",
     "fullRange": "ПОЛНЫЙ ДИАПАЗОН",
     "unbonding": "РАЗВЕДЕНИЕ",
-    "superfluidStaked": "СУПЕРТЕХНОСТНАЯ СТАВКА",
-    "superfluidUnstakingStatus": "Сверхтекучее разъединение",
     "currentAssets": "Текущие активы",
     "principalAssets": "Основные активы",
     "totalRewardsEarned": "Всего заработано вознаграждений",
@@ -102,11 +99,6 @@
     "createAPosition": "Создать позицию",
     "addMoreLiquidity": "Добавьте больше ликвидности",
     "pendingRewards": "Ожидаемые награды",
-    "superfluidValidator": "Валидатор",
-    "superfluidUnstake": "После отмены ставки становится доступным через {duration}",
-    "superfluidUnstaking": "Разблокировка, доступно через {fromNow}",
-    "superfluidCommission": "комиссия",
-    "unstake": "Снять ликвидность",
     "unbondingFromNow": "Отмена связи доступна в {fromNow}",
     "checkBackForRewards": "Возвращайтесь за наградами",
     "totalBalance": "Итоговый баланс",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "Сумма залога",
     "availableToken": "Доступный",
-    "bondingRequirement": "{numDays} требование дня связывания",
     "buttonBond": "Связь",
-    "buttonBondStake": "Облигация и ставка",
-    "buttonNext": "Следующий",
     "selectPeriod": "Выберите период отсоединения",
-    "superfluidStake": "Сверхтекучий стейкинг",
     "title": "Акции облигаций LP",
     "titleInPool": "Блокировка общих ресурсов в пуле # {poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "Заблокируйте свои акции на более длительный срок, чтобы заработать более высокую годовую процентную ставку.",
     "bondLiquidityUnavailable": "Ликвидность облигаций (недоступно)",
     "bondShares": "Акции облигаций",
-    "bondSuperfluidLiquidityCaption": "Используйте Superfluid для получения максимальных наград.",
     "checkBackForBondingRewards": "Возвращайтесь, чтобы узнать о наградах за связь",
     "collapseDetails": "Скрыть состав пула",
-    "commission": "комиссия",
     "dailyEarnAmount": "{amount} / день",
-    "delegated": "делегирован",
     "details": "Подробности",
     "earnSwapFees": "Зарабатывайте комиссию за своп",
     "earnSwapFeesCaption": "Конвертируйте свои токены в акции и зарабатывайте на каждом свопе.",
@@ -543,16 +528,12 @@
     "showDetails": "Показать состав пула",
     "stableswapEnabled": "Обмен конюшнями",
     "transmuter": "Трансмутатор",
-    "superfluidEarnMore": "Зарабатывайте {rate} больше. Станьте сверхтекучим",
-    "superfluidEnabled": "сверхтекучий",
-    "superfluidStaking": "Сверхтекучий стейкинг",
     "swap": "Торговая пара",
     "swapFee": "Комиссия за своп",
     "swapFees": "своп-комиссии",
     "title": "Пул № {id}",
     "unbond": "Развязать",
     "unbonding": "разъединение",
-    "undelegating": "отказ от делегирования",
     "yourStats": "Ваш баланс в пуле",
     "onlyInRangePositions": "Только для позиций в диапазоне",
     "custom": "Обычай",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "Комиссия за своп",
       "boost": "Способствовать росту",
-      "superfluid": "сверхтекучий",
       "externalBoost": "Внешнее усиление",
       "total": "Всего годовых",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "Выберите новых валидаторов"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "Залоговая сумма",
-    "buttonBond": "Облигация и ставка",
-    "choose": "Выберите свой валидатор Superfluid",
-    "columns": {
-      "commission": "Комиссия",
-      "validator": "Валидатор"
-    },
-    "estimation": "Предполагаемое сверхтекучее делегирование",
-    "estimationInfo": "Значение этого делегирования колеблется и оценивается в зависимости от количества OSMO в пуле.",
-    "estimationMobile": "Стандартное восточное время. Делегация",
-    "search": "Поиск по имени",
-    "title": "Выберите сверхтекучий валидатор",
-    "titleMobile": "Выберите валидатор"
   },
   "swap": {
     "autoRouter": "Пройденный маршрут",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "Пулы ликвидности",
     "limitOrdersTitle": "Лимитные ордера",
     "bonded": "Заблокировано",
-    "superfluidStaked": "В суперфлюид-стейкинге",
     "unlocking": "Разблокируется",
     "unlockingUntil": "Разблокируется до {date}",
     "unlockEndsAfterDeadline": "Разблокировка завершится после {deadline}.",

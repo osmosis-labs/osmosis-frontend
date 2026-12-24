@@ -14,16 +14,10 @@ import { LRUCache } from "lru-cache";
 
 import {
   calcSumCoinsValueOrUnknown,
-  getAsset,
   mapRawCoinToPretty,
 } from "../../../queries/complex/assets";
 import { getPools, Pool } from "../../../queries/complex/pools";
-import {
-  getConcentratedRangePoolApr,
-  getLockableDurations,
-  getPoolIncentives,
-} from "../../../queries/complex/pools/incentives";
-import { getValidatorInfo } from "../../../queries/complex/staking/validator";
+import { getConcentratedRangePoolApr } from "../../../queries/complex/pools/incentives";
 import { queryPoolChain } from "../../../queries/osmosis";
 import {
   LiquidityPosition,
@@ -32,16 +26,10 @@ import {
   queryLiquidityPerTickRange,
   queryPositionById,
 } from "../../../queries/osmosis/concentratedliquidity";
-import {
-  queryAccountDelegatedPositions,
-  queryAccountUndelegatingPositions,
-} from "../../../queries/osmosis/superfluid";
 import { DEFAULT_LRU_OPTIONS } from "../../../utils/cache";
 import { cached, type CacheEntry } from "../../../utils/cached";
-import { captureErrorAndReturn } from "../../../utils/error";
 import { queryPositionPerformance } from "../../data-services";
 import { DEFAULT_VS_CURRENCY } from "../assets/config";
-import { getSuperfluidPoolIds } from "../pools/superfluid";
 
 /** Lists all of a user's coins within all concentrated liquidity positions, aggregated by denom. */
 export async function getUserUnderlyingCoinsFromClPositions({
@@ -77,25 +65,19 @@ export type PositionStatus =
   | "nearBounds"
   | "outOfRange"
   | "fullRange"
-  | "unbonding"
-  | "superfluidStaked"
-  | "superfluidUnstaking";
+  | "unbonding";
 
 export function calcPositionStatus({
   lowerPrice,
   upperPrice,
   currentPrice,
   isFullRange,
-  isSuperfluidStaked,
-  isSuperfluidUnstaking,
   isUnbonding,
 }: {
   lowerPrice: Dec;
   upperPrice: Dec;
   currentPrice: Dec;
   isFullRange: boolean;
-  isSuperfluidStaked: boolean;
-  isSuperfluidUnstaking: boolean;
   isUnbonding: boolean;
 }): PositionStatus {
   const inRange = lowerPrice.lt(currentPrice) && upperPrice.gt(currentPrice);
@@ -127,12 +109,6 @@ export function calcPositionStatus({
   }
   if (isUnbonding) {
     status = "unbonding";
-  }
-  if (isSuperfluidStaked) {
-    status = "superfluidStaked";
-  }
-  if (isSuperfluidUnstaking) {
-    status = "superfluidUnstaking";
   }
 
   return status;
@@ -207,44 +183,6 @@ function getUserUnbondingPositions({
   });
 }
 
-function getUserDelegatedPositions({
-  chainList,
-  bech32Address,
-}: {
-  chainList: Chain[];
-  bech32Address: string;
-}) {
-  return cached({
-    cache: concentratedLiquidityCache,
-    key: `delegated-cl-positions-${bech32Address}`,
-    ttl: 1000 * 5, // 5 seconds
-    // Once the chain drops the superfluid module this route errors: no positions.
-    getFreshValue: () =>
-      queryAccountDelegatedPositions({ chainList, bech32Address }).catch((e) =>
-        captureErrorAndReturn(e, { cl_pool_user_position_records: [] })
-      ),
-  });
-}
-
-function getUserUndelegatingPositions({
-  chainList,
-  bech32Address,
-}: {
-  chainList: Chain[];
-  bech32Address: string;
-}) {
-  return cached({
-    cache: concentratedLiquidityCache,
-    key: `undelegating-cl-positions-${bech32Address}`,
-    ttl: 1000 * 5, // 5 seconds
-    // Once the chain drops the superfluid module this route errors: no positions.
-    getFreshValue: () =>
-      queryAccountUndelegatingPositions({ chainList, bech32Address }).catch(
-        (e) => captureErrorAndReturn(e, { cl_pool_user_position_records: [] })
-      ),
-  });
-}
-
 export type UserPositionDetails = Awaited<
   ReturnType<typeof mapGetUserPositionDetails>
 >[number];
@@ -270,37 +208,11 @@ export async function mapGetUserPositionDetails({
     ...params,
     bech32Address: userOsmoAddress,
   });
-  const delegatedPositionsPromise = getUserDelegatedPositions({
-    ...params,
-    bech32Address: userOsmoAddress,
-  });
-  const undelegatingPositionsPromise = getUserUndelegatingPositions({
-    ...params,
-    bech32Address: userOsmoAddress,
-  });
-  const superfluidPoolIdsPromise = getSuperfluidPoolIds(params);
 
-  const [
-    positions,
-    userUnbondingPositions,
-    delegatedPositions,
-    undelegatingPositions,
-    superfluidPoolIds,
-  ] = await Promise.all([
+  const [positions, userUnbondingPositions] = await Promise.all([
     positionsPromise,
     userUnbondingPositionsPromise,
-    delegatedPositionsPromise,
-    undelegatingPositionsPromise,
-    superfluidPoolIdsPromise,
   ]);
-
-  const stakeCurrency = getAsset({
-    ...params,
-    anyDenom: params.chainList[0].stakeCurrency!.coinMinimalDenom,
-  });
-
-  const lockableDurations = getLockableDurations();
-  const longestLockDuration = lockableDurations[lockableDurations.length - 1];
 
   // One ID per pool, not per position: SQS caps the number of pool IDs per request,
   // duplicates included.
@@ -310,8 +222,6 @@ export async function mapGetUserPositionDetails({
       new Set(positions.map(({ position }) => position.pool_id))
     ),
   });
-
-  if (!stakeCurrency) throw new Error(`Stake currency (OSMO) not found`);
 
   const eventualPositionsDetails = await Promise.all(
     positions.map(async (position_) => {
@@ -379,49 +289,6 @@ export async function mapGetUserPositionDetails({
       );
       const isUnbonding = Boolean(periodLock);
 
-      const rawDelegatedSuperfluidPosition =
-        delegatedPositions.cl_pool_user_position_records.find(
-          (delegatedPosition) =>
-            delegatedPosition.position_id === position.position_id
-        );
-      const rawUndelegatingSuperfluidPosition =
-        undelegatingPositions.cl_pool_user_position_records.find(
-          (undelegatingPosition) =>
-            undelegatingPosition.position_id === position.position_id
-        );
-      const isSuperfluidStaked = !!rawDelegatedSuperfluidPosition;
-      const isSuperfluidUnstaking = !!rawUndelegatingSuperfluidPosition;
-
-      const delegatedSuperfluidPosition = isSuperfluidStaked
-        ? {
-            positionId: rawDelegatedSuperfluidPosition.position_id,
-            validatorAddress: rawDelegatedSuperfluidPosition.validator_address,
-            lockId: rawDelegatedSuperfluidPosition.lock_id,
-            equivalentStakedAmount: new CoinPretty(
-              stakeCurrency,
-              rawDelegatedSuperfluidPosition.equivalent_staked_amount?.amount ??
-                0
-            ),
-          }
-        : undefined;
-
-      const undelegatingSuperfluidPosition = isSuperfluidUnstaking
-        ? {
-            positionId: rawUndelegatingSuperfluidPosition.position_id,
-            validatorAddress:
-              rawUndelegatingSuperfluidPosition.validator_address,
-            lockId: rawUndelegatingSuperfluidPosition.lock_id,
-            equivalentStakedAmount: new CoinPretty(
-              stakeCurrency,
-              rawUndelegatingSuperfluidPosition.equivalent_staked_amount
-                ?.amount ?? 0
-            ),
-            endTime: new Date(
-              rawUndelegatingSuperfluidPosition.synthetic_lock.end_time
-            ),
-          }
-        : undefined;
-
       const currentPrice = getPriceFromSqrtPrice({
         // Given that we're only calculating for display purposes,
         // and not for quoting or provision of liquidity,
@@ -441,67 +308,8 @@ export async function mapGetUserPositionDetails({
         lowerPrice: priceRange[0],
         upperPrice: priceRange[1],
         isFullRange,
-        isSuperfluidStaked,
-        isSuperfluidUnstaking,
         isUnbonding,
       });
-
-      const superfluidApr: RatePretty | undefined = (
-        await getPoolIncentives(pool.id)
-      )?.aprBreakdown?.superfluid?.upper;
-
-      /** User's current superfluid delegation or undelegation */
-      let superfluidData:
-        | (Awaited<ReturnType<typeof getValidatorInfo>> & {
-            equivalentStakedAmount: CoinPretty;
-            superfluidApr: RatePretty;
-            /** Is sitting delegation */
-            delegationLockId?: string;
-            /** Is sitting delegation */
-            humanizedStakeDuration?: string;
-
-            /** Is undelegation */
-            undelegationEndTime?: Date;
-          })
-        | undefined = undefined;
-
-      if (isSuperfluidStaked && delegatedSuperfluidPosition) {
-        // delegated position info
-
-        const validatorInfo = await getValidatorInfo({
-          ...params,
-          validatorBech32Address: delegatedSuperfluidPosition.validatorAddress,
-        });
-
-        superfluidData = {
-          ...validatorInfo,
-          delegationLockId: delegatedSuperfluidPosition.lockId,
-          equivalentStakedAmount:
-            delegatedSuperfluidPosition.equivalentStakedAmount,
-          superfluidApr: superfluidApr ?? new RatePretty(0),
-          humanizedStakeDuration: longestLockDuration.humanize(),
-        };
-      } else if (isSuperfluidUnstaking && undelegatingSuperfluidPosition) {
-        // undelegating position info
-
-        const validatorInfo = await getValidatorInfo({
-          ...params,
-          validatorBech32Address:
-            undelegatingSuperfluidPosition.validatorAddress,
-        });
-        superfluidData = {
-          ...validatorInfo,
-          undelegationEndTime: undelegatingSuperfluidPosition.endTime,
-          equivalentStakedAmount:
-            undelegatingSuperfluidPosition.equivalentStakedAmount,
-          superfluidApr: superfluidApr ?? new RatePretty(0),
-        };
-      }
-
-      const totalRangeApr =
-        rangeApr && (isSuperfluidStaked || isSuperfluidUnstaking)
-          ? rangeApr.add(superfluidApr ?? new Dec(0))
-          : rangeApr;
 
       return {
         id: position.position_id,
@@ -510,20 +318,13 @@ export async function mapGetUserPositionDetails({
         currentPrice,
         currentValue,
         status,
-        // Surfaced individually as well as via `status`: `calcPositionStatus`
-        // collapses these into one value through a precedence chain, so a
-        // consumer that needs to know whether a position can be withdrawn
-        // (rather than what to label it) must read the flags themselves.
+        // Surfaced individually as well as via `status`, for consumers that need
+        // to know whether a position can be withdrawn.
         isUnbonding,
-        isSuperfluidStaked,
-        isSuperfluidUnstaking,
-        rangeApr: totalRangeApr,
+        rangeApr,
         unbondEndTime: periodLock
           ? new Date(periodLock.locks.end_time)
           : undefined,
-        isPoolSuperfluid: superfluidPoolIds.includes(position.pool_id),
-        superfluidApr,
-        ...(superfluidData ? { superfluidData } : undefined),
       };
     })
   );
@@ -677,11 +478,9 @@ export async function mapGetUserPositions({
             lowerPrice: priceRange[0],
             upperPrice: priceRange[1],
             isFullRange,
-            // Unbonding and superfluid states don't apply to CL positions
-            // on this surface; passing false collapses calcPositionStatus
-            // to the in/near/out-of-range / fullRange outcomes we sort on.
-            isSuperfluidStaked: false,
-            isSuperfluidUnstaking: false,
+            // Unbonding doesn't apply to CL positions on this surface; passing
+            // false collapses calcPositionStatus to the in/near/out-of-range /
+            // fullRange outcomes we sort on.
             isUnbonding: false,
           })
         : isFullRange

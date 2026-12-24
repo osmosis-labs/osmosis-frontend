@@ -148,15 +148,7 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
         )
       : undefined;
 
-  // Single-asset exit (zap-out) is hidden entirely on superfluid-staked /
-  // unstaking positions: those have lock/unbonding handling the swap+withdraw
-  // composition doesn't account for. The user sees the plain two-asset
-  // withdrawal only, no banner (discoverable as "missing", not "broken").
-  const isSuperfluid =
-    status === "superfluidStaked" || status === "superfluidUnstaking";
-  const singleAssetExitEnabled = !isSuperfluid;
-
-  const needsSwap = singleAssetExitEnabled && Boolean(requiredSwap?.needsSwap);
+  const needsSwap = Boolean(requiredSwap?.needsSwap);
   const quote = zapQuote.quote;
   // The quote describes the live target: the debounce has caught up and it is
   // not a held quote for an older amount.
@@ -306,7 +298,6 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
   // withdrawal while the slider still shows the selected mix.
   // At a 0% withdrawal there is nothing to swap, which is not a data problem.
   const mixUncomputable =
-    singleAssetExitEnabled &&
     config.percentage > 0 &&
     config.targetBaseValueFraction !== undefined &&
     !requiredSwap;
@@ -455,205 +446,200 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
 
         {/* Output-mix slider: target value split. Ends are clickable token
             icons (all token0 / all token1); the handle starts at the position's
-            current ratio (no swap). Moving it off that point swaps one side.
-            Hidden on superfluid positions. */}
-        {singleAssetExitEnabled && (
-          <div className="flex w-full flex-col gap-3">
-            <div className="pl-4 text-subtitle1 font-subtitle1 xs:pl-0">
-              {t("clPositions.receiveAs")}
-            </div>
-            <div className="flex w-full items-center gap-3">
-              <AssetIconButton
-                currency={baseCurrency}
-                onClick={() => setTargetMix(1)}
-              />
-              <Slider
-                className="flex-1"
-                variant="secondary"
-                // Left end = base (matches the left icon), right end = quote.
-                // The slider position is the quote-value fraction, the inverse of
-                // the base-value fraction, so the handle sits under the icon it
-                // favours. When no target is chosen it renders at the current
-                // ratio (the no-swap point); falls back to center until that
-                // loads.
-                value={[Math.round((1 - (displayMixFraction ?? 0.5)) * 100)]}
-                // Landing on the start position, by any input and including an
-                // end when the start rounds to one, restores the explicit
-                // no-swap state (undefined) rather than a near-equal numeric
-                // target, so returning there never leaves a dust swap. This
-                // lives in the change handler because Radix fires a key step's
-                // commit BEFORE its change, and skips the commit when a drag
-                // ends where it began.
-                onValueChange={(value: number[]) => {
-                  setTargetMix(
-                    value[0] === mixStartValue
-                      ? undefined
-                      : Number((1 - value[0] / 100).toFixed(2))
-                  );
-                }}
-                // Pointer release within 2% of the current ratio also counts
-                // as returning to the start. Pointer only: Radix commits on
-                // every key step too, and a one-step arrow move would always
-                // snap straight back. The ends are always a deliberate
-                // all-one-asset choice.
-                onPointerDown={() => {
-                  mixPointerActive.current = true;
-                }}
-                onKeyDown={() => {
-                  mixPointerActive.current = false;
-                }}
-                onValueCommit={(value: number[]) => {
-                  const fromPointer = mixPointerActive.current;
-                  mixPointerActive.current = false;
-                  if (
-                    fromPointer &&
-                    currentBaseValueFraction !== undefined &&
-                    value[0] !== 0 &&
-                    value[0] !== 100 &&
-                    Math.abs(1 - value[0] / 100 - currentBaseValueFraction) <=
-                      0.02
-                  )
-                    setTargetMix(undefined);
-                }}
-                min={0}
-                max={100}
-                step={1}
-              />
-              <AssetIconButton
-                currency={quoteCurrency}
-                onClick={() => setTargetMix(0)}
-              />
-            </div>
-
-            {/* A mix is selected but the swap can't be computed and the pool
-                query has settled: submission is blocked (never a silent
-                plain withdrawal); tell the user how to proceed. While the
-                query is still loading, the disabled button is enough. */}
-            {mixUncomputable && !isPoolLoading && (
-              <p className="caption text-center text-rust-300">
-                {t("addConcentratedLiquidity.singleAsset.poolDataUnavailable")}
-              </p>
-            )}
-
-            {needsSwap && requiredSwap && displayedSwapIn && (
-              <div className="flex flex-col gap-2 rounded-2xl bg-osmoverse-900 p-4">
-                {/* The EXECUTED amount (scaled per-leg inputs), not the raw
-                    quote input — see `displayedSwapIn`. */}
-                <p className="body2 text-center text-osmoverse-200">
-                  {t("clPositions.swapBreakdown", {
-                    swapAmount: formatPretty(displayedSwapIn.hideDenom(true)),
-                    inDenom: requiredSwap.tokenInCurrency.coinDenom,
-                    swapPercent: formatPretty(
-                      (swapPercentOfPosition ?? new RatePretty(0)).maxDecimals(
-                        0
-                      )
-                    ),
-                    outDenom: requiredSwap.tokenOutCurrency.coinDenom,
-                  })}
-                </p>
-
-                {zapQuote.isLoading || !quoteCurrent ? (
-                  // While the quote is fetching OR the debounced target is
-                  // still catching up to the live slider, hold the card at its
-                  // populated size (same rows, skeleton values) so the modal
-                  // doesn't jump in height when the quote lands, and a stale
-                  // breakdown (fees/min/route for the old target) is never
-                  // rendered.
-                  <ZapOutBreakdownSkeleton
-                    zapSlippageConfig={zapSlippageConfig}
-                    slippageInput={slippageInput}
-                    slippageSource={zapSlippageSource}
-                    slippageLiquidityUnknown={zapSlippageLiquidityUnknown}
-                  />
-                ) : !quote || quoteFailed ? (
-                  // No quote, or the latest fetch failed: show the typed router
-                  // error (no route / insufficient liquidity / amount too
-                  // small). Submit stays disabled.
-                  <p className="caption py-2 text-center text-rust-300">
-                    {zapQuote.routerError
-                      ? t(...tError(zapQuote.routerError))
-                      : t("errors.generic")}
-                  </p>
-                ) : zapOutBlockedReason ? (
-                  // The execution plan is deliberately withheld: a split
-                  // route passes partly through the position's own pool and
-                  // no safe minimum can be derived for it (the 5s requote
-                  // usually resolves to a clean route), or the own pool's
-                  // tick depths needed for the minimum could not be loaded.
-                  <p className="caption py-2 text-center text-rust-300">
-                    {t(
-                      zapOutBlockedReason === "mixedOwnPoolRoute"
-                        ? "addConcentratedLiquidity.singleAsset.mixedOwnPoolRoute"
-                        : "addConcentratedLiquidity.singleAsset.poolDataUnavailable"
-                    )}
-                  </p>
-                ) : !swapMinOut ? (
-                  // Quote is current but the execution plan is still being
-                  // built (an own-pool route waiting on tick depths). Never
-                  // show the ready breakdown here: its value out would use the
-                  // undegraded quote impact.
-                  <ZapOutBreakdownSkeleton
-                    zapSlippageConfig={zapSlippageConfig}
-                    slippageInput={slippageInput}
-                    slippageSource={zapSlippageSource}
-                    slippageLiquidityUnknown={zapSlippageLiquidityUnknown}
-                  />
-                ) : (
-                  <ZapOutBreakdown
-                    quote={quote}
-                    valueOut={positionValueOut}
-                    swapMinOut={swapMinOut}
-                    estimatedReceiveCoins={estimatedReceiveCoins}
-                    swapExecutedFeeIn={swapExecutedFeeIn}
-                    zapSlippageConfig={zapSlippageConfig}
-                    slippageInput={slippageInput}
-                    slippageSource={zapSlippageSource}
-                    slippageLiquidityUnknown={zapSlippageLiquidityUnknown}
-                  />
-                )}
-
-                {highCost && (
-                  <div className="flex items-center gap-3 rounded-xl border border-rust-500 bg-rust-800/40 p-3">
-                    <Icon
-                      id="alert-circle-filled"
-                      width={16}
-                      height={16}
-                      className="shrink-0 text-rust-300"
-                    />
-                    <p className="body2 flex-1 text-left text-rust-300">
-                      {/* The EFFECTIVE impact (quoted x own-pool
-                          degradation) — the figure the gate trips on. */}
-                      {!highImpact
-                        ? t("limitOrders.errors.tradeMayResultInLossOfValue")
-                        : effectiveImpact
-                          ? t("transfer.priceImpactWarning", {
-                              priceImpact: formatPretty(
-                                new RatePretty(effectiveImpact)
-                              ),
-                            })
-                          : t("transfer.unknownSwapImpactTitle")}
-                    </p>
-                    <label
-                      htmlFor="cl-zap-out-cost-ack"
-                      className="body2 shrink-0"
-                    >
-                      {t("transfer.confirm")}
-                    </label>
-                    <Checkbox
-                      id="cl-zap-out-cost-ack"
-                      variant="destructive"
-                      className="shrink-0"
-                      checked={hasAcknowledgedLoss}
-                      onCheckedChange={(checked) =>
-                        setLossAcknowledged(checked === true)
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-            )}
+            current ratio (no swap). Moving it off that point swaps one side. */}
+        <div className="flex w-full flex-col gap-3">
+          <div className="pl-4 text-subtitle1 font-subtitle1 xs:pl-0">
+            {t("clPositions.receiveAs")}
           </div>
-        )}
+          <div className="flex w-full items-center gap-3">
+            <AssetIconButton
+              currency={baseCurrency}
+              onClick={() => setTargetMix(1)}
+            />
+            <Slider
+              className="flex-1"
+              variant="secondary"
+              // Left end = base (matches the left icon), right end = quote.
+              // The slider position is the quote-value fraction, the inverse of
+              // the base-value fraction, so the handle sits under the icon it
+              // favours. When no target is chosen it renders at the current
+              // ratio (the no-swap point); falls back to center until that
+              // loads.
+              value={[Math.round((1 - (displayMixFraction ?? 0.5)) * 100)]}
+              // Landing on the start position, by any input and including an
+              // end when the start rounds to one, restores the explicit
+              // no-swap state (undefined) rather than a near-equal numeric
+              // target, so returning there never leaves a dust swap. This
+              // lives in the change handler because Radix fires a key step's
+              // commit BEFORE its change, and skips the commit when a drag
+              // ends where it began.
+              onValueChange={(value: number[]) => {
+                setTargetMix(
+                  value[0] === mixStartValue
+                    ? undefined
+                    : Number((1 - value[0] / 100).toFixed(2))
+                );
+              }}
+              // Pointer release within 2% of the current ratio also counts
+              // as returning to the start. Pointer only: Radix commits on
+              // every key step too, and a one-step arrow move would always
+              // snap straight back. The ends are always a deliberate
+              // all-one-asset choice.
+              onPointerDown={() => {
+                mixPointerActive.current = true;
+              }}
+              onKeyDown={() => {
+                mixPointerActive.current = false;
+              }}
+              onValueCommit={(value: number[]) => {
+                const fromPointer = mixPointerActive.current;
+                mixPointerActive.current = false;
+                if (
+                  fromPointer &&
+                  currentBaseValueFraction !== undefined &&
+                  value[0] !== 0 &&
+                  value[0] !== 100 &&
+                  Math.abs(1 - value[0] / 100 - currentBaseValueFraction) <=
+                    0.02
+                )
+                  setTargetMix(undefined);
+              }}
+              min={0}
+              max={100}
+              step={1}
+            />
+            <AssetIconButton
+              currency={quoteCurrency}
+              onClick={() => setTargetMix(0)}
+            />
+          </div>
+
+          {/* A mix is selected but the swap can't be computed and the pool
+              query has settled: submission is blocked (never a silent
+              plain withdrawal); tell the user how to proceed. While the
+              query is still loading, the disabled button is enough. */}
+          {mixUncomputable && !isPoolLoading && (
+            <p className="caption text-center text-rust-300">
+              {t("addConcentratedLiquidity.singleAsset.poolDataUnavailable")}
+            </p>
+          )}
+
+          {needsSwap && requiredSwap && displayedSwapIn && (
+            <div className="flex flex-col gap-2 rounded-2xl bg-osmoverse-900 p-4">
+              {/* The EXECUTED amount (scaled per-leg inputs), not the raw
+                  quote input — see `displayedSwapIn`. */}
+              <p className="body2 text-center text-osmoverse-200">
+                {t("clPositions.swapBreakdown", {
+                  swapAmount: formatPretty(displayedSwapIn.hideDenom(true)),
+                  inDenom: requiredSwap.tokenInCurrency.coinDenom,
+                  swapPercent: formatPretty(
+                    (swapPercentOfPosition ?? new RatePretty(0)).maxDecimals(0)
+                  ),
+                  outDenom: requiredSwap.tokenOutCurrency.coinDenom,
+                })}
+              </p>
+
+              {zapQuote.isLoading || !quoteCurrent ? (
+                // While the quote is fetching OR the debounced target is
+                // still catching up to the live slider, hold the card at its
+                // populated size (same rows, skeleton values) so the modal
+                // doesn't jump in height when the quote lands, and a stale
+                // breakdown (fees/min/route for the old target) is never
+                // rendered.
+                <ZapOutBreakdownSkeleton
+                  zapSlippageConfig={zapSlippageConfig}
+                  slippageInput={slippageInput}
+                  slippageSource={zapSlippageSource}
+                  slippageLiquidityUnknown={zapSlippageLiquidityUnknown}
+                />
+              ) : !quote || quoteFailed ? (
+                // No quote, or the latest fetch failed: show the typed router
+                // error (no route / insufficient liquidity / amount too
+                // small). Submit stays disabled.
+                <p className="caption py-2 text-center text-rust-300">
+                  {zapQuote.routerError
+                    ? t(...tError(zapQuote.routerError))
+                    : t("errors.generic")}
+                </p>
+              ) : zapOutBlockedReason ? (
+                // The execution plan is deliberately withheld: a split
+                // route passes partly through the position's own pool and
+                // no safe minimum can be derived for it (the 5s requote
+                // usually resolves to a clean route), or the own pool's
+                // tick depths needed for the minimum could not be loaded.
+                <p className="caption py-2 text-center text-rust-300">
+                  {t(
+                    zapOutBlockedReason === "mixedOwnPoolRoute"
+                      ? "addConcentratedLiquidity.singleAsset.mixedOwnPoolRoute"
+                      : "addConcentratedLiquidity.singleAsset.poolDataUnavailable"
+                  )}
+                </p>
+              ) : !swapMinOut ? (
+                // Quote is current but the execution plan is still being
+                // built (an own-pool route waiting on tick depths). Never
+                // show the ready breakdown here: its value out would use the
+                // undegraded quote impact.
+                <ZapOutBreakdownSkeleton
+                  zapSlippageConfig={zapSlippageConfig}
+                  slippageInput={slippageInput}
+                  slippageSource={zapSlippageSource}
+                  slippageLiquidityUnknown={zapSlippageLiquidityUnknown}
+                />
+              ) : (
+                <ZapOutBreakdown
+                  quote={quote}
+                  valueOut={positionValueOut}
+                  swapMinOut={swapMinOut}
+                  estimatedReceiveCoins={estimatedReceiveCoins}
+                  swapExecutedFeeIn={swapExecutedFeeIn}
+                  zapSlippageConfig={zapSlippageConfig}
+                  slippageInput={slippageInput}
+                  slippageSource={zapSlippageSource}
+                  slippageLiquidityUnknown={zapSlippageLiquidityUnknown}
+                />
+              )}
+
+              {highCost && (
+                <div className="flex items-center gap-3 rounded-xl border border-rust-500 bg-rust-800/40 p-3">
+                  <Icon
+                    id="alert-circle-filled"
+                    width={16}
+                    height={16}
+                    className="shrink-0 text-rust-300"
+                  />
+                  <p className="body2 flex-1 text-left text-rust-300">
+                    {/* The EFFECTIVE impact (quoted x own-pool
+                        degradation) — the figure the gate trips on. */}
+                    {!highImpact
+                      ? t("limitOrders.errors.tradeMayResultInLossOfValue")
+                      : effectiveImpact
+                        ? t("transfer.priceImpactWarning", {
+                            priceImpact: formatPretty(
+                              new RatePretty(effectiveImpact)
+                            ),
+                          })
+                        : t("transfer.unknownSwapImpactTitle")}
+                  </p>
+                  <label
+                    htmlFor="cl-zap-out-cost-ack"
+                    className="body2 shrink-0"
+                  >
+                    {t("transfer.confirm")}
+                  </label>
+                  <Checkbox
+                    id="cl-zap-out-cost-ack"
+                    variant="destructive"
+                    className="shrink-0"
+                    checked={hasAcknowledgedLoss}
+                    onCheckedChange={(checked) =>
+                      setLossAcknowledged(checked === true)
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
         {(claimableRewardCoins?.length ?? 0) > 0 && (
           <div className="flex w-full flex-col gap-3 py-3">
             <div className="pl-4 text-subtitle1 font-subtitle1 xl:pl-1">

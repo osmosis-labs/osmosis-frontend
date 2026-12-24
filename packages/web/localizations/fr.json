@@ -32,7 +32,6 @@
     "outOfRangeWarning": "Le prix du marché est en dehors de votre fourchette de prix spécifiée. Dépôt d'un seul actif uniquement.",
     "high": "haut",
     "low": "faible",
-    "buttonCreateAndStake": "Créer une position et un enjeu",
     "estimated": "Estimé",
     "estimatedInfo": "Il s'agit d'une estimation basée sur les prix actuellement sélectionnés. Le TAEG réel peut varier. Si la position sort de la fourchette, l'APR sera de 0 %.",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "HORS DE PORTÉE",
     "fullRange": "GAMME COMPLÈTE",
     "unbonding": "DÉCOLLAGE",
-    "superfluidStaked": "JEU SUPERFLUIDE",
-    "superfluidUnstakingStatus": "DÉPIQUEMENT SUPERFLUIDE",
     "currentAssets": "Actifs actuels",
     "principalAssets": "Principaux Actifs",
     "totalRewardsEarned": "Récompenses totales gagnées",
@@ -102,11 +99,6 @@
     "createAPosition": "Créer un poste",
     "addMoreLiquidity": "Ajouter plus de liquidités",
     "pendingRewards": "Récompenses en attente",
-    "superfluidValidator": "Validateur",
-    "superfluidUnstake": "Une fois désemballé, disponible après",
-    "superfluidUnstaking": "Dégagement, disponible en {fromNow}",
-    "superfluidCommission": "commission",
-    "unstake": "Libérer la liquidité",
     "unbondingFromNow": "Décollage, disponible en",
     "checkBackForRewards": "Revenez pour les récompenses",
     "totalBalance": "Solde total",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "Montant à bloquer",
     "availableToken": "Disponible",
-    "bondingRequirement": "{numDays} jour de blocage requis",
     "buttonBond": "Bloquer",
-    "buttonBondStake": "Bloquer & Jalonner",
-    "buttonNext": "Suivant",
     "selectPeriod": "Sélectionner la période de deblocage",
-    "superfluidStake": "Jalonnement superfluide",
     "title": "Bloquer les actifs RL",
     "titleInPool": "Bloquer les actifs dans {poolId}"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "Bloquez vos actifs pour des durées plus longues afin de bénéficier de taux d'intérêt plus élevés.",
     "bondLiquidityUnavailable": "Liquidité des délégations (non disponible)",
     "bondShares": "Déléguer les actifs",
-    "bondSuperfluidLiquidityCaption": "Passez au superfluide pour un maximum de récompenses.",
     "checkBackForBondingRewards": "Revenez pour les récompenses de liaison",
     "collapseDetails": "Cacher details",
-    "commission": "commission",
     "dailyEarnAmount": "{amount} / jour",
-    "delegated": "Déléguer",
     "details": "Détails",
     "earnSwapFees": "Gagner des commissions d'échange",
     "earnSwapFeesCaption": "Convertissez vos jetons en actions et gagnez sur chaque échange.",
@@ -543,16 +528,12 @@
     "showDetails": "Afficher details",
     "stableswapEnabled": "Stableswap",
     "transmuter": "Transmutateur",
-    "superfluidEarnMore": "Gagner {rate} de plus. Utilisez le superfluide",
-    "superfluidEnabled": "Superfluide",
-    "superfluidStaking": "Jalonnement Superfluide",
     "swap": "Échange de jeton",
     "swapFee": "Frais d'échange",
     "swapFees": "frais d'échange",
     "title": "Bassin n°{id}",
     "unbond": "Débloquer",
     "unbonding": "Déblocage",
-    "undelegating": "Désengager",
     "yourStats": "Le solde de votre piscine",
     "onlyInRangePositions": "Uniquement pour les positions dans la plage",
     "custom": "Coutume",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "Frais de swap",
       "boost": "Booster",
-      "superfluid": "Superfluide",
       "externalBoost": "Boost externe",
       "total": "TAEG total",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "Sélectionner de nouveaux validateurs"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "Montant bloqué",
-    "buttonBond": "Lier & Déléguer",
-    "choose": "Choisissez votre validateur superfluide",
-    "columns": {
-      "commission": "Commission",
-      "validator": "Validateur"
-    },
-    "estimation": "Estimation délégation superfluide",
-    "estimationInfo": "La valeur de cette délégation fluctue et est estimée en fonction de la quantité d'OSMO dans le bassin.",
-    "estimationMobile": "Est. délégation",
-    "search": "Rechercher par nom",
-    "title": "Sélection validateur superfluide",
-    "titleMobile": "Sélection validateur"
   },
   "swap": {
     "autoRouter": "Itinéraire",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "Pools de liquidité",
     "limitOrdersTitle": "Ordres à cours limité",
     "bonded": "Verrouillé",
-    "superfluidStaked": "En staking superfluid",
     "unlocking": "Déverrouillage en cours",
     "unlockingUntil": "Déverrouillage jusqu'au {date}",
     "unlockEndsAfterDeadline": "Le déverrouillage se termine après le {deadline}.",

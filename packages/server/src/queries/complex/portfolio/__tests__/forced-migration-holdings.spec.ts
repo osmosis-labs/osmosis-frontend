@@ -23,46 +23,20 @@ const lock = (
 });
 
 describe("groupShareLocks", () => {
-  it("splits shares into available, locked, superfluid and unlocking", () => {
+  it("splits shares into available, locked and unlocking", () => {
     const groups = groupShareLocks({
       bankShares: [{ denom: "gamm/pool/1", amount: "10" }],
       locks: [
         lock("1", "20"),
         lock("2", "30"),
         lock("3", "40", { unlockingUntil: "2026-12-01T00:00:00Z" }),
-        lock("4", "50"),
       ],
-      syntheticByLockId: new Map([
-        [
-          "2",
-          [
-            {
-              synth_denom: "gamm/pool/1/superbonding/osmovaloper1x",
-              end_time: "0001-01-01T00:00:00Z",
-            },
-          ],
-        ],
-        // Undelegated but not unbonded: still locked, needs only the unbond.
-        [
-          "4",
-          [
-            {
-              synth_denom: "gamm/pool/1/superunbonding/osmovaloper1x",
-              end_time: "2026-11-15T00:00:00Z",
-            },
-          ],
-        ],
-      ]),
     });
 
     const byState = Object.fromEntries(groups.map((g) => [g.state, g]));
     expect(byState.available.shares).toBe("10");
-    expect(byState.locked.shares).toBe("100");
-    expect(byState.locked.locks).toEqual([
-      { lockId: "1", isSynthetic: false },
-      { lockId: "2", isSynthetic: true },
-      { lockId: "4", isSynthetic: false, isUndelegating: true },
-    ]);
+    expect(byState.locked.shares).toBe("50");
+    expect(byState.locked.locks).toEqual([{ lockId: "1" }, { lockId: "2" }]);
     expect(byState.locked.unlockDurationSeconds).toBe(14 * 24 * 60 * 60);
     expect(byState.unlocking.shares).toBe("40");
     expect(byState.unlocking.unlockEndTime).toBe("2026-12-01T00:00:00.000Z");
@@ -106,34 +80,20 @@ describe("getConcentratedHoldings", () => {
     asset1: { denom: USDC_NOBLE, amount: usdc },
   });
 
-  it("classifies by superfluid and unbonding state, and skips positions without the denom", () => {
+  it("classifies by unbonding state, and skips positions without the denom", () => {
     const holdings = getConcentratedHoldings({
-      positions: [
-        position("1", "10"),
-        position("2", "20"),
-        position("3", "30"),
-        position("4", "0"),
-        position("5", "50"),
-      ],
+      positions: [position("1", "10"), position("3", "30"), position("4", "0")],
       oldDenoms: new Set([USDC_NOBLE]),
-      lockDurations: new Map([["99", 1209600]]),
       unbonding: [{ positionId: "3", endTime: "2026-12-01T00:00:00Z" }],
-      delegated: [{ positionId: "2", lockId: "99" }],
-      // Undelegated, but its lock never started unbonding.
-      undelegating: [{ positionId: "5", lockId: "98" }],
     });
 
     expect(
       holdings.map(({ positionId, state }) => [positionId, state])
     ).toEqual([
       ["1", "available"],
-      ["2", "superfluidStaked"],
       ["3", "unlocking"],
-      ["5", "superfluidStaked"],
     ]);
-    expect(holdings[3]).toMatchObject({ lockId: "98", isUndelegating: true });
-    expect(holdings[1].lockId).toBe("99");
-    expect(holdings[1].unlockDurationSeconds).toBe(1209600);
+    expect(holdings[1].unlockEndTime).toBe("2026-12-01T00:00:00Z");
     expect(holdings[0].coins.map(({ denom }) => denom)).toEqual([
       "uosmo",
       USDC_NOBLE,

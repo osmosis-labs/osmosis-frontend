@@ -7,10 +7,6 @@ export interface HedgeOptions {
   hedgeDelay?: number;
   /** Wall-clock budget across all endpoints. Default: 8000ms */
   maxTotalTime?: number;
-  /** Errors for which other endpoints would answer the same, such as a route
-   *  the chain no longer serves. The first one rejects the whole race instead
-   *  of waiting for every endpoint to fail. */
-  failFast?: (error: unknown) => boolean;
 }
 
 /**
@@ -28,7 +24,6 @@ export async function hedgedRequest<T>(
     timeout = 3000,
     hedgeDelay = 1000,
     maxTotalTime = 8000,
-    failFast,
     signal: externalSignal,
     name = "endpoints",
     target,
@@ -44,7 +39,6 @@ export async function hedgedRequest<T>(
   }
 
   const raceController = new AbortController();
-  let failedFast: unknown;
   const timers: ReturnType<typeof setTimeout>[] = [];
   const startTime = Date.now();
 
@@ -86,10 +80,6 @@ export async function hedgedRequest<T>(
               url,
             });
           } catch (error) {
-            if (failFast?.(error)) {
-              failedFast = error;
-              raceController.abort();
-            }
             reject(error);
           } finally {
             clearTimeout(timeoutId);
@@ -116,8 +106,7 @@ export async function hedgedRequest<T>(
     return await promiseAny(attempts);
   } catch (e: any) {
     const errors: Error[] = e?.errors ?? [];
-    const lastError =
-      (failedFast as Error | undefined) ?? errors[errors.length - 1];
+    const lastError = errors[errors.length - 1];
     throw new Error(
       `All ${schedulable.length} ${name} failed` +
         (target ? ` for ${target}` : "") +

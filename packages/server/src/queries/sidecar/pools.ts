@@ -53,12 +53,10 @@ export type ChainPool =
   | ChainConcentratedPool
   | ChainCosmwasmPool;
 
+/** SQS may still return a `superfluid` APR, which is ignored: superfluid
+ *  staking was removed from the chain. */
 export type SQSAprData = {
   swap_fees: {
-    upper?: number;
-    lower?: number;
-  };
-  superfluid: {
     upper?: number;
     lower?: number;
   };
@@ -150,7 +148,7 @@ type IncentiveType = Record<string, number>;
 
 // Define the mapping of IncentiveType enums to integers
 const IncentiveType: IncentiveType = {
-  superfluid: 0, // Maps to Superfluid
+  // 0 is SQS's superfluid incentive type, which the chain no longer has.
   osmosis: 1, // Maps to Osmosis
   boost: 2, // Maps to Boost
   none: 3, // Maps to None

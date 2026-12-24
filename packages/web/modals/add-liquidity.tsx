@@ -1,6 +1,6 @@
 import type { ConcentratedPoolRawResponse } from "@osmosis-labs/types";
 import { NotInitializedError } from "@osmosis-labs/utils";
-import { FunctionComponent, memo, useState } from "react";
+import { FunctionComponent, memo } from "react";
 
 import { AddConcLiquidity } from "~/components/complex/add-conc-liquidity";
 import { AddLiquidity } from "~/components/complex/add-liquidity";
@@ -22,8 +22,6 @@ import {
 import { useWallet } from "~/hooks/use-wallet";
 import { ModalBase, ModalBaseProps, ModalCloseButton } from "~/modals/base";
 import { api } from "~/utils/trpc";
-
-import { SuperfluidValidatorModal } from "./superfluid-validator";
 
 export const AddLiquidityModal: FunctionComponent<
   {
@@ -50,9 +48,6 @@ export const AddLiquidityModal: FunctionComponent<
     chainId,
     poolId
   );
-
-  const [showSuperfluidValidatorModal, setShowSuperfluidValidatorModal] =
-    useState(false);
 
   const {
     config: addConliqConfig,
@@ -161,8 +156,6 @@ export const AddLiquidityModal: FunctionComponent<
         zapCostNeedsAcknowledgement,
       onClick: () => {
         // Single-asset zap-in (CL only): swap + create position in one tx.
-        // Superfluid staking is full-range two-asset only, so it never applies
-        // here.
         if (isConcentrated && addConliqConfig.singleAssetMode) {
           // Every failure is toasted before the rejection reaches here:
           // broadcast failures by the global tx-event handler, preflight
@@ -172,12 +165,6 @@ export const AddLiquidityModal: FunctionComponent<
           zapInLiquidity()
             .then(() => props.onRequestClose())
             .catch(console.error);
-          return;
-        }
-
-        // New CL position: move to next step if superfluid validator selection is needed
-        if (isConcentrated && addConliqConfig.shouldBeSuperfluidStaked) {
-          setShowSuperfluidValidatorModal(true);
           return;
         }
 
@@ -198,9 +185,7 @@ export const AddLiquidityModal: FunctionComponent<
       isLoading: config.error && config.error instanceof NotInitializedError,
       children: config.error
         ? t(...tError(config.error))
-        : isConcentrated && addConliqConfig.shouldBeSuperfluidStaked
-          ? t("addConcentratedLiquidity.buttonCreateAndStake")
-          : t("addLiquidity.title"),
+        : t("addLiquidity.title"),
     },
     props.onRequestClose
   );
@@ -310,56 +295,38 @@ export const AddLiquidityModal: FunctionComponent<
 
     // For pools with existing liquidity, show the normal interface
     return (
-      <>
-        {showSuperfluidValidatorModal &&
-          addConliqConfig.shouldBeSuperfluidStaked && (
-            <SuperfluidValidatorModal
-              isOpen={true}
-              onRequestClose={() => setShowSuperfluidValidatorModal(false)}
-              onSelectValidator={(address) =>
-                addConLiquidity(address)
-                  .then(() => props.onRequestClose())
-                  // Broadcast failures are toasted by the tx client.
-                  .catch(() => {})
-              }
-              ctaLabel={t("addConcentratedLiquidity.buttonCreateAndStake")}
-            />
-          )}
-        <ModalBase
-          {...props}
-          isOpen={
-            props.isOpen && showModalBase && !showSuperfluidValidatorModal
-          }
-          hideCloseButton
-          className="max-h-[98vh] !max-w-[57.5rem] overflow-auto"
-        >
-          {/* The desktop header shows a "prices shown in" caption where the
-              close button would sit, so the button is hidden there and the
-              backdrop closes the modal. On mobile the modal fills the screen,
-              leaving no backdrop to tap, and the caption is hidden. */}
-          {isMobile && <ModalCloseButton onClick={props.onRequestClose} />}
-          <AddConcLiquidity
-            addLiquidityConfig={addConliqConfig}
-            zap={{
-              zapQuote,
-              zapSlippageConfig,
-              zapMinReceived,
-              zapSlippageSource,
-              zapSlippageLiquidityUnknown,
-              zapValueIn,
-              zapValueOut,
-              zapTotalCostPercent,
-              zapHighCost,
-              zapImpactUnavailable,
-              slippageHigh: zapSlippageHigh,
-              costAcknowledged: zapCostAcknowledged,
-              onCostAcknowledgedChange: setZapCostAcknowledged,
-            }}
-            actionButton={accountActionButton}
-            onRequestClose={props.onRequestClose}
-          />
-        </ModalBase>
-      </>
+      <ModalBase
+        {...props}
+        isOpen={props.isOpen && showModalBase}
+        hideCloseButton
+        className="max-h-[98vh] !max-w-[57.5rem] overflow-auto"
+      >
+        {/* The desktop header shows a "prices shown in" caption where the
+            close button would sit, so the button is hidden there and the
+            backdrop closes the modal. On mobile the modal fills the screen,
+            leaving no backdrop to tap, and the caption is hidden. */}
+        {isMobile && <ModalCloseButton onClick={props.onRequestClose} />}
+        <AddConcLiquidity
+          addLiquidityConfig={addConliqConfig}
+          zap={{
+            zapQuote,
+            zapSlippageConfig,
+            zapMinReceived,
+            zapSlippageSource,
+            zapSlippageLiquidityUnknown,
+            zapValueIn,
+            zapValueOut,
+            zapTotalCostPercent,
+            zapHighCost,
+            zapImpactUnavailable,
+            slippageHigh: zapSlippageHigh,
+            costAcknowledged: zapCostAcknowledged,
+            onCostAcknowledgedChange: setZapCostAcknowledged,
+          }}
+          actionButton={accountActionButton}
+          onRequestClose={props.onRequestClose}
+        />
+      </ModalBase>
     );
   }
 

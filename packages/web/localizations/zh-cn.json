@@ -32,7 +32,6 @@
     "outOfRangeWarning": "市场价格超出了您指定的价格范围。仅限单一资产存款。",
     "high": "高的",
     "low": "低的",
-    "buttonCreateAndStake": "创建仓位和股份",
     "estimated": "估计的",
     "estimatedInfo": "这是基于当前选定价格的估计。实际年利率可能会有所不同。如果仓位超出范围，年利率将为 0%。",
     "singleAsset": {
@@ -65,8 +64,6 @@
     "outOfRange": "超出范围",
     "fullRange": "全系列",
     "unbonding": "解除束缚",
-    "superfluidStaked": "超级流体固定",
-    "superfluidUnstakingStatus": "超流体解锁",
     "currentAssets": "当前资产",
     "principalAssets": "主要资产",
     "totalRewardsEarned": "获得的总奖励",
@@ -102,11 +99,6 @@
     "createAPosition": "创建职位",
     "addMoreLiquidity": "添加更多流动性",
     "pendingRewards": "待奖励",
-    "superfluidValidator": "验证器",
-    "superfluidUnstake": "一旦解除质押，可用后",
-    "superfluidUnstaking": "解锁，{fromNow}后可用",
-    "superfluidCommission": "委员会",
-    "unstake": "解除流动性质押",
     "unbondingFromNow": "脱粘，可用于",
     "checkBackForRewards": "回来查看奖励",
     "totalBalance": "总余额",
@@ -391,12 +383,8 @@
   "lockToken": {
     "amountToBond": "绑定数量",
     "availableToken": "可用",
-    "bondingRequirement": "需要绑定{numDays}天",
     "buttonBond": "绑定",
-    "buttonBondStake": "绑定 & 质押",
-    "buttonNext": "下一步",
     "selectPeriod": "选择解绑周期",
-    "superfluidStake": "超流质押",
     "title": "绑定LP份额",
     "titleInPool": "将份额绑定在 #{poolId}号资金池"
   },
@@ -515,12 +503,9 @@
     "bondLiquidityCaption": "将您的份额锁定更长时间以赚取更高的APRs.",
     "bondLiquidityUnavailable": "绑定流动性（不可用）",
     "bondShares": "绑定份额",
-    "bondSuperfluidLiquidityCaption": "去超流质押获得最大收益.",
     "checkBackForBondingRewards": "查看绑定奖励",
     "collapseDetails": "收起详情",
-    "commission": "佣金",
     "dailyEarnAmount": "{amount} /天",
-    "delegated": "委托",
     "details": "详情",
     "earnSwapFees": "赚取交易费",
     "earnSwapFeesCaption": "将您的代币转为份额并在每次兑换中赚取收益.",
@@ -543,16 +528,12 @@
     "showDetails": "显示详情",
     "stableswapEnabled": "稳定交换",
     "transmuter": "转化器",
-    "superfluidEarnMore": "赚取 {rate} 更多. 去超流质押",
-    "superfluidEnabled": "超流",
-    "superfluidStaking": "超流质押",
     "swap": "兑换代币",
     "swapFee": "交易费",
     "swapFees": "交易费",
     "title": "资金池 #{id}",
     "unbond": "解绑",
     "unbonding": "解绑期",
-    "undelegating": "取消委托",
     "yourStats": "您的资金池余额",
     "onlyInRangePositions": "仅适用于范围内的位置",
     "custom": "风俗",
@@ -659,7 +640,6 @@
     "aprBreakdown": {
       "swapFees": "掉期费用",
       "boost": "促进",
-      "superfluid": "超流体",
       "externalBoost": "外部升压",
       "total": "总年利率",
       "explainer": {
@@ -798,21 +778,6 @@
         "buttonSelect": "选择新的验证器"
       }
     }
-  },
-  "superfluidValidator": {
-    "bondedAmount": "已绑定数量",
-    "buttonBond": "绑定 & 质押",
-    "choose": "选择您需要的超流验证节点",
-    "columns": {
-      "commission": "佣金",
-      "validator": "验证节点"
-    },
-    "estimation": "预估超流委派值",
-    "estimationInfo": "此委派值是会改变的，并且基于资金池中的 OSMO 数量预估",
-    "estimationMobile": "预估委派值",
-    "search": "通过名称查找",
-    "title": "选择超流验证节点",
-    "titleMobile": "选择验证节点"
   },
   "swap": {
     "autoRouter": "路线",
@@ -1545,7 +1510,6 @@
     "liquidityPoolsTitle": "流动性池",
     "limitOrdersTitle": "限价单",
     "bonded": "已绑定",
-    "superfluidStaked": "超流质押中",
     "unlocking": "解锁中",
     "unlockingUntil": "解锁至 {date}",
     "unlockEndsAfterDeadline": "解锁将在 {deadline} 之后完成。",

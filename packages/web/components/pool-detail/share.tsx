@@ -1,11 +1,5 @@
 import type { BondDuration, Pool } from "@osmosis-labs/server";
-import {
-  CoinPretty,
-  Dec,
-  IntPretty,
-  PricePretty,
-  RatePretty,
-} from "@osmosis-labs/unit";
+import { Dec, IntPretty, PricePretty, RatePretty } from "@osmosis-labs/unit";
 import classNames from "classnames";
 import { Duration } from "dayjs/plugin/duration";
 import Image from "next/image";
@@ -31,10 +25,8 @@ import {
   useDailyEpochCountdown,
   useFeatureFlags,
   useLockTokenConfig,
-  useSuperfluidPool,
   useTranslation,
   useWalletSelect,
-  useWindowSize,
 } from "~/hooks";
 import { useWallet } from "~/hooks/use-wallet";
 import {
@@ -42,7 +34,6 @@ import {
   IncentivizePoolModal,
   LockShares,
   RemoveLiquidityModal,
-  SuperfluidValidatorModal,
 } from "~/modals";
 import { useUserSettingsStore } from "~/stores/user-settings-store";
 import { formatPretty } from "~/utils/formatter";
@@ -51,7 +42,6 @@ import { api } from "~/utils/trpc";
 export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
   const { t } = useTranslation();
   const hideBalances = useUserSettingsStore((state) => state.hideBalances);
-  const { isMobile } = useWindowSize();
   const { isLoading: isWalletLoading } = useWalletSelect();
   const { incentivizePool } = useFeatureFlags();
 
@@ -115,12 +105,6 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
     [bondDurations_]
   );
 
-  const isSuperfluid = bondDurations.some(({ superfluid }) =>
-    Boolean(superfluid)
-  );
-
-  const { delegateSharesToValidator } = useSuperfluidPool(bondDurations_);
-
   // Manage liquidity + bond LP tokens (modals) state
   const [showAddLiquidityModal, setShowAddLiquidityModal] = useState(false);
   const [showRemoveLiquidityModal, setShowRemoveLiquidityModal] =
@@ -131,17 +115,8 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
     lockToken,
     unlockTokens,
   } = useLockTokenConfig(sharePool?.currency);
-  const [showSuperfluidValidatorModal, setShowSuperfluidValidatorsModal] =
-    useState(false);
   const [showIncentivizeModal, setShowIncentivizeModal] = useState(false);
   const [showPoolDetails, setShowPoolDetails] = useState(false);
-
-  /**
-   * In mainnet, highestAPRBondableDuration should be superfluid as the highest gauge index.
-   */
-  const superfluidBondDuration = bondDurations.find((duration) =>
-    Boolean(duration?.superfluid)
-  );
 
   // handle user actions
   const onAddLiquidity = useCallback((result: Promise<void>) => {
@@ -153,14 +128,8 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
       .finally(() => setShowRemoveLiquidityModal(false));
   }, []);
   const onLockToken = useCallback(
-    (duration: Duration, electSuperfluid?: boolean) => {
-      if (electSuperfluid) {
-        setShowSuperfluidValidatorsModal(true);
-        setShowLockLPTokenModal(false);
-        // `sendLockAndSuperfluidDelegateMsg` will be sent after superfluid modal
-      } else {
-        lockToken(duration).finally(() => setShowLockLPTokenModal(false));
-      }
+    (duration: Duration) => {
+      lockToken(duration).finally(() => setShowLockLPTokenModal(false));
     },
     [lockToken]
   );
@@ -180,19 +149,6 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
     },
     [bondDurations, unlockTokens]
   );
-  const handleSuperfluidDelegateToValidator = useCallback(
-    (validatorAddress: string) => {
-      if (!isSuperfluid || !pool.id) return;
-
-      delegateSharesToValidator(
-        pool.id,
-        validatorAddress,
-        lockLPTokensConfig
-      ).finally(() => setShowSuperfluidValidatorsModal(false));
-    },
-    [pool, isSuperfluid, delegateSharesToValidator, lockLPTokensConfig]
-  );
-
   const levelCta = useMemo(() => {
     if (
       userSharePool?.availableShares &&
@@ -279,31 +235,6 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
           bondDurations={bondDurations}
         />
       )}
-      {isSuperfluid &&
-        sharePool &&
-        lockLPTokensConfig &&
-        showSuperfluidValidatorModal && (
-          <SuperfluidValidatorModal
-            title={
-              isMobile
-                ? t("superfluidValidator.titleMobile")
-                : t("superfluidValidator.title")
-            }
-            availableBondAmount={
-              superfluidBondDuration?.userLocks.length
-                ? superfluidBondDuration.userShares // is delegating amount from existing lockup
-                : new CoinPretty(
-                    sharePool.currency, // is delegating amount from new/pending lockup
-                    lockLPTokensConfig.amount
-                      ? lockLPTokensConfig.amount.toCoin().amount
-                      : new Dec(0)
-                  )
-            }
-            isOpen={showSuperfluidValidatorModal}
-            onRequestClose={() => setShowSuperfluidValidatorsModal(false)}
-            onSelectValidator={handleSuperfluidDelegateToValidator}
-          />
-        )}
       <section className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 rounded-4xl bg-osmoverse-900 pb-4">
           <div
@@ -337,17 +268,6 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
                   <h5>{poolNameAssetLinks}</h5>
                 </div>
                 <div className="flex flex-col gap-1">
-                  {isSuperfluid && (
-                    <span className="body2 text-superfluid-gradient flex items-center gap-1.5">
-                      <Image
-                        alt=""
-                        src="/icons/superfluid-osmo.svg"
-                        height={18}
-                        width={18}
-                      />
-                      {t("pool.superfluidEnabled")}
-                    </span>
-                  )}
                   {pool.type === "stable" && (
                     <div className="body2 text-gradient-positive flex items-center gap-1.5">
                       <Image
@@ -672,8 +592,6 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
                   </div>
                   <span className="body2 text-osmoverse-200">
                     {t("pool.bondLiquidityCaption")}
-                    {isSuperfluid &&
-                      ` ${t("pool.bondSuperfluidLiquidityCaption")}`}
                   </span>
                 </div>
                 <div className="flex flex-col items-end gap-2 lg:items-start">
@@ -725,9 +643,6 @@ export const SharePool: FunctionComponent<{ pool: Pool }> = ({ pool }) => {
                     {...bondDuration}
                     onUnbond={() => {
                       onUnlockTokens(bondDuration.duration);
-                    }}
-                    onGoSuperfluid={() => {
-                      setShowSuperfluidValidatorsModal(true);
                     }}
                     splashImageSrc={
                       sharePool

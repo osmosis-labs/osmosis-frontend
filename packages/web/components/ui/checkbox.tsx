@@ -16,8 +16,6 @@ const checkboxVariants = cva(
           "border-osmoverse-300 data-[state=checked]:bg-osmoverse-300 data-[state=checked]:text-primary-foreground",
         destructive:
           "border-rust-700 data-[state=checked]:bg-gradient-negative data-[state=checked]:text-primary-foreground",
-        secondary:
-          "border-superfluid data-[state=checked]:bg-superfluid data-[state=checked]:text-primary-foreground",
       },
     },
     defaultVariants: {
