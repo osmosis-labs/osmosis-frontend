@@ -634,13 +634,14 @@ export async function mapGetUserPositions({
         ...position_.claimable_incentives,
       ];
       const rewardCoins = mapRawCoinToPretty(params.assetLists, rawRewards);
+      const claimableRewardCoins = aggregateCoinsByDenom(rewardCoins);
       // undefined (unknown) when any claimable reward is unlisted or can't be priced
       const claimableRewardsValue =
         rewardCoins.length < rawRewards.length
           ? undefined
           : await calcSumCoinsValueOrUnknown({
               ...params,
-              coins: aggregateCoinsByDenom(rewardCoins),
+              coins: claimableRewardCoins,
             }).then((value) =>
               value ? new PricePretty(DEFAULT_VS_CURRENCY, value) : undefined
             );
@@ -694,6 +695,7 @@ export async function mapGetUserPositions({
         position: position_,
         currentCoins: [baseCoin, quoteCoin],
         currentValue,
+        claimableRewardCoins,
         claimableRewardsValue,
         isFullRange,
         priceRange,

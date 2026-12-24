@@ -57,7 +57,7 @@ export const RemoveConcentratedLiquidityModal: FunctionComponent<
     poolId: string;
     position: UserPosition;
     status: UserPositionDetails["status"];
-    claimableRewardCoins: PositionHistoricalPerformance["claimableRewardCoins"];
+    claimableRewardCoins?: PositionHistoricalPerformance["claimableRewardCoins"];
   } & ModalBaseProps
 > = memo((props) => {
   const {
