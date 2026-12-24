@@ -84,7 +84,7 @@
     "@keplr-wallet/types/axios": "^0.34.0",
     "@terra-money/feather.js/axios": "^0.34.0",
     "@wormhole-foundation/sdk-connect/axios": "^1.20.0",
-    "next/postcss": "^8.5.28",
+    "next/postcss": "^8.5.35",
     "@cosmology/proto-parser/minimatch": "^5.1.8",
     "@cosmology/telescope/minimatch": "^5.1.8",
     "bip32/tiny-secp256k1": "^1.1.7",
