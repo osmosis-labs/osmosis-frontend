@@ -37,8 +37,18 @@ const ExcludedExternalBoostPools: string[] =
 dayjs.extend(duration);
 dayjs.extend(relativeTime);
 
-const allPoolIncentiveTypes = ["osmosis", "boost", "none"] as const;
-export type PoolIncentiveType = (typeof allPoolIncentiveTypes)[number];
+/** "superfluid" is only accepted as a filter input: pages loaded before its
+ *  removal still send it. It is ignored, and can go after one release. */
+const allPoolIncentiveTypes = [
+  "osmosis",
+  "boost",
+  "none",
+  "superfluid",
+] as const;
+export type PoolIncentiveType = Exclude<
+  (typeof allPoolIncentiveTypes)[number],
+  "superfluid"
+>;
 
 export type PoolIncentives = Partial<{
   aprBreakdown: Partial<{
@@ -54,10 +64,6 @@ export const IncentivePoolFilterSchema = z.object({
   /** Only include pools of given incentive types. */
   incentiveTypes: z.array(z.enum(allPoolIncentiveTypes)).optional(),
 });
-
-export function getPoolIncentives(poolId: string) {
-  return getCachedPoolIncentivesMap().then((map) => map.get(poolId));
-}
 
 const incentivePoolsCache = new LRUCache<string, CacheEntry>({ max: 1 });
 /** Get a cached Map with pool IDs mapped to incentives for that pool. */

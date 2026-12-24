@@ -2,7 +2,6 @@ import type { BondDuration } from "@osmosis-labs/server";
 import { CoinPretty, RatePretty } from "@osmosis-labs/unit";
 import classNames from "classnames";
 import moment from "dayjs";
-import { Duration } from "dayjs/plugin/duration";
 import Image from "next/image";
 import { ButtonHTMLAttributes, FunctionComponent, useState } from "react";
 import { useMeasure } from "react-use";
@@ -114,7 +113,6 @@ export const BondCard: FunctionComponent<
 
       {bondable && (
         <Drawer
-          duration={duration}
           aggregateApr={aggregateApr}
           userShares={userShares}
           swapFeeApr={swapFeeApr}
@@ -128,7 +126,6 @@ export const BondCard: FunctionComponent<
 };
 
 const Drawer: FunctionComponent<{
-  duration: Duration;
   /** Undefined while pool APRs are unavailable. */
   aggregateApr?: RatePretty;
   swapFeeApr?: RatePretty;

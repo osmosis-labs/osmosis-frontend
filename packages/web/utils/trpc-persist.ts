@@ -26,8 +26,10 @@ const PERSIST_EXCLUDED_KEYS = new Set([
  * v8: `local.portfolio.getPortfolioAssets` gained `unpricedAssets`.
  * v9: `local.portfolio.getForcedMigrationHoldings` order rows gained
  * `unfilledOutput`.
+ * v10: superfluid fields removed from pool, bond duration, position and
+ * forced-migration holding results.
  */
-export const PERSIST_BUSTER = "v9";
+export const PERSIST_BUSTER = "v10";
 
 /**
  * Which queries the persisted cache keeps. Only successful queries: v5

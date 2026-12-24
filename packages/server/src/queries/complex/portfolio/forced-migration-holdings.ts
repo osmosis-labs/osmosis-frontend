@@ -351,8 +351,8 @@ export function estimateShareExitCoins({
 
 /**
  * CL positions holding an old denom. Unbonding positions are `unlocking`; the
- * rest are `available`, since CL positions are only bonded when superfluid
- * staked, which the chain no longer supports.
+ * rest are `available`. A bonded position that isn't unbonding isn't detected
+ * here; those are expected to be rare now that superfluid staking is gone.
  */
 export function getConcentratedHoldings({
   positions,
