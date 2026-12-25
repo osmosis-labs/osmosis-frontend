@@ -100,15 +100,21 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
       positionDetails ?? {};
 
     const {
-      claimableRewardCoins,
-      claimableRewardsValue,
       principalCoins,
       principalValue,
       totalRewardCoins,
       totalEarnedValue,
     } = positionPerformance ?? {};
-    // Performance comes from the data services. While it's unavailable the rewards are
-    // unknown, so the reward panels stay blank instead of saying there are none.
+    // Historical performance comes from the data services. While unavailable,
+    // Total Rewards Earned and Principal Assets stay blank rather than saying
+    // there are none. Unclaimed rewards are available on-chain on `position`,
+    // so fall back to them during data-service outages.
+    const claimableRewardCoins =
+      positionPerformance?.claimableRewardCoins ??
+      position.claimableRewardCoins;
+    const claimableRewardsValue =
+      positionPerformance?.claimableRewardsValue ??
+      position.claimableRewardsValue;
 
     const { t } = useTranslation();
     const router = useRouter();
@@ -316,7 +322,7 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
               assets={claimableRewardCoins}
               totalValue={claimableRewardsValue}
               emptyText={
-                positionPerformance ? t("clPositions.noRewards") : undefined
+                claimableRewardCoins ? t("clPositions.noRewards") : undefined
               }
             />
           </div>
@@ -441,7 +447,7 @@ export const MyPositionCardExpandedSection: FunctionComponent<{
                 onRequestClose={() => setActiveModal(null)}
               />
             )}
-          {activeModal === "remove" && !!status && claimableRewardCoins && (
+          {activeModal === "remove" && !!status && (
             <RemoveConcentratedLiquidityModal
               isOpen={true}
               poolId={poolId}
