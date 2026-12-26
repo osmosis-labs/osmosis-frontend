@@ -467,7 +467,7 @@
       "endingSession": "Încheierea sesiunii",
       "otherSessions": {
         "title": "Alte sesiuni active ({count})",
-        "description": "Pornite în alt browser sau pe alt dispozitiv. Acest browser nu le poate folosi.",
+        "description": "Încă active în contul tău, dar acest browser nu are cheile lor. Se întâmplă dacă ți-ai deconectat portofelul, ai șters datele site-ului sau le-ai pornit pe alt dispozitiv.",
         "endsIn": "Se încheie în {time}",
         "spentToday": "{spent} din {limit} cheltuit azi",
         "endButton": "Încheie sesiunea"

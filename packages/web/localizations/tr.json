@@ -467,7 +467,7 @@
       "endingSession": "Oturumu sonlandır",
       "otherSessions": {
         "title": "Diğer etkin oturumlar ({count})",
-        "description": "Başka bir tarayıcıda veya cihazda başlatıldı. Bu tarayıcı bunları kullanamaz.",
+        "description": "Hesabınızda hâlâ etkin, ancak bu tarayıcıda anahtarları yok. Bu, cüzdanınızın bağlantısını kestiyseniz, site verilerini temizlediyseniz veya bunları başka bir cihazda başlattıysanız olur.",
         "endsIn": "{time} içinde sona erer",
         "spentToday": "Bugün {limit} limitin {spent} kadarı harcandı",
         "endButton": "Oturumu sonlandır"

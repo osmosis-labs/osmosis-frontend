@@ -474,6 +474,18 @@ export const OneClickTradingSettings = ({
                           </li>
                         ))}
                       </ul>
+                      {/* Start, which normally carries the wallet prompt, is
+                          hidden while 1-Click Trading is toggled off. */}
+                      {endingOrphanedSessionId &&
+                        walletPrompt.isOnPhone &&
+                        !transaction1CTParams?.isOneClickEnabled && (
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="caption text-osmoverse-300">
+                              {t("signInMobileWallet")}
+                            </p>
+                            {walletPromptCancel}
+                          </div>
+                        )}
                     </div>
                   </div>
                 )}

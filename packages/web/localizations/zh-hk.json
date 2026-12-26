@@ -467,7 +467,7 @@
       "endingSession": "結束會議",
       "otherSessions": {
         "title": "其他有效工作階段 ({count})",
-        "description": "在其他瀏覽器或裝置上啟動。此瀏覽器無法使用這些工作階段。",
+        "description": "仍在您的帳戶上有效，但此瀏覽器沒有其金鑰。如果您中斷了錢包連線、清除了網站資料，或在其他裝置上啟動了這些工作階段，就會出現這種情況。",
         "endsIn": "{time}後結束",
         "spentToday": "今日已花費 {spent} / {limit}",
         "endButton": "結束工作階段"

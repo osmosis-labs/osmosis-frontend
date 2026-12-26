@@ -467,7 +467,7 @@
       "endingSession": "Sitzung beenden",
       "otherSessions": {
         "title": "Andere aktive Sitzungen ({count})",
-        "description": "In einem anderen Browser oder auf einem anderen Gerät gestartet. Dieser Browser kann sie nicht nutzen.",
+        "description": "Noch auf deinem Konto aktiv, aber dieser Browser hat ihre Schlüssel nicht. Das passiert, wenn du deine Wallet getrennt, die Websitedaten gelöscht oder sie auf einem anderen Gerät gestartet hast.",
         "endsIn": "Endet in {time}",
         "spentToday": "{spent} von {limit} heute ausgegeben",
         "endButton": "Sitzung beenden"

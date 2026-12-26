@@ -467,7 +467,7 @@
       "endingSession": "结束会议",
       "otherSessions": {
         "title": "其他活跃会话 ({count})",
-        "description": "在其他浏览器或设备上启动。此浏览器无法使用这些会话。",
+        "description": "仍在您的账户上有效，但此浏览器没有其密钥。如果您断开了钱包连接、清除了网站数据，或在其他设备上启动了这些会话，就会出现这种情况。",
         "endsIn": "{time}后结束",
         "spentToday": "今日已花费 {spent} / {limit}",
         "endButton": "结束会话"

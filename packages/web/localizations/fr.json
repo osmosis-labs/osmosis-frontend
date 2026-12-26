@@ -467,7 +467,7 @@
       "endingSession": "Fin de la séance",
       "otherSessions": {
         "title": "Autres sessions actives ({count})",
-        "description": "Démarrées dans un autre navigateur ou sur un autre appareil. Ce navigateur ne peut pas les utiliser.",
+        "description": "Toujours actives sur votre compte, mais ce navigateur n'a pas leurs clés. Cela arrive si vous avez déconnecté votre portefeuille, effacé les données du site ou les avez démarrées sur un autre appareil.",
         "endsIn": "Se termine dans {time}",
         "spentToday": "{spent} sur {limit} dépensés aujourd'hui",
         "endButton": "Mettre fin à la session"

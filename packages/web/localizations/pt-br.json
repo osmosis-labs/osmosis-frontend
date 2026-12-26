@@ -467,7 +467,7 @@
       "endingSession": "Encerrando sessão",
       "otherSessions": {
         "title": "Outras sessões ativas ({count})",
-        "description": "Iniciadas em outro navegador ou dispositivo. Este navegador não pode usá-las.",
+        "description": "Ainda ativas na sua conta, mas este navegador não tem as chaves delas. Isso acontece se você desconectou sua carteira, limpou os dados do site ou as iniciou em outro dispositivo.",
         "endsIn": "Termina em {time}",
         "spentToday": "{spent} de {limit} gasto hoje",
         "endButton": "Encerrar sessão"
