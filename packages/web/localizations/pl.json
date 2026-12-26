@@ -453,6 +453,13 @@
       "startButton": "Rozpocznij handel jednym kliknięciem",
       "editSessionButton": "Zapisz zmiany",
       "endingSession": "Zakończenie sesji",
+      "otherSessions": {
+        "title": "Inne aktywne sesje ({count})",
+        "description": "Nadal aktywne na Twoim koncie, ale ta przeglądarka nie ma ich kluczy. Dzieje się tak, gdy odłączysz portfel, wyczyścisz dane witryny lub uruchomisz je na innym urządzeniu.",
+        "endsIn": "Kończy się za {time}",
+        "spentToday": "Wydano dziś {spent} z {limit}",
+        "endButton": "Zakończ sesję"
+      },
       "feeToDisable": "Opłata za wyłączenie handlu jednym kliknięciem:",
       "spendLimitScreen": {
         "spendLimitDescription": "Handluj bez ograniczeń zaufanymi aktywami (50 najlepszych według kapitalizacji rynkowej).",

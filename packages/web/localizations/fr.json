@@ -453,6 +453,13 @@
       "startButton": "Commencez le trading en 1 clic",
       "editSessionButton": "Sauvegarder les modifications",
       "endingSession": "Fin de la séance",
+      "otherSessions": {
+        "title": "Autres sessions actives ({count})",
+        "description": "Toujours actives sur votre compte, mais ce navigateur n'a pas leurs clés. Cela arrive si vous avez déconnecté votre portefeuille, effacé les données du site ou les avez démarrées sur un autre appareil.",
+        "endsIn": "Se termine dans {time}",
+        "spentToday": "{spent} sur {limit} dépensés aujourd'hui",
+        "endButton": "Mettre fin à la session"
+      },
       "feeToDisable": "Frais pour désactiver le trading en 1 clic :",
       "spendLimitScreen": {
         "spendLimitDescription": "Négociez sans limites sur les actifs de confiance (top 50 par capitalisation boursière).",

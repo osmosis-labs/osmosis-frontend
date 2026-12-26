@@ -8,6 +8,7 @@ import {
 import {
   AuthenticatorType,
   AvailableOneClickTradingMessages,
+  CosmwasmAuthenticatorV1,
   OneClickTradingResetPeriods,
   OneClickTradingTimeLimit,
   OneClickTradingTransactionParams,
@@ -40,6 +41,9 @@ export class CreateOneClickSessionError extends Error {
 
 const textEncoder = new TextEncoder();
 
+/** How long after its end a 1CT session is removed when creating a new one. */
+const EXPIRED_SESSION_REMOVAL_GRACE_SECONDS = 60 * 60;
+
 function isAuthenticatorOneClickTradingSession({
   authenticator,
 }: {
@@ -61,6 +65,89 @@ function isAuthenticatorOneClickTradingSession({
         sub.subAuthenticators.every((sub) => sub.type === "MessageFilter")
     )
   );
+}
+
+/**
+ * Session end (unix seconds) and daily spend limit (quote denom base units),
+ * read from the spend-limit params of a 1-Click Trading authenticator.
+ * Undefined when the authenticator isn't a 1CT session or its end can't be
+ * read. `limit` is undefined when it can't be read.
+ */
+function getOneClickTradingSessionTerms(
+  authenticator: ParsedAuthenticator
+): { endUnix: number; limit?: string } | undefined {
+  if (
+    authenticator.type !== "AllOf" ||
+    !isAuthenticatorOneClickTradingSession({ authenticator })
+  ) {
+    return undefined;
+  }
+
+  const spendLimit = authenticator.subAuthenticators.find(
+    (sub): sub is Omit<CosmwasmAuthenticatorV1, "id"> =>
+      sub.type === "CosmwasmAuthenticatorV1" &&
+      sub.contract === SPEND_LIMIT_CONTRACT_ADDRESS
+  );
+  const end: unknown = spendLimit?.params?.time_limit?.end;
+  if (typeof end !== "string" || !/^\d+$/.test(end)) return undefined;
+
+  const limit: unknown = spendLimit?.params?.limit;
+
+  return {
+    endUnix: unixNanoSecondsToSeconds(end),
+    limit: typeof limit === "string" && /^\d+$/.test(limit) ? limit : undefined,
+  };
+}
+
+type OneClickTradingSessionSummary = {
+  id: string;
+  endUnix: number;
+  /** Daily spend limit in quote denom base units, if readable. */
+  limit?: string;
+};
+
+/**
+ * Splits the account's 1-Click Trading authenticators that don't belong to the
+ * session stored in this browser into live and expired ones. Authenticators
+ * whose session end can't be read are left out, so they're never removed.
+ */
+export function getOrphanedOneClickTradingSessions({
+  authenticators,
+  currentPublicKey,
+  nowUnixSeconds,
+}: {
+  authenticators: ParsedAuthenticator[];
+  /** Public key of the session stored in this browser, if any. */
+  currentPublicKey?: string;
+  nowUnixSeconds: number;
+}) {
+  const live: OneClickTradingSessionSummary[] = [];
+  const expired: OneClickTradingSessionSummary[] = [];
+
+  for (const authenticator of authenticators) {
+    if (authenticator.type !== "AllOf") continue;
+
+    const terms = getOneClickTradingSessionTerms(authenticator);
+    if (terms === undefined) continue;
+
+    const publicKey = authenticator.subAuthenticators.find(
+      (sub) => sub.type === "SignatureVerification"
+    );
+    if (
+      currentPublicKey &&
+      publicKey?.type === "SignatureVerification" &&
+      publicKey.publicKey === currentPublicKey
+    ) {
+      continue;
+    }
+
+    (terms.endUnix > nowUnixSeconds ? live : expired).push({
+      id: authenticator.id,
+      ...terms,
+    });
+  }
+
+  return { live, expired };
 }
 
 function getOneClickTradingSessionAuthenticator({
@@ -349,30 +436,48 @@ export async function makeCreate1CTSessionMessage({
     sessionPeriod,
   });
 
-  const authenticatorToRemoveId =
-    authenticators.length === 15
-      ? authenticators
-          .filter((authenticator) =>
-            isAuthenticatorOneClickTradingSession({ authenticator })
-          )
-          .reduce(
-            (min, authenticator) => {
-              if (isNil(min)) return authenticator.id;
-              return new Dec(authenticator.id).lt(new Dec(min))
-                ? authenticator.id
-                : min;
-            },
-            null as string | null
-          )
-      : undefined;
+  /**
+   * Expired 1CT sessions (from this or any other browser) can't sign anything,
+   * so remove them in the same tx to free their authenticator slots. Live
+   * sessions from other browsers are left alone; the profile settings offer to
+   * end those explicitly. Expiry is read from this browser's clock, so a
+   * session only counts as expired once it ended more than
+   * `EXPIRED_SESSION_REMOVAL_GRACE_SECONDS` ago: a clock running ahead of the
+   * chain must not remove a session another browser can still use.
+   */
+  const { expired: expiredSessions } = getOrphanedOneClickTradingSessions({
+    authenticators,
+    nowUnixSeconds: dayjs().unix() - EXPIRED_SESSION_REMOVAL_GRACE_SECONDS,
+  });
+  const authenticatorIdsToRemove = new Set<string>([
+    ...expiredSessions.map(({ id }) => id),
+    ...(additionalAuthenticatorsToRemove ?? []).map((id) => id.toString()),
+  ]);
 
-  const authenticatorsToRemove = authenticatorToRemoveId
-    ? [BigInt(authenticatorToRemoveId)]
-    : [];
-
-  if (additionalAuthenticatorsToRemove) {
-    authenticatorsToRemove.push(...additionalAuthenticatorsToRemove);
+  // The account holds at most 15 authenticators. If it would still be full,
+  // remove the oldest remaining 1CT session to make room for the new one.
+  if (authenticators.length - authenticatorIdsToRemove.size >= 15) {
+    const oldestSessionId = authenticators
+      .filter(
+        (authenticator) =>
+          isAuthenticatorOneClickTradingSession({ authenticator }) &&
+          !authenticatorIdsToRemove.has(authenticator.id)
+      )
+      .reduce(
+        (min, authenticator) => {
+          if (isNil(min)) return authenticator.id;
+          return new Dec(authenticator.id).lt(new Dec(min))
+            ? authenticator.id
+            : min;
+        },
+        null as string | null
+      );
+    if (oldestSessionId) authenticatorIdsToRemove.add(oldestSessionId);
   }
+
+  const authenticatorsToRemove = Array.from(authenticatorIdsToRemove, (id) =>
+    BigInt(id)
+  );
 
   const addAuthenticatorMsg = makeAddAuthenticatorMsg({
     authenticatorType: oneClickTradingAuthenticator.authenticatorType,
