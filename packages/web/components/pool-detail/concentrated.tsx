@@ -16,6 +16,7 @@ import { MyPositionsSection } from "~/components/complex/my-positions-section";
 import { SuperchargePool } from "~/components/funnels/concentrated-liquidity";
 import { Spinner } from "~/components/loaders/spinner";
 import { PrivateText } from "~/components/privacy";
+import { TradesSection } from "~/components/trades/trades-section";
 import { Button, ChartButton } from "~/components/ui/button";
 import { EntityImage } from "~/components/ui/entity-image";
 import { useFeatureFlags, useTranslation, useWalletSelect } from "~/hooks";
@@ -390,6 +391,7 @@ export const ConcentratedLiquidityPool: FunctionComponent<{ poolId: string }> =
             </div>
           )}
         </section>
+        <TradesSection scope="pool" poolId={poolId} />
       </main>
     );
   });

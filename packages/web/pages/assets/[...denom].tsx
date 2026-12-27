@@ -32,6 +32,7 @@ import {
 } from "~/components/place-limit-tool/defaults";
 import { SwapToolProps } from "~/components/swap-tool";
 import { TradeTool } from "~/components/trade-tool";
+import { TradesSection } from "~/components/trades/trades-section";
 import {
   useAssetInfoConfig,
   useFeatureFlags,
@@ -250,6 +251,10 @@ const AssetInfoView: FunctionComponent<AssetInfoPageStaticProps> = memo(() => {
             <AssetPools
               coinMinimalDenom={asset.coinMinimalDenom}
               coinDenom={asset.coinDenom}
+            />
+            <TradesSection
+              scope="asset"
+              coinMinimalDenom={asset.coinMinimalDenom}
             />
             {!asset.areTransfersDisabled && asset.contract ? (
               <AlloyedAssetsSection

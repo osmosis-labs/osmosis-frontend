@@ -5,6 +5,7 @@ import { FunctionComponent, useMemo } from "react";
 
 import { Icon, PoolAssetsIcon, PoolAssetsName } from "~/components/assets";
 import { TradeTool } from "~/components/trade-tool";
+import { TradesSection } from "~/components/trades/trades-section";
 import { useFeatureFlags, useTranslation } from "~/hooks";
 import { api } from "~/utils/trpc";
 
@@ -154,6 +155,7 @@ export const OrderbookPool: FunctionComponent<{ poolId: string }> = ({
           />
         )}
       </section>
+      <TradesSection scope="pool" poolId={poolId} />
     </main>
   );
 };

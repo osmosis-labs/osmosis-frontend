@@ -8,6 +8,7 @@ import { useMeasure } from "react-use";
 
 import { Icon, PoolAssetsIcon } from "~/components/assets";
 import { AssetBreakdownChart } from "~/components/chart";
+import { TradesSection } from "~/components/trades/trades-section";
 import { Button, Button as UIButton } from "~/components/ui/button";
 import { useFeatureFlags, useTranslation } from "~/hooks";
 import { IncentivizePoolModal } from "~/modals";
@@ -162,6 +163,7 @@ export const BasePoolDetails: FunctionComponent<{
           )}
         </div>
       </section>
+      <TradesSection className="px-8 md:px-5" scope="pool" poolId={pool.id} />
       {canIncentivize && showIncentivizeModal && (
         <IncentivizePoolModal
           isOpen={true}
