@@ -26,4 +26,6 @@ export const walletInstallers = {
     import("@cosmos-kit/station-extension").then(
       (m) => m.StationExtensionWallet
     ),
+  "huallet-extension": () =>
+    import("~/integrations/huallet").then((m) => m.HualletExtensionWallet),
 };

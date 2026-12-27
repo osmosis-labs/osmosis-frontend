@@ -216,4 +216,15 @@ export const CosmosWalletRegistry: CosmosRegistryWallet[] = [
     },
     features: [],
   },
+  {
+    ...CosmosKitWalletList["huallet-extension"],
+    logo: "/wallets/huallet.svg",
+    lazyInstall: walletInstallers["huallet-extension"],
+    windowPropertyName: "huallet",
+    signOptions: {
+      // Huallet signs the fee it is given and never fills in an empty one.
+      preferNoSetFee: true,
+    },
+    features: [],
+  },
 ];

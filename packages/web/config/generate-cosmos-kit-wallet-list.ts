@@ -11,6 +11,8 @@ import { trustExtensionInfo } from "@cosmos-kit/trust-extension";
 import { xdefiExtensionInfo } from "@cosmos-kit/xdefi-extension";
 import { isFunction } from "@osmosis-labs/utils";
 
+import { hualletExtensionInfo } from "~/integrations/huallet/registry";
+
 type UpdateWalletMode =
   | "ledger"
   | "extension"
@@ -30,6 +32,7 @@ const CosmosKitWalletList: Wallet[] = [
   xdefiExtensionInfo,
   stationExtensionInfo,
   cdcwalletExtensionInfo,
+  hualletExtensionInfo,
 ];
 
 function isObject(value: any): value is Record<any, any> {

@@ -1,3 +1,5 @@
+import type { KeplrClient } from "@cosmos-kit/keplr-extension";
+
 import type { widget } from "~/public/tradingview";
 
 declare global {
@@ -7,6 +9,8 @@ declare global {
     keplr?: {
       readonly mode: "core" | "extension" | "mobile-web" | "walletconnect";
     };
+    /** Injected by the Huallet extension and in-app browser. Keplr-compatible API. */
+    huallet?: KeplrClient["client"];
   }
 
   interface TradingView {
