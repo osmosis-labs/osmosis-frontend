@@ -16,6 +16,5 @@ export const walletInstallers: Record<
   "keplr-mobile": browserOnly,
   "okxwallet-extension": browserOnly,
   "cdcwallet-extension": browserOnly,
-  "xdefi-extension": browserOnly,
   "station-extension": browserOnly,
 };
