@@ -222,7 +222,8 @@ export const CosmosWalletRegistry: CosmosRegistryWallet[] = [
     lazyInstall: walletInstallers["huallet-extension"],
     windowPropertyName: "huallet",
     signOptions: {
-      // Huallet signs the fee it is given and never fills in an empty one.
+      // Let the app pick the fee token. Before 1.4.2, Huallet also signs an empty
+      // fee as it is.
       preferNoSetFee: true,
     },
     features: [],

@@ -90,7 +90,7 @@ describe("HualletExtensionWallet", () => {
   });
 });
 
-it("asks the app to set the fee, since Huallet signs it as given", () => {
+it("asks the app to set the fee", () => {
   const entry = CosmosWalletRegistry.find(
     ({ name }) => name === hualletExtensionInfo.name
   );
