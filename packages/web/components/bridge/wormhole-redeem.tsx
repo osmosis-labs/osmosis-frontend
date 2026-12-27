@@ -249,7 +249,7 @@ type RedeemStatus =
  * available guardian headroom; if it doesn't fit, it almost certainly
  * will be queued shortly.
  */
-export interface GovernorDelay {
+interface GovernorDelay {
   kind: "enqueued" | "likely-enqueued";
   /** Unix seconds when the governor will release the VAA. Only present
    *  for the `enqueued` kind, and only when the row was findable in the
@@ -388,7 +388,7 @@ function parseGatewayMemo(
  * message is translated and a substring check would silently stop matching in
  * every non-English locale.
  */
-export class OsmosisTxNotFoundError extends Error {}
+class OsmosisTxNotFoundError extends Error {}
 
 /**
  * Look up an Osmosis transaction and extract the Wormhole gateway IBC packet
@@ -396,7 +396,7 @@ export class OsmosisTxNotFoundError extends Error {}
  * was found in the tx. Tries multiple LCD providers because individual
  * endpoints frequently 404/503 on older blocks.
  */
-export async function lookupOsmosisIbcPacket(
+async function lookupOsmosisIbcPacket(
   osmosisTxHash: string,
   lcds: readonly string[] = OSMOSIS_LCDS
 ): Promise<OsmosisSendPacket | null> {
@@ -490,7 +490,7 @@ export async function lookupOsmosisIbcPacket(
  * provider that responds successfully, so a single endpoint outage
  * doesn't break recovery. Throws only if every provider fails.
  */
-export async function findWormchainRecvTx({
+async function findWormchainRecvTx({
   sequence,
   srcChannel,
   wormchainRpcs = WORMCHAIN_RPCS,
@@ -538,7 +538,7 @@ export async function findWormchainRecvTx({
  * failure path degrades to `unknown` rather than throwing and turning a
  * recoverable transfer into a hard error.
  */
-export async function checkOsmosisPacketFate({
+async function checkOsmosisPacketFate({
   sequence,
   srcChannel,
   lcds = OSMOSIS_LCDS,
@@ -614,9 +614,7 @@ async function fetchOperation(txHash: string): Promise<OperationData | null> {
  * case Wormholescan indexes it directly — or an Osmosis tx hash, in which
  * case we follow the IBC packet to the Wormchain receive tx first.
  */
-export async function resolveOperation(
-  userHash: string
-): Promise<ResolvedOperation> {
+async function resolveOperation(userHash: string): Promise<ResolvedOperation> {
   const direct = await fetchOperation(userHash);
   if (direct) {
     return {
@@ -727,7 +725,7 @@ export async function resolveOperation(
  *     `/api/v1/governor/notional/max_available/{chain}` lets us preempt
  *     the badge with a "likely-enqueued" softer copy.
  */
-export async function fetchGovernorDelay(
+async function fetchGovernorDelay(
   operation: OperationData
 ): Promise<GovernorDelay | null> {
   if (operation.vaa?.raw) {
@@ -867,9 +865,7 @@ function getEvmErrorMessage(err: unknown, fallback: string): string {
  * the reliable signal. Fails open: a redeem of a completed transfer only
  * fails the wallet's gas estimate.
  */
-export async function checkIfRedeemedOnEthereum(
-  op: OperationData
-): Promise<boolean> {
+async function checkIfRedeemedOnEthereum(op: OperationData): Promise<boolean> {
   try {
     const client = createEthereumClient({
       timeout: FETCH_TIMEOUT_MS,
@@ -886,14 +882,14 @@ export async function checkIfRedeemedOnEthereum(
   }
 }
 
-export type GuardianSetCheck = "valid" | "expired" | "unknown";
+type GuardianSetCheck = "valid" | "expired" | "unknown";
 
 /**
  * Whether the guardian set that signed this VAA can still be verified.
  * `expired` is only returned on a definite answer; anything we can't confirm
  * is `unknown`, and the caller lets the user attempt the redeem anyway.
  */
-export async function checkGuardianSet(
+async function checkGuardianSet(
   operation: OperationData
 ): Promise<GuardianSetCheck> {
   const vaaSetIndex = operation.vaa.guardianSetIndex;
@@ -935,7 +931,7 @@ export async function checkGuardianSet(
  * jitter against the 1-minute ticker. Takes `t` so the returned copy is
  * localized.
  */
-export function formatGovernorReleaseCountdown(
+function formatGovernorReleaseCountdown(
   t: MultiLanguageT,
   releaseTime: number | undefined,
   now: number = Date.now()
@@ -2346,7 +2342,7 @@ export const WormholeRedeem: FunctionComponent = () => {
   );
 };
 
-export async function checkIfRedeemed(op: OperationData): Promise<boolean> {
+async function checkIfRedeemed(op: OperationData): Promise<boolean> {
   try {
     const { PublicKey } = await import("@solana/web3.js");
 
@@ -2375,9 +2371,7 @@ export async function checkIfRedeemed(op: OperationData): Promise<boolean> {
  * Whether the core bridge already holds this VAA's `PostedVAA` account.
  * `null` means the lookup failed, so the caller can fail open.
  */
-export async function checkIfVaaPosted(
-  op: OperationData
-): Promise<boolean | null> {
+async function checkIfVaaPosted(op: OperationData): Promise<boolean | null> {
   try {
     const { PublicKey } = await import("@solana/web3.js");
 

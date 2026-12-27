@@ -4,20 +4,11 @@ import {
   type OrderbookLevel,
   type YourBookOrder,
 } from "@osmosis-labs/server";
-import dynamic from "next/dynamic";
 import { FunctionComponent, useState } from "react";
 
 import { t } from "~/hooks/language";
 import { theme } from "~/tailwind.config";
 import { numberFormatter } from "~/utils/intl";
-
-export type DepthDataSource = "cl" | "gamm" | "orderbook";
-
-export type DepthPoint = {
-  price: number;
-  depth: number;
-  source: DepthDataSource;
-};
 
 function formatPrice(price: number): string {
   if (price >= 10_000)
@@ -593,11 +584,3 @@ export const OrderbookDepthPanel: FunctionComponent<{
     </div>
   );
 };
-
-export const OrderbookDepthPanelDynamic = dynamic(
-  () =>
-    import("~/components/chart/aggregated-depth").then(
-      (m) => m.OrderbookDepthPanel
-    ),
-  { ssr: false }
-);

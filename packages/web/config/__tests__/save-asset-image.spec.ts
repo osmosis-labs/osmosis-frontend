@@ -100,6 +100,22 @@ describe("saveAssetImageToTokensDir", () => {
     expect(content).toContain('<circle r="1"></circle>');
   });
 
+  it("rejects an SVG with no <svg> root and keeps the previous image", async () => {
+    fs.mkdirSync(path.dirname(imagePath), { recursive: true });
+    fs.writeFileSync(imagePath, "<svg>old</svg>");
+    mockBody(["<html><body>not found</body></html>"]);
+
+    await expect(save()).rejects.toThrow("no <svg> root");
+    expect(fs.readFileSync(imagePath, "utf-8")).toBe("<svg>old</svg>");
+    expect(fs.existsSync(`${imagePath}.download`)).toBe(false);
+  });
+
+  it("throws instead of returning an empty SVG", () => {
+    expect(() => sanitizeSvgContent("<script>alert(1)</script>")).toThrow(
+      "no <svg> root"
+    );
+  });
+
   it("does not let attribute removal reconstruct an event handler", () => {
     const out = sanitizeSvgContent(
       '<svg xmlns="http://www.w3.org/2000/svg"><a onlo href="javascript:x"ad="alert(1)"/><circle r="1"/></svg>'

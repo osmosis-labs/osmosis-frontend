@@ -42,12 +42,12 @@
     "buffer": "^6.0.3",
     "cosmjs-types": "^0.10.1",
     "lru-cache": "^10.0.1",
-    "utility-types": "^3.10.0"
+    "utility-types": "^3.11.0"
   },
   "devDependencies": {
     "jest": "^30.5.2",
     "oxfmt": "^0.79.0",
-    "oxlint": "^1.90.0",
+    "oxlint": "^1.97.0",
     "typescript": "6.0.3"
   },
   "lint-staged": {
