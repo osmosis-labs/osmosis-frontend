@@ -131,6 +131,19 @@ export const useSelectableWallets = ({
               }
 
               /**
+               * If on mobile and `huallet` is in `window`, also show Huallet. Its provider
+               * does not tell its in-app browser from the extension in a narrow window or
+               * in Firefox for Android, so keep the wallet connect options.
+               */
+              if (_window?.huallet) {
+                return array.filter(
+                  (wallet) =>
+                    wallet.name === AvailableCosmosWallets.Huallet ||
+                    wallet.name.endsWith("mobile")
+                );
+              }
+
+              /**
                * If user is in a normal mobile browser, show only wallet connect
                */
               return wallet.name.endsWith("mobile") ? [...acc, wallet] : acc;

@@ -216,4 +216,16 @@ export const CosmosWalletRegistry: CosmosRegistryWallet[] = [
     },
     features: [],
   },
+  {
+    ...CosmosKitWalletList["huallet-extension"],
+    logo: "/wallets/huallet.svg",
+    lazyInstall: walletInstallers["huallet-extension"],
+    windowPropertyName: "huallet",
+    signOptions: {
+      // Let the app pick the fee token. Before 1.4.2, Huallet also signs an empty
+      // fee as it is.
+      preferNoSetFee: true,
+    },
+    features: [],
+  },
 ];

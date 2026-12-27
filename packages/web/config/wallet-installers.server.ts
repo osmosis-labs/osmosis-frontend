@@ -18,4 +18,5 @@ export const walletInstallers: Record<
   "cdcwallet-extension": browserOnly,
   "xdefi-extension": browserOnly,
   "station-extension": browserOnly,
+  "huallet-extension": browserOnly,
 };
