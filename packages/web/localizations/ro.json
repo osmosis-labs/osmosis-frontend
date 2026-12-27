@@ -395,6 +395,7 @@
     "info": "Statistici",
     "pools": "Pool-uri",
     "stake": "Actiuni",
+    "lend": "Lend",
     "vote": "Vot",
     "featureRequests": "Cereri de caracteristici",
     "settings": "Setări"
@@ -1171,6 +1172,10 @@
     "pools": {
       "title": "Bazine cu osmoză",
       "description": "Descoperiți bazine de lichiditate pe Osmosis - principalul schimb descentralizat Cosmos"
+    },
+    "lend": {
+      "title": "Lend and borrow on Osmosis",
+      "description": "Earn interest on your assets or borrow against them in isolated lending pools on Osmosis"
     }
   },
   "tokenInfos": {
@@ -1555,5 +1560,133 @@
     "expand": "Extinde vizualizarea de tranzacționare",
     "collapse": "Restrânge vizualizarea de tranzacționare",
     "orderBook": "Registru de ordine"
+  },
+  "lend": {
+    "heading": "Lending pools",
+    "intro": "Earn interest on what you hold, or borrow against it. Each pool stands alone, so a loss in one never reaches another.",
+    "allPools": "All pools",
+    "notFound": "This lending pool does not exist",
+    "prototype": {
+      "title": "Prototype.",
+      "description": "Balances are simulated and stay in this browser. Nothing touches your wallet or the chain.",
+      "examplePrices": "Live prices are unavailable, so example prices are shown.",
+      "prices": "Prices",
+      "noDrop": "As they are",
+      "drop": "Down {percent}%",
+      "skip": "Skip {days} days",
+      "reset": "Start over",
+      "ahead": "{days} days ahead"
+    },
+    "pools": {
+      "bitcoin": {
+        "name": "Bitcoin",
+        "description": "Borrow USDC against BTC"
+      },
+      "cosmos": {
+        "name": "Cosmos",
+        "description": "Borrow USDC against ATOM and OSMO"
+      },
+      "stablecoins": {
+        "name": "Stablecoins",
+        "description": "Borrow one stablecoin against the other"
+      }
+    },
+    "table": {
+      "pool": "Pool",
+      "asset": "Asset",
+      "supplied": "Supplied",
+      "borrowed": "Borrowed",
+      "earn": "Earn",
+      "borrow": "Borrow",
+      "earnUpTo": "Earn up to",
+      "borrowFrom": "Borrow from"
+    },
+    "positions": {
+      "title": "Your positions",
+      "supplied": "You supplied",
+      "borrowed": "You owe",
+      "netRate": "Net yearly rate",
+      "risk": "Liquidation risk"
+    },
+    "actions": {
+      "supply": "Supply",
+      "borrow": "Borrow",
+      "repay": "Repay",
+      "withdraw": "Withdraw"
+    },
+    "done": {
+      "supply": "Supplied {amount}",
+      "borrow": "Borrowed {amount}",
+      "repay": "Repaid {amount}",
+      "withdraw": "Withdrew {amount}"
+    },
+    "form": {
+      "title": "Manage your position",
+      "asset": "Asset",
+      "amount": "Amount",
+      "max": "Max",
+      "upTo": "Up to {amount}",
+      "becomes": "becomes",
+      "borrowRate": "Yearly borrow rate",
+      "earnRate": "Yearly earnings rate",
+      "youOwe": "You owe",
+      "youHave": "You supplied",
+      "borrowLimit": "Borrow limit"
+    },
+    "risk": {
+      "limitUsed": "Borrow limit used",
+      "noDebt": "No debt, so nothing can be liquidated",
+      "stable": "Only stablecoins back this debt, so rising interest is the main risk",
+      "buffer": "Collateral prices can fall {percent} before liquidation",
+      "liquidation": "Open to liquidation now. Repay debt or supply more collateral."
+    },
+    "errors": {
+      "enterAmount": "Enter an amount",
+      "walletBalance": "You do not have that much {symbol}",
+      "supplyCap": "That would pass the pool's {symbol} limit. Try a smaller amount.",
+      "positionBalance": "That is more {symbol} than you have in this pool",
+      "liquidity": "The pool does not have that much {symbol} free right now. Try a smaller amount.",
+      "noCollateral": "Supply an asset first. It backs what you borrow.",
+      "health": "That would leave your debt without enough collateral. Try a smaller amount."
+    },
+    "curve": {
+      "title": "{symbol} rates",
+      "borrow": "Borrow",
+      "supply": "Earn",
+      "axis": "Share of {symbol} lent out",
+      "summary": "{used} of the supplied {symbol} is lent out, at a yearly borrow rate of {rate}",
+      "lentOut": "Lent out now",
+      "target": "Target",
+      "collateral": "Counts as collateral",
+      "cap": "Supply limit",
+      "supplied": "Supplied",
+      "available": "Available now"
+    },
+    "backstop": {
+      "title": "Backstop",
+      "description": "Backstop deposits cover bad debt before lenders lose anything, and earn 10% of the interest in return. Taking money out takes {days} days.",
+      "size": "Size",
+      "minimum": "Minimum",
+      "rate": "Yearly earnings rate",
+      "yours": "Your deposit",
+      "waiting": "Waiting to leave",
+      "ready": "ready to collect",
+      "daysLeft": "{days} days left",
+      "collect": "Collect",
+      "cancel": "Cancel",
+      "deposit": "Deposit",
+      "withdraw": "Withdraw",
+      "depositButton": "Deposit USDC",
+      "withdrawButton": "Start {days}-day withdrawal"
+    },
+    "split": {
+      "title": "Where borrowers' interest goes",
+      "lenders": "Lenders",
+      "lendersDetail": "added to deposits",
+      "backstop": "Backstop",
+      "creator": "Creator and maintainer",
+      "osmosis": "Osmosis",
+      "redirected": "This backstop is below its {minimum} minimum, so the creator's 5% goes to it until it recovers."
+    }
   }
 }

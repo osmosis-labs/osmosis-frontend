@@ -154,10 +154,24 @@ const MainLayoutWrapper: FunctionComponent<{
         icon: <Icon id="pool" className="h-6 w-6" />,
         selectionTest: /\/pools/,
       },
+      flags.lend
+        ? {
+            label: t("menu.lend"),
+            link: "/lend",
+            icon: <Icon id="coins" className="h-6 w-6" />,
+            selectionTest: /\/lend/,
+          }
+        : null,
     ];
 
     return menuItems.filter(Boolean) as MainLayoutMenu[];
-  }, [flags.staking, hasMenuFlags, osmosisWallet?.walletInfo?.stakeUrl, t]);
+  }, [
+    flags.lend,
+    flags.staking,
+    hasMenuFlags,
+    osmosisWallet?.walletInfo?.stakeUrl,
+    t,
+  ]);
 
   const secondaryMenuItems = useMemo<MainLayoutMenu[]>(() => {
     // Wait for the flag-gated primary menu so these links don't render first

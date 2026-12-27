@@ -38,6 +38,7 @@ export const CLIENT_FLAG_KEYS = {
   fastBridgeTransfersNonEvmSources: "fast-bridge-transfers-non-evm-sources",
   inactiveValidatorAlerts: "inactive-validator-alerts",
   forcedMigrations: "forced-migrations",
+  lend: "lend",
 } as const satisfies Record<AvailableFlags, string>;
 
 /**
@@ -90,4 +91,5 @@ export const FALLBACK_CLIENT_FLAGS: ClientFlags = {
   fastBridgeTransfersNonEvmSources: true,
   inactiveValidatorAlerts: false,
   forcedMigrations: true,
+  lend: true,
 };

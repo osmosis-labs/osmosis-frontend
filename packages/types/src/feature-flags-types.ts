@@ -27,4 +27,5 @@ export type AvailableFlags =
   | "fastBridgeTransfers"
   | "fastBridgeTransfersNonEvmSources"
   | "inactiveValidatorAlerts"
-  | "forcedMigrations";
+  | "forcedMigrations"
+  | "lend";
