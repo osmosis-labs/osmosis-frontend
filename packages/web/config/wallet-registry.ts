@@ -173,27 +173,6 @@ export const CosmosWalletRegistry: CosmosRegistryWallet[] = [
     mode: "extension",
   },
   {
-    ...CosmosKitWalletList["xdefi-extension"],
-    logo: "/wallets/xdefi.png",
-    lazyInstall: walletInstallers["xdefi-extension"],
-    windowPropertyName: "xfi",
-    async supportsChain(chainId) {
-      if (typeof window === "undefined") return true;
-
-      const xfiWallet = (window as any)?.xfi?.keplr as {
-        getKey: (chainId: string) => Promise<boolean>;
-      };
-
-      if (!xfiWallet) return true;
-
-      return xfiWallet
-        .getKey(chainId)
-        .then(() => true)
-        .catch(() => false);
-    },
-    features: [],
-  },
-  {
     ...CosmosKitWalletList["station-extension"],
     mobileDisabled: true,
     logo: "/wallets/station.svg",

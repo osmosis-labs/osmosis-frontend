@@ -2877,7 +2877,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cosmos-kit/core@npm:^2.15.0, @cosmos-kit/core@npm:^2.18.1":
+"@cosmos-kit/core@npm:^2.18.1":
   version: 2.18.1
   resolution: "@cosmos-kit/core@npm:2.18.1"
   dependencies:
@@ -2984,18 +2984,6 @@ __metadata:
     "@cosmjs/proto-signing": ">=0.32.3"
     "@walletconnect/types": 2.11.0
   checksum: 10c0/6e5369e2cade983c92e196b49db3ce590f8aac60e7ce498aecafaddb8f823d7f536007575ce41f2972b3cef4dc144e104f5a1b401d935633683f02910d5e8a11
-  languageName: node
-  linkType: hard
-
-"@cosmos-kit/xdefi-extension@npm:^2.13.0":
-  version: 2.13.0
-  resolution: "@cosmos-kit/xdefi-extension@npm:2.13.0"
-  dependencies:
-    "@cosmos-kit/core": "npm:^2.15.0"
-  peerDependencies:
-    "@cosmjs/amino": ">=0.32.3"
-    "@cosmjs/proto-signing": ">=0.32.3"
-  checksum: 10c0/37193ca50144f8db952ef46faae2ce9e5129ddc45211ce85b4a0318e3b40312660f9d48c4c9f5ef1c33da41c83c622b2933acd2d071c4afddec6315d0cccc883
   languageName: node
   linkType: hard
 
@@ -5894,7 +5882,6 @@ __metadata:
     "@cosmos-kit/okxwallet-extension": "npm:^2.16.1"
     "@cosmos-kit/station-extension": "npm:^2.16.1"
     "@cosmos-kit/trust-extension": "npm:^2.15.1"
-    "@cosmos-kit/xdefi-extension": "npm:^2.13.0"
     "@floating-ui/react": "npm:^0.26.16"
     "@headlessui/react": "npm:^2.2.10"
     "@keplr-wallet/crypto": "npm:0.13.41"
