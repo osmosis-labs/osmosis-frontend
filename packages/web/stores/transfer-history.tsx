@@ -49,7 +49,7 @@ export function transferKey({
   return packetId ? `${sendTxHash}/${packetId}` : sendTxHash;
 }
 
-export type TransferHistoryEntry = TxSnapshot & {
+type TransferHistoryEntry = TxSnapshot & {
   createdAt: Date;
   providerName?: string;
   status: TransferStatus;
@@ -1013,7 +1013,7 @@ function isSameSnapshot(a: TxSnapshot, b: TxSnapshot) {
  * Match on the received asset and the arrival time instead, nearest first,
  * each local deposit at most once.
  */
-export function findMatchingLocalDeposit(
+function findMatchingLocalDeposit(
   incoming: TxSnapshot,
   existing: readonly TxSnapshot[],
   alreadyMatched: ReadonlySet<TxSnapshot>
@@ -1155,7 +1155,7 @@ const PendingTransferLoadingIcon: FunctionComponent<{
   );
 };
 
-export const PendingTransferCaption: FunctionComponent<{
+const PendingTransferCaption: FunctionComponent<{
   isWithdraw: boolean;
   amount: string;
   chainPrettyName: string;

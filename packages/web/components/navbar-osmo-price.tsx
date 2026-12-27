@@ -1,3 +1,4 @@
+import type { RatePretty } from "@osmosis-labs/unit";
 import classNames from "classnames";
 import { FunctionComponent } from "react";
 
@@ -7,7 +8,7 @@ import { Sparkline } from "~/components/chart/sparkline";
 import { SkeletonLoader } from "~/components/loaders/skeleton-loader";
 import { Button } from "~/components/ui/button";
 import { EntityImage } from "~/components/ui/entity-image";
-import { useFeatureFlags, useTranslation } from "~/hooks";
+import { useFeatureFlags, useIsDesktop, useTranslation } from "~/hooks";
 import { useBridgeStore } from "~/hooks/bridge";
 import { useWallet } from "~/hooks/use-wallet";
 import { theme } from "~/tailwind.config";
@@ -17,12 +18,19 @@ import { api } from "~/utils/trpc";
 export const NavbarOsmoPrice = () => {
   const { t } = useTranslation();
   const flags = useFeatureFlags();
+  const isDesktop = useIsDesktop();
   const fiatRampSelection = useBridgeStore((state) => state.fiatRampSelection);
   const { isWalletConnected } = useWallet();
 
-  const { data: osmo, isLoading } = api.edge.assets.getMarketAsset.useQuery({
-    findMinDenomOrSymbol: "OSMO",
-  });
+  // NavbarOsmoPrice only renders in the desktop sidebar (`md:hidden`).
+  const { data: osmo, isPending } = api.edge.assets.getMarketAsset.useQuery(
+    {
+      findMinDenomOrSymbol: "OSMO",
+    },
+    {
+      enabled: isDesktop,
+    }
+  );
 
   // The price can be unavailable (data-services outage): it shows "–", and
   // Buy tokens still renders.
@@ -32,7 +40,7 @@ export const NavbarOsmoPrice = () => {
     <div className="flex flex-col gap-6 px-2">
       <div className="flex items-center justify-between px-2">
         <SkeletonLoader
-          isLoaded={price?.isReady ?? !isLoading}
+          isLoaded={price?.isReady ?? !isPending}
           className="min-w-[70px]"
         >
           <div className="flex items-center gap-1">
@@ -59,11 +67,17 @@ export const NavbarOsmoPrice = () => {
           </div>
         </SkeletonLoader>
 
-        {flags.sidebarOsmoChangeAndChart && <OsmoPriceAndChart />}
+        {flags.sidebarOsmoChangeAndChart && (
+          <OsmoPriceAndChart
+            priceChange24h={osmo?.priceChange24h}
+            isLoadingPriceChange={isPending}
+            enabled={isDesktop}
+          />
+        )}
       </div>
 
       {isWalletConnected && (
-        <SkeletonLoader isLoaded={!isLoading}>
+        <SkeletonLoader isLoaded={!isPending}>
           <Button
             variant="outline"
             className="button group relative flex w-full items-center justify-center gap-2 overflow-hidden !rounded-full border-osmoverse-700 font-bold text-osmoverse-100 transition-all duration-300 ease-in-out hover:border-none hover:bg-gradient-positive hover:text-osmoverse-1000"
@@ -91,23 +105,27 @@ export const NavbarOsmoPrice = () => {
   );
 };
 
-const OsmoPriceAndChart: FunctionComponent = () => {
-  const { data: assetMarketInfo, isLoading: isLoadingAssetInfo } =
-    api.edge.assets.getUserMarketAsset.useQuery({
-      findMinDenomOrSymbol: "OSMO",
-    });
-
+const OsmoPriceAndChart: FunctionComponent<{
+  priceChange24h?: RatePretty;
+  isLoadingPriceChange: boolean;
+  enabled: boolean;
+}> = ({ priceChange24h, isLoadingPriceChange, enabled }) => {
   const { data: recentPrices = [], isLoading: isLoadingHistoricalPrices } =
-    api.edge.assets.getAssetHistoricalPrice.useQuery({
-      coinMinimalDenom: "uosmo",
-      timeFrame: "1D",
-    });
+    api.edge.assets.getAssetHistoricalPrice.useQuery(
+      {
+        coinMinimalDenom: "uosmo",
+        timeFrame: "1D",
+      },
+      {
+        enabled,
+      }
+    );
 
-  const isNumberGoUp = assetMarketInfo?.priceChange24h?.toDec().isPositive();
+  const isNumberGoUp = priceChange24h?.toDec().isPositive();
 
   return (
     <SkeletonLoader
-      isLoaded={!isLoadingAssetInfo && !isLoadingHistoricalPrices}
+      isLoaded={!isLoadingPriceChange && !isLoadingHistoricalPrices}
       className="flex min-h-[23px] min-w-[85px] items-center justify-end gap-1.5"
     >
       <Sparkline
@@ -121,10 +139,8 @@ const OsmoPriceAndChart: FunctionComponent = () => {
       />
 
       <p className={isNumberGoUp ? "text-bullish-400" : "text-osmoverse-500"}>
-        {assetMarketInfo?.priceChange24h
-          ?.maxDecimals(2)
-          .inequalitySymbol(false)
-          .toString() ?? ""}
+        {priceChange24h?.maxDecimals(2).inequalitySymbol(false).toString() ??
+          ""}
       </p>
     </SkeletonLoader>
   );

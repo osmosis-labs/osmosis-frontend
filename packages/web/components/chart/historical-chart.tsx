@@ -6,7 +6,7 @@ import {
   LineType,
   Time,
 } from "lightweight-charts";
-import { FunctionComponent, memo } from "react";
+import { FunctionComponent, memo, useMemo } from "react";
 
 import { AreaChartController } from "~/components/chart/light-weight-charts/area-chart";
 import { priceFormatter } from "~/components/chart/light-weight-charts/utils";
@@ -92,26 +92,51 @@ export const HistoricalChart = memo((props: HistoricalChartProps) => {
 
   // Options are shallow-merged over the chart defaults, so keep the default
   // time formatter when overriding `localization`.
-  const options = hideScales
-    ? {
-        rightPriceScale: {
-          visible: false,
-        },
-        leftPriceScale: {
-          visible: false,
-        },
-        timeScale: {
-          visible: false,
-        },
+  const options = useMemo(
+    () =>
+      hideScales
+        ? {
+            rightPriceScale: {
+              visible: false,
+            },
+            leftPriceScale: {
+              visible: false,
+            },
+            timeScale: {
+              visible: false,
+            },
+          }
+        : maskPrices
+          ? {
+              localization: {
+                ...defaultLocalization,
+                priceFormatter: maskedPrice,
+              },
+            }
+          : {},
+    [hideScales, maskPrices]
+  );
+
+  const series = useMemo(() => {
+    let minValue = Infinity;
+    let maxValue = -Infinity;
+    for (const { value } of data) {
+      if (value >= 0) {
+        minValue = Math.min(minValue, value);
+        maxValue = Math.max(maxValue, value);
       }
-    : maskPrices
-      ? {
-          localization: {
-            ...defaultLocalization,
-            priceFormatter: maskedPrice,
-          },
-        }
-      : {};
+    }
+    return [
+      {
+        type: "Area" as const,
+        options: {
+          ...getSeriesOpt(style, maskPrices),
+          autoscaleInfoProvider: () => ({ priceRange: { minValue, maxValue } }),
+        },
+        data,
+      },
+    ];
+  }, [data, style, maskPrices]);
 
   return (
     <Chart
@@ -120,27 +145,7 @@ export const HistoricalChart = memo((props: HistoricalChartProps) => {
       key={maskPrices ? "masked" : "unmasked"}
       Controller={AreaChartController}
       options={options}
-      series={[
-        {
-          type: "Area",
-          options: {
-            ...getSeriesOpt(style, maskPrices),
-            autoscaleInfoProvider: () => {
-              const values = data
-                .map((entry) => entry.value)
-                .filter((entry) => entry >= 0);
-
-              return {
-                priceRange: {
-                  minValue: Math.min(...values),
-                  maxValue: Math.max(...values),
-                },
-              };
-            },
-          },
-          data,
-        },
-      ]}
+      series={series}
       onDataPointHover={(params) => {
         if (params.seriesData.size > 0) {
           const [data] = [...params.seriesData.values()] as AreaData[];

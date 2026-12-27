@@ -63,6 +63,7 @@ export async function mapGetAssetsWithUserBalances<
   TAsset extends MinimalAsset & { liquidity?: number | PricePretty },
 >({
   poolId,
+  includeVolume,
   ...params
 }: {
   assetLists: AssetList[];
@@ -74,97 +75,96 @@ export async function mapGetAssetsWithUserBalances<
    * If poolId is provided, only include assets that are part of the pool.
    */
   poolId?: string;
-} & AssetFilter): Promise<(TAsset & MaybeUserAssetCoin)[]> {
+  includeVolume?: boolean;
+} & AssetFilter): Promise<
+  (TAsset &
+    MaybeUserAssetCoin & {
+      liquidity?: PricePretty | number;
+      volume24h?: PricePretty | number;
+    })[]
+> {
   const { userOsmoAddress, search, sortFiatValueDirection } = params;
-  let { assets } = params;
-  if (!assets) assets = getAssets(params) as TAsset[];
+  const candidates = params.assets ?? (getAssets(params) as TAsset[]);
+  const loadMarket = async () => {
+    let selected = candidates;
+    if (!isNil(poolId)) {
+      const { reserveCoins } = await getPool({
+        assetLists: params.assetLists,
+        chainList: params.chainList,
+        poolId,
+      });
+      const denoms = new Set(
+        reserveCoins.map((coin) => coin.currency.coinMinimalDenom)
+      );
+      selected = candidates.filter((asset) =>
+        denoms.has(asset.coinMinimalDenom)
+      );
+    }
+    return Promise.all(
+      selected.map(async (asset) => {
+        // Liquidity is optional here, so unavailable market data must not fail the
+        // whole query (swap token selector, balances, bridge assets).
+        const marketActivity = await getAssetMarketActivity({
+          coinMinimalDenom: asset.coinMinimalDenom,
+        }).catch(() => undefined);
 
-  assets = await Promise.all(
-    assets.map(async (asset) => {
-      // Liquidity is optional here, so unavailable market data must not fail the
-      // whole query (swap token selector, balances, bridge assets).
-      const marketActivity = await getAssetMarketActivity({
-        coinMinimalDenom: asset.coinMinimalDenom,
-      }).catch(() => undefined);
-
-      return {
-        ...asset,
-        liquidity: marketActivity?.liquidity,
-        // only search ranking reads it; attached here to save a second lookup
-        ...(search ? { volume24h: marketActivity?.volume24h } : {}),
-      };
-    })
+        return {
+          ...asset,
+          liquidity: marketActivity?.liquidity,
+          ...(search || includeVolume
+            ? { volume24h: marketActivity?.volume24h }
+            : {}),
+        };
+      })
+    );
+  };
+  const [assets, bank] = await Promise.all([
+    loadMarket(),
+    userOsmoAddress
+      ? queryBalances({
+          chainList: params.chainList,
+          bech32Address: userOsmoAddress,
+        })
+      : undefined,
+  ]);
+  if (!bank) return assets;
+  const balances = new Map(
+    bank.balances.map(({ denom, amount }) => [denom, amount])
   );
-
-  // If poolId is provided, only include assets that are part of the pool.
-  if (assets && !isNil(poolId)) {
-    const { reserveCoins } = await getPool({
-      assetLists: params.assetLists,
-      chainList: params.chainList,
-      poolId,
-    });
-    assets = assets.filter((asset) =>
-      reserveCoins.some(
-        (coin) => coin.currency.coinMinimalDenom === asset.coinMinimalDenom
-      )
-    ) as TAsset[];
-  }
-
-  if (!userOsmoAddress) return assets;
-
-  const { balances } = await queryBalances({
-    chainList: params.chainList,
-    bech32Address: userOsmoAddress,
-  });
-
-  const eventualUserAssets = assets
-    .map(async (asset) => {
-      const balance = balances.find((a) => a.denom === asset.coinMinimalDenom);
+  const userAssets = await Promise.all(
+    assets.map(async (asset): Promise<TAsset & MaybeUserAssetCoin> => {
+      const balance = balances.get(asset.coinMinimalDenom);
 
       // not a user asset
-      if (!balance) return asset;
+      if (balance === undefined) return asset;
 
       // is user asset, include user data
       const usdValue = await calcAssetValue({
         ...params,
         anyDenom: asset.coinMinimalDenom,
-        amount: balance.amount,
+        amount: balance,
       }).catch((e) => captureErrorAndReturn(e, undefined));
 
       return {
         ...asset,
-        amount: new CoinPretty(asset, balance.amount),
+        amount: new CoinPretty(asset, balance),
         usdValue: usdValue
           ? new PricePretty(DEFAULT_VS_CURRENCY, usdValue)
           : undefined,
       };
     })
-    .filter((a): a is Promise<TAsset & MaybeUserAssetCoin> => !!a);
-
-  const userAssets = await Promise.all(eventualUserAssets);
+  );
 
   // if no search provided, sort by usdValue at head of list by default
   if (!search && sortFiatValueDirection) {
     userAssets.sort((a, b) => {
-      if (!Boolean(a.usdValue) && !Boolean(b.usdValue)) return 0;
-      if (Boolean(a.usdValue) && !Boolean(b.usdValue)) return -1;
-      if (!Boolean(a.usdValue) && Boolean(b.usdValue)) return 1;
-      if (!a.isVerified && b.isVerified) return 1;
-
-      // sort by USD value respecting given sort direction
-      if (sortFiatValueDirection === "desc") {
-        const n = Number(
-          b.usdValue!.toDec().sub(a.usdValue!.toDec()).toString()
-        );
-        if (isNaN(n)) return 0;
-        else return n;
-      } else {
-        const n = Number(
-          a.usdValue!.toDec().sub(b.usdValue!.toDec()).toString()
-        );
-        if (isNaN(n)) return 0;
-        else return n;
-      }
+      if (!a.usdValue) return b.usdValue ? 1 : 0;
+      if (!b.usdValue) return -1;
+      if (!!a.isVerified !== !!b.isVerified) return a.isVerified ? -1 : 1;
+      const left = a.usdValue.toDec();
+      const right = b.usdValue.toDec();
+      const direction = sortFiatValueDirection === "desc" ? -1 : 1;
+      return left.gt(right) ? direction : left.lt(right) ? -direction : 0;
     });
   }
 

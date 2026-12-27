@@ -1,8 +1,5 @@
-import { noop } from "@osmosis-labs/utils";
 import { useState } from "react";
 import { useIsomorphicLayoutEffect } from "react-use";
-
-import { isBrowser } from "~/utils/ssr";
 
 type UseDimensionRect = Pick<
   DOMRectReadOnly,
@@ -25,22 +22,7 @@ const defaultState: UseDimensionRect = {
   right: 0,
 };
 
-function getDimensionObject(node: HTMLElement): UseDimensionRect {
-  const rect = node.getBoundingClientRect();
-
-  return {
-    width: rect.width,
-    height: rect.height,
-    top: "x" in rect ? rect.x : (rect as any).top,
-    left: "y" in rect ? rect.y : (rect as any).left,
-    x: "x" in rect ? rect.x : (rect as any).left,
-    y: "y" in rect ? rect.y : (rect as any).top,
-    right: rect.right,
-    bottom: rect.bottom,
-  };
-}
-
-function useDimensionImpl<
+export function useDimension<
   E extends Element = Element,
 >(): UseDimensionResult<E> {
   const [element, ref] = useState<E | null>(null);
@@ -48,25 +30,21 @@ function useDimensionImpl<
 
   useIsomorphicLayoutEffect(() => {
     if (!element) return;
-    const measure = () =>
-      window.requestAnimationFrame(() =>
-        setRect(getDimensionObject(element as any))
-      );
-    measure();
-
-    window.addEventListener("resize", measure);
-    window.addEventListener("scroll", measure);
-
-    return () => {
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure);
+    let previous: DOMRect | undefined;
+    const measure = () => {
+      const next = element.getBoundingClientRect();
+      if (previous?.width === next.width && previous.height === next.height)
+        return;
+      previous = next;
+      const { x, y, width, height, top, left, right, bottom } = next;
+      setRect({ x, y, width, height, top, left, right, bottom });
     };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element, { box: "border-box" });
+    return () => observer.disconnect();
   }, [element]);
 
   return [ref, rect];
 }
-
-export const useDimension =
-  isBrowser && typeof (window as any).ResizeObserver !== "undefined"
-    ? useDimensionImpl
-    : ((() => [noop, defaultState]) as typeof useDimensionImpl);

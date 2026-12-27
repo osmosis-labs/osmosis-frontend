@@ -2,10 +2,11 @@ import { apiClient } from "@osmosis-labs/utils";
 
 import { HISTORICAL_DATA_URL } from "../../env";
 
+/** The response still carries a `superfluid` APR, which is ignored: superfluid
+ *  staking was removed from the chain. */
 type PoolApr<T = number> = {
   pool_id: string;
   swap_fees: T;
-  superfluid: T;
   osmosis: T;
   boost: T;
   total_apr: T;

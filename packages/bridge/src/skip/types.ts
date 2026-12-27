@@ -288,7 +288,20 @@ export type SkipMsgsRequest = {
   estimated_amount_out?: string;
   affiliates?: SkipAffiliate[];
 
+  /**
+   * A contract call on the destination chain once the route's last transfer
+   * lands. Skip packs it into that transfer's memo as an IBC-hooks wasm call,
+   * and requires the last `address_list` entry to be `contract_address`,
+   * which becomes the transfer's receiver.
+   */
+  post_route_handler?: SkipPostRouteHandler;
+
   client_id?: string;
+};
+
+export type SkipPostRouteHandler = {
+  /** `msg` is the contract's execute message, JSON-encoded. */
+  wasm_msg: { contract_address: string; msg: string };
 };
 
 type SkipAffiliate = {

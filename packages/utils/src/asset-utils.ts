@@ -1,9 +1,61 @@
-import type {
-  Asset,
-  AssetList,
-  Counterparty,
-  MinimalAsset,
-} from "@osmosis-labs/types";
+import type { Asset, AssetList, MinimalAsset } from "@osmosis-labs/types";
+
+type Entry = { asset: Asset; position: number };
+type AssetIndex = {
+  symbols: Map<string, Entry>;
+  sources: Map<string, Entry>;
+  denoms: Map<string, Entry>;
+  geckoIds: Map<string, Entry>;
+  variants: Map<string, Asset[]>;
+  lists: { assets: Asset[]; length: number }[];
+};
+
+// Identifiers and ordering within each asset array are immutable snapshots.
+// Rebuild if a list is replaced, reordered, added to, or removed.
+const indexes = new WeakMap<AssetList[], AssetIndex>();
+
+function assetIndex(assetLists: AssetList[]): AssetIndex {
+  const cached = indexes.get(assetLists);
+  if (
+    cached &&
+    cached.lists.length === assetLists.length &&
+    cached.lists.every(
+      ({ assets, length }, i) =>
+        assets === assetLists[i].assets && assets.length === length
+    )
+  )
+    return cached;
+
+  const index: AssetIndex = {
+    symbols: new Map(),
+    sources: new Map(),
+    denoms: new Map(),
+    geckoIds: new Map(),
+    variants: new Map(),
+    lists: assetLists.map(({ assets }) => ({ assets, length: assets.length })),
+  };
+  let position = 0;
+  for (const { assets } of assetLists) {
+    for (const asset of assets) {
+      const entry = { asset, position: position++ };
+      if (!index.symbols.has(asset.symbol))
+        index.symbols.set(asset.symbol, entry);
+      if (!index.sources.has(asset.sourceDenom))
+        index.sources.set(asset.sourceDenom, entry);
+      if (!index.denoms.has(asset.coinMinimalDenom))
+        index.denoms.set(asset.coinMinimalDenom, entry);
+      if (asset.coingeckoId && !index.geckoIds.has(asset.coingeckoId))
+        index.geckoIds.set(asset.coingeckoId, entry);
+      if (asset.variantGroupKey) {
+        const group = index.variants.get(asset.variantGroupKey);
+        if (group) group.push(asset);
+        else index.variants.set(asset.variantGroupKey, [asset]);
+      }
+    }
+  }
+  indexes.set(assetLists, index);
+  return index;
+}
 
 /** Find asset in asset list config given any of the available identifiers. */
 export function getAssetFromAssetList({
@@ -24,16 +76,19 @@ export function getAssetFromAssetList({
     return undefined;
   }
 
-  const asset = assetLists
-    .flatMap(({ assets }) => assets)
-    .find(
-      (asset) =>
-        (symbol && asset.symbol === symbol) ||
-        (sourceDenom && asset.sourceDenom === sourceDenom) ||
-        (asset.coingeckoId ? asset.coingeckoId === coinGeckoId : false) ||
-        asset.coinMinimalDenom === coinMinimalDenom
-    );
-
+  const index = assetIndex(assetLists);
+  // The old find() used OR, so list order wins over identifier order.
+  let first: Entry | undefined;
+  for (const candidate of [
+    symbol && index.symbols.get(symbol),
+    sourceDenom && index.sources.get(sourceDenom),
+    coinGeckoId && index.geckoIds.get(coinGeckoId),
+    coinMinimalDenom !== undefined && index.denoms.get(coinMinimalDenom),
+  ]) {
+    if (candidate && (!first || candidate.position < first.position))
+      first = candidate;
+  }
+  const asset = first?.asset;
   if (!asset) return undefined;
 
   return {
@@ -112,17 +167,9 @@ export function isSameVariant(
   rootAssetDenom: string,
   compareAssetDenom: string
 ): boolean {
-  const findAssetByDenom = (assetList: AssetList, denom: string) => {
-    return assetList.assets.find((asset) => asset.coinMinimalDenom === denom);
-  };
-
-  const rootAsset = assetLists
-    .map((assetList) => findAssetByDenom(assetList, rootAssetDenom))
-    .find((asset) => asset);
-
-  const compareAsset = assetLists
-    .map((assetList) => findAssetByDenom(assetList, compareAssetDenom))
-    .find((asset) => asset);
+  const index = assetIndex(assetLists);
+  const rootAsset = index.denoms.get(rootAssetDenom)?.asset;
+  const compareAsset = index.denoms.get(compareAssetDenom)?.asset;
 
   if (!rootAsset && !compareAsset) {
     return false;
@@ -143,28 +190,21 @@ export function isSameVariant(
 
   // compare all counterparty entries for same variant
   if (rootAsset.variantGroupKey) {
-    const counterparties = assetLists
-      .flatMap(({ assets }) => assets)
-      .reduce((acc, asset) => {
-        if (asset.variantGroupKey === rootAsset.variantGroupKey) {
-          acc.push(...asset.counterparty);
+    for (const asset of index.variants.get(rootAsset.variantGroupKey) ?? []) {
+      for (const counterparty of asset.counterparty) {
+        if (
+          "address" in counterparty &&
+          counterparty.address.toLowerCase() === compareAssetDenom.toLowerCase()
+        ) {
+          return true;
         }
-        return acc;
-      }, [] as Counterparty[]);
-
-    for (const counterparty of counterparties) {
-      if (
-        "address" in counterparty &&
-        counterparty.address.toLowerCase() === compareAssetDenom.toLowerCase()
-      ) {
-        return true;
-      }
-      if (
-        "sourceDenom" in counterparty &&
-        counterparty.sourceDenom.toLowerCase() ===
-          compareAssetDenom.toLowerCase()
-      ) {
-        return true;
+        if (
+          "sourceDenom" in counterparty &&
+          counterparty.sourceDenom.toLowerCase() ===
+            compareAssetDenom.toLowerCase()
+        ) {
+          return true;
+        }
       }
     }
   }

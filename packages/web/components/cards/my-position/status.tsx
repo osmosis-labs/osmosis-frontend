@@ -20,12 +20,6 @@ export const MyPositionStatus: FunctionComponent<
   if (status === "outOfRange") label = t("clPositions.outOfRange");
   if (status === "fullRange") label = t("clPositions.fullRange");
   if (status === "unbonding") label = t("clPositions.unbonding");
-  if (status === "superfluidStaked") label = t("clPositions.superfluidStaked");
-  if (status === "superfluidUnstaking")
-    label = t("clPositions.superfluidUnstakingStatus");
-
-  const isSuperfluidStatus =
-    status === "superfluidStaked" || status === "superfluidUnstaking";
 
   return (
     <div
@@ -37,7 +31,6 @@ export const MyPositionStatus: FunctionComponent<
           "bg-rust-600/30":
             (!negative && status === "outOfRange") || status === "unbonding",
           "bg-[#2994D04D]/30": !negative && status === "fullRange",
-          "bg-superfluid/30": !negative && isSuperfluidStatus,
         },
         className
       )}
@@ -48,7 +41,6 @@ export const MyPositionStatus: FunctionComponent<
           "bg-ammelia-600": status === "nearBounds",
           "bg-rust-500": status === "outOfRange" || status === "unbonding",
           "bg-ion-400": status === "fullRange",
-          "bg-superfluid": isSuperfluidStatus,
         })}
       />
       <span className="subtitle1">{label}</span>

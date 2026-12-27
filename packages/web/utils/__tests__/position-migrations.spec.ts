@@ -60,8 +60,6 @@ const toPool = (overrides: Partial<MigrationPoolState> = {}) => ({
 
 const unlocked = {
   isUnbonding: false,
-  isSuperfluidStaked: false,
-  isSuperfluidUnstaking: false,
 };
 
 const TIERS: DivergenceTier[] = [
@@ -205,12 +203,8 @@ describe("getMigrationEligibility", () => {
     });
   });
 
-  it.each([
-    ["unbonding", { ...unlocked, isUnbonding: true }],
-    ["superfluid staked", { ...unlocked, isSuperfluidStaked: true }],
-    ["superfluid unstaking", { ...unlocked, isSuperfluidUnstaking: true }],
-  ])("refuses a %s position", (_label, lockState) => {
-    const result = check({ lockState });
+  it("refuses an unbonding position", () => {
+    const result = check({ lockState: { isUnbonding: true } });
     expect(result).toMatchObject({
       isEligible: false,
       reason: "positionLocked",
@@ -527,7 +521,7 @@ describe("getPriceDivergencePercent", () => {
 });
 
 describe("isPositionUnlocked / findMigration", () => {
-  it("is unlocked only when all three flags are clear", () => {
+  it("is unlocked only when not unbonding", () => {
     expect(isPositionUnlocked(unlocked)).toBe(true);
     expect(isPositionUnlocked({ ...unlocked, isUnbonding: true })).toBe(false);
   });

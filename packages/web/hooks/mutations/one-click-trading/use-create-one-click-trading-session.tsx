@@ -40,7 +40,7 @@ export class CreateOneClickSessionError extends Error {
 
 const textEncoder = new TextEncoder();
 
-export function isAuthenticatorOneClickTradingSession({
+function isAuthenticatorOneClickTradingSession({
   authenticator,
 }: {
   authenticator: ParsedAuthenticator;
@@ -63,7 +63,7 @@ export function isAuthenticatorOneClickTradingSession({
   );
 }
 
-export function getOneClickTradingSessionAuthenticator({
+function getOneClickTradingSessionAuthenticator({
   key,
   allowedAmount,
   allowedMessages,

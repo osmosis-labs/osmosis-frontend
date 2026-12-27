@@ -31,7 +31,7 @@ export const AdBanners: React.FC<AdBannersProps> = memo(
   }
 );
 
-export const AdBannerContent: React.FC<
+const AdBannerContent: React.FC<
   Ad & { localization: AdBannersProps["localization"] }
 > = memo(
   ({

@@ -30,11 +30,7 @@ import {
   zoomedOut,
 } from "./chart-state";
 
-export {
-  AvailablePriceRanges,
-  type PriceRange,
-  toCoingeckoHistoricalData,
-} from "./asset-info-utils";
+export { AvailablePriceRanges, type PriceRange } from "./asset-info-utils";
 
 /** Tagged with the asset key so a hover from another asset is ignored. */
 interface HoverState {

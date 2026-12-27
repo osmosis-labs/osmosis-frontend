@@ -94,25 +94,6 @@ export class TransactionsPage extends BasePage {
   }
 
   /**
-   * Locates and clicks a transaction row by its swap amount.
-   * Waits up to ~60s with a mid-point reload because on-chain indexing can lag.
-   */
-  async viewBySwapAmount(amount: string | number) {
-    await this.page.waitForTimeout(30000);
-    await this.page.reload();
-    const loc = `//div/div[@class="subtitle1 text-osmoverse-100" and contains(text(), "${amount}")]`;
-    const isTransactionVisible = await this.page
-      .locator(loc)
-      .isVisible({ timeout: 3000 });
-    if (!isTransactionVisible) {
-      await this.page.waitForTimeout(30000);
-      await this.page.reload();
-    }
-    await this.page.waitForTimeout(1000);
-    await this.page.locator(loc).click({ timeout: 3000 });
-  }
-
-  /**
    * The app clears the selected transaction 300 ms after the details close
    * (use-transaction-details-state.tsx), so a row clicked sooner opens and is
    * then emptied. Wait that out before the next row.
@@ -125,12 +106,6 @@ export class TransactionsPage extends BasePage {
 
   async viewOnExplorerIsVisible() {
     await expect(this.viewExplorerLink).toBeVisible();
-  }
-
-  async getOnExplorerLink() {
-    const trxUrl = await this.viewExplorerLink.getAttribute("href");
-    console.log(`Trx url: ${trxUrl}`);
-    return trxUrl;
   }
 
   async takeScreenshot(name: string) {

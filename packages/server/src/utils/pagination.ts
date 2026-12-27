@@ -58,14 +58,35 @@ export function maybeCursorPaginatedItems<TItem>(
  * rather than entry count keeps the cache well inside a Cloudflare Worker's
  * 128 MB heap even under diverse search/address traffic.
  */
-const paginationCache = new LRUCache<string, CacheEntry>({
-  max: 100,
-  maxSize: 15_000,
-  sizeCalculation: (entry) => {
-    const items = (entry.value as { items?: unknown[] } | undefined)?.items;
-    return Array.isArray(items) ? items.length + 1 : 1;
-  },
-});
+function createPaginationCache(maxSize: number) {
+  return new LRUCache<string, CacheEntry>({
+    max: 100,
+    maxSize,
+    sizeCalculation: (entry) => {
+      const items = (entry.value as { items?: unknown[] } | undefined)?.items;
+      return Array.isArray(items) ? items.length + 1 : 1;
+    },
+  });
+}
+
+// Reserve part of the existing Worker heap budget for reusable public lists.
+const paginationCache = createPaginationCache(10_000);
+const marketCache = createPaginationCache(5_000);
+
+export function cacheMarketSnapshot<T extends { items: unknown[] }>({
+  cacheKey,
+  getFreshValue,
+}: {
+  cacheKey: string;
+  getFreshValue: () => Promise<T>;
+}) {
+  return cached({
+    cache: marketCache,
+    key: cacheKey,
+    ttl: 30_000,
+    getFreshValue,
+  });
+}
 
 export type CachedPaginationParams<TItem> = {
   /** Call `markIncomplete` when the list is known to be missing items (e.g. one data

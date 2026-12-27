@@ -19,9 +19,11 @@ export class Dec {
     "133499189745056880149688856635597007162669032647290798121690100488888732861290034376435130433535"
   );
 
-  protected static readonly precisionMultipliers: {
-    [key: string]: bigint | undefined;
-  } = {};
+  protected static readonly precisionMultipliers: readonly bigint[] =
+    Array.from({ length: Dec.precision + 1 }, (_, i) =>
+      pow(BigInt(10), BigInt(Dec.precision - i))
+    );
+
   protected static calcPrecisionMultiplier(prec: number): bigint {
     if (prec < 0) {
       throw new Error("Invalid prec");
@@ -29,14 +31,8 @@ export class Dec {
     if (prec > Dec.precision) {
       throw new Error("Too much precision");
     }
-    if (Dec.precisionMultipliers[prec.toString()]) {
-      return Dec.precisionMultipliers[prec.toString()]!;
-    }
-
-    const zerosToAdd = Dec.precision - prec;
-    const multiplier = pow(BigInt(10), BigInt(zerosToAdd));
-    Dec.precisionMultipliers[prec.toString()] = multiplier;
-    return multiplier;
+    if (!Number.isInteger(prec)) throw new RangeError("Invalid prec");
+    return Dec.precisionMultipliers[prec];
   }
 
   protected static reduceDecimalsFromString(str: string): {
@@ -105,7 +101,7 @@ export class Dec {
       }
       this.int = BigInt(int);
     } else if (int instanceof Int) {
-      this.int = BigInt(int.toString());
+      this.int = int.toBigNumber();
     } else {
       this.int = BigInt(int);
     }
@@ -116,9 +112,15 @@ export class Dec {
   }
 
   protected checkBitLen(): void {
-    if (abs(this.int) > Dec.maxDec) {
-      throw new Error(`Integer out of range ${this.int.toString()}`);
+    Dec.checked(this.int);
+  }
+
+  // The intermediate product or quotient must fit before discarding digits.
+  private static checked(value: bigint): bigint {
+    if (abs(value) > Dec.maxDec) {
+      throw new Error(`Integer out of range ${value}`);
     }
+    return value;
   }
 
   public isZero(): boolean {
@@ -199,8 +201,8 @@ export class Dec {
     let base = new Dec(this.int, Dec.precision);
     let tmp = new Dec(1);
 
-    for (let i = n; i.gt(new Int(1)); i = i.div(new Int(2))) {
-      if (!i.mod(new Int(2)).isZero()) {
+    for (let i = n.toBigNumber(); i > BigInt(1); i /= BigInt(2)) {
+      if (i % BigInt(2) !== BigInt(0)) {
         tmp = tmp.mul(base);
       }
       base = base.mul(base);
@@ -210,11 +212,17 @@ export class Dec {
   }
 
   public mul(d2: Dec): Dec {
-    return new Dec(this.mulRaw(d2).chopPrecisionAndRound(), Dec.precision);
+    return new Dec(
+      Dec.roundScaled(Dec.checked(this.int * d2.int)),
+      Dec.precision
+    );
   }
 
   public mulTruncate(d2: Dec): Dec {
-    return new Dec(this.mulRaw(d2).chopPrecisionAndTruncate(), Dec.precision);
+    return new Dec(
+      Dec.truncateScaled(Dec.checked(this.int * d2.int)),
+      Dec.precision
+    );
   }
 
   protected mulRaw(d2: Dec): Dec {
@@ -222,23 +230,27 @@ export class Dec {
   }
 
   public quo(d2: Dec): Dec {
-    return new Dec(this.quoRaw(d2).chopPrecisionAndRound(), Dec.precision);
+    return new Dec(Dec.roundScaled(this.quotient(d2)), Dec.precision);
   }
 
   public quoTruncate(d2: Dec): Dec {
-    return new Dec(this.quoRaw(d2).chopPrecisionAndTruncate(), Dec.precision);
+    return new Dec(Dec.truncateScaled(this.quotient(d2)), Dec.precision);
   }
 
   public quoRoundUp(d2: Dec): Dec {
-    return new Dec(this.quoRaw(d2).chopPrecisionAndRoundUp(), Dec.precision);
+    return new Dec(Dec.roundUpScaled(this.quotient(d2)), Dec.precision);
   }
 
   protected quoRaw(d2: Dec): Dec {
+    return new Dec(this.quotient(d2), Dec.precision);
+  }
+
+  private quotient(d2: Dec): bigint {
     const precision = Dec.calcPrecisionMultiplier(0);
 
     // multiply precision twice
     const mul = this.int * precision * precision;
-    return new Dec(mul / d2.int, Dec.precision);
+    return Dec.checked(mul / d2.int);
   }
 
   public isInteger(): boolean {
@@ -251,69 +263,39 @@ export class Dec {
    * on the remainder (gaussian rounding) on the digits which have been removed.
    */
   protected chopPrecisionAndRound(): bigint {
-    // Remove the negative and add it back when returning
-    if (this.isNegative()) {
-      const absoulteDec = this.abs();
-      const choped = absoulteDec.chopPrecisionAndRound();
-      return -choped;
-    }
+    return Dec.roundScaled(this.int);
+  }
 
-    const precision = Dec.calcPrecisionMultiplier(0);
-    const fivePrecision = precision / BigInt(2);
-
-    // Get the truncated quotient and remainder
-    const quotient = this.int / precision;
-    const remainder = this.int % precision;
-
-    // If remainder is zero
-    if (remainder === BigInt(0)) {
+  private static roundScaled(value: bigint): bigint {
+    const scale = Dec.calcPrecisionMultiplier(0);
+    const quotient = value / scale;
+    const remainder = abs(value % scale);
+    const half = scale / BigInt(2);
+    if (
+      remainder < half ||
+      (remainder === half && quotient % BigInt(2) === BigInt(0))
+    ) {
       return quotient;
     }
-
-    if (remainder < fivePrecision) {
-      return quotient;
-    } else if (remainder > fivePrecision) {
-      return quotient + BigInt(1);
-    } else {
-      // Exactly half: round to the even neighbour, as cosmos-sdk's
-      // chopPrecisionAndRound does (quo.Bit(0) == 0 keeps quo).
-      if (quotient % BigInt(2) === BigInt(0)) {
-        return quotient;
-      } else {
-        return quotient + BigInt(1);
-      }
-    }
+    return value < BigInt(0) ? quotient - BigInt(1) : quotient + BigInt(1);
   }
 
   protected chopPrecisionAndRoundUp(): bigint {
-    // Remove the negative and add it back when returning
-    if (this.isNegative()) {
-      const absoulteDec = this.abs();
-      // truncate since d is negative...
-      const choped = absoulteDec.chopPrecisionAndTruncate();
-      return -choped;
-    }
-
-    const precision = Dec.calcPrecisionMultiplier(0);
-
-    // Get the truncated quotient and remainder
-    const quotient = this.int / precision;
-    const remainder = this.int % precision;
-
-    // If remainder is zero
-    if (remainder === BigInt(0)) {
-      return quotient;
-    }
-
-    return quotient + BigInt(1);
+    return Dec.roundUpScaled(this.int);
   }
 
-  /**
-   * Similar to chopPrecisionAndRound, but always rounds down
-   */
+  private static roundUpScaled(value: bigint): bigint {
+    const scale = Dec.calcPrecisionMultiplier(0);
+    const quotient = value / scale;
+    return value % scale > BigInt(0) ? quotient + BigInt(1) : quotient;
+  }
+
   protected chopPrecisionAndTruncate(): bigint {
-    const precision = Dec.calcPrecisionMultiplier(0);
-    return this.int / precision;
+    return Dec.truncateScaled(this.int);
+  }
+
+  private static truncateScaled(value: bigint): bigint {
+    return value / Dec.calcPrecisionMultiplier(0);
   }
 
   public toString(
@@ -325,11 +307,10 @@ export class Dec {
     const integer = int / precision;
     const fraction = int % precision;
 
-    let fractionStr = fraction.toString(10);
-    for (let i = 0, l = fractionStr.length; i < Dec.precision - l; i++) {
-      fractionStr = "0" + fractionStr;
-    }
-    fractionStr = fractionStr.substring(0, prec);
+    const fractionStr = fraction
+      .toString()
+      .padStart(Dec.precision, "0")
+      .substring(0, prec);
 
     const isNegative =
       this.isNegative() && !(integer === BigInt(0) && fractionStr.length === 0);

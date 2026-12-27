@@ -1,11 +1,12 @@
 import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
-import { CoinPretty, Dec, PricePretty } from "@osmosis-labs/unit";
+import { CoinPretty, Dec, PricePretty, RatePretty } from "@osmosis-labs/unit";
 import cases from "jest-in-case";
 
 import {
   compressZeros,
   formatCoinBalance,
   formatFiatPrice,
+  formatPretty,
 } from "../formatter";
 
 describe("compressZeros function", () => {
@@ -163,5 +164,45 @@ describe("formatCoinBalance", () => {
 
   it("shows zero", () => {
     expect(formatCoinBalance(coin("0"))).toBe("0 OSMO");
+  });
+});
+
+describe("formatPretty", () => {
+  it("keeps standard and compact currency options separate", () => {
+    const price = new PricePretty(DEFAULT_VS_CURRENCY, "12345.6789");
+    const display = jest.spyOn(price, "toString");
+    expect(formatPretty(price, { notation: "standard" })).toBe("$12,300");
+    expect(formatPretty(price, { notation: "compact" })).toBe("$12.3K");
+    expect(formatPretty(price, { notation: "standard" })).toBe("$12,300");
+    expect(display).not.toHaveBeenCalled();
+  });
+
+  it("uses scientific notation only for numeric display strings", () => {
+    expect(formatPretty(new Dec("0.000000000000001"))).toBe("1.00*10^-15");
+    expect(formatPretty(new Dec("100000000000000"))).toBe("1.00*10^14");
+    expect(
+      formatPretty(new PricePretty(DEFAULT_VS_CURRENCY, "100000000000000"))
+    ).toBe("$100T");
+    expect(
+      formatPretty(new RatePretty("0.001").symbol(""), {
+        scientificMagnitudeThreshold: 1,
+      })
+    ).toBe("1.00*10^-1");
+  });
+
+  it.each([
+    ["0", "0%"],
+    ["-0.000001", "0%"],
+    ["0.000099", "0%"],
+    ["0.0001", "0.01%"],
+    ["-0.123456", "-12.34%"],
+    ["0.29", "29%"],
+  ])("truncates rate %s before rounding", (value, expected) => {
+    expect(
+      formatPretty(new RatePretty(value), {
+        notation: "standard",
+        maximumSignificantDigits: 6,
+      })
+    ).toBe(expected);
   });
 });

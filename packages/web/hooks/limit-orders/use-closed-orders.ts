@@ -87,7 +87,7 @@ function insertSorted(
  * - Missing from `orders`: re-added as closed where `sort` places it.
  * - Listed as closed: the real record wins, and its key is returned in `settled`.
  */
-export function mergeClosedOrders(
+function mergeClosedOrders(
   orders: MappedLimitOrder[],
   marks: Record<string, ClosedMark>,
   owner: string,

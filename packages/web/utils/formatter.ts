@@ -8,6 +8,7 @@ import {
 } from "@osmosis-labs/unit";
 import { trimZerosFromEnd } from "@osmosis-labs/utils";
 
+import { numberFormatter } from "~/utils/intl";
 import {
   getDecimalCount,
   getNumberMagnitude,
@@ -39,18 +40,24 @@ export function formatPretty(
   opts: FormatOptions = {}
 ) {
   const optsWithDefaults: FormatOptionsWithDefaults = {
-    ...{ ...DEFAULT },
+    ...DEFAULT,
     ...opts,
   };
 
-  if (
-    Math.abs(getNumberMagnitude(prettyValue.toString())) >=
-    optsWithDefaults.scientificMagnitudeThreshold
-  ) {
-    return toScientificNotation(
-      prettyValue.toString(),
-      optsWithDefaults.maxDecimals
-    );
+  // Symbols make the original display string nonnumeric (magnitude zero).
+  // Keep the display-string check for custom, potentially numeric affixes,
+  // where grouping, truncation or an inequality can affect the result.
+  let affix = "";
+  if (prettyValue instanceof PricePretty) affix = prettyValue.symbol;
+  if (prettyValue instanceof CoinPretty && !prettyValue.options.hideDenom)
+    affix = prettyValue.denom;
+  if (prettyValue instanceof RatePretty) affix = prettyValue.options.symbol;
+  const threshold = optsWithDefaults.scientificMagnitudeThreshold;
+  if (threshold <= 0 || !/[^0-9eE+.\s-]/.test(affix)) {
+    const display = prettyValue.toString();
+    if (Math.abs(getNumberMagnitude(display)) >= threshold) {
+      return toScientificNotation(display, optsWithDefaults.maxDecimals);
+    }
   }
 
   if (prettyValue instanceof PricePretty) {
@@ -80,38 +87,16 @@ function decFormatter(
     compactDisplay: "short",
     ...opts,
   };
-  const numStr = new IntPretty(dec)
-    .maxDecimals(opts.maxDecimals)
-    .locale(false)
-    .toString();
-  let num = Number(numStr);
-  num = isNaN(num) ? 0 : num;
-
-  if (hasIntlFormatOptions(opts)) {
-    const formatter = new Intl.NumberFormat("en-US", options);
-
-    if (opts.disabledTrimZeros) {
-      return formatter.format(num);
-    }
-
-    return trimZerosFromEnd(formatter.format(num));
-  } else {
-    if (opts.disabledTrimZeros) {
-      return new IntPretty(dec)
+  const formatted = hasIntlFormatOptions(opts)
+    ? numberFormatter("en-US", options).format(
+        Number(dec.toString(opts.maxDecimals))
+      )
+    : new IntPretty(dec)
         .maxDecimals(opts.maxDecimals)
         .locale(false)
         .shrink(true)
         .toString();
-    }
-
-    return trimZerosFromEnd(
-      new IntPretty(dec)
-        .maxDecimals(opts.maxDecimals)
-        .locale(false)
-        .shrink(true)
-        .toString()
-    );
-  }
+  return opts.disabledTrimZeros ? formatted : trimZerosFromEnd(formatted);
 }
 
 /** Formats a price as compact by default. i.e. $7.53M or $265K. Validate handled by `PricePretty`. */
@@ -127,11 +112,8 @@ function priceFormatter(
     currency: price.fiatCurrency.currency,
     ...opts,
   };
-  let num = Number(
-    new IntPretty(price).maxDecimals(opts.maxDecimals).locale(false).toString()
-  );
-  num = isNaN(num) ? 0 : num;
-  const formatter = new Intl.NumberFormat(price.fiatCurrency.locale, options);
+  const num = Number(price.toDec().toString(opts.maxDecimals));
+  const formatter = numberFormatter(price.fiatCurrency.locale, options);
   let formatted = formatter.format(num);
 
   // For values using standard notation with significant digits,
@@ -177,11 +159,8 @@ function coinFormatter(
   };
 
   if (hasIntlFormatOptions(opts)) {
-    let num = Number(
-      new IntPretty(coin).maxDecimals(opts.maxDecimals).locale(false).toString()
-    );
-    num = isNaN(num) ? 0 : num;
-    const formatter = new Intl.NumberFormat("en-US", options);
+    const num = Number(coin.toDec().toString(opts.maxDecimals));
+    const formatter = numberFormatter("en-US", options);
     return [formatter.format(num), coin.currency.coinDenom.toUpperCase()].join(
       " "
     );
@@ -226,15 +205,11 @@ function rateFormatter(
     style: "decimal",
     ...opts,
   };
-  let num = Number(
-    new RatePretty(rate)
-      .maxDecimals(opts.maxDecimals)
-      .locale(false)
-      .symbol("")
-      .toString()
-  );
-  num = isNaN(num) ? 0 : num;
-  const formatter = new Intl.NumberFormat("en-US", options);
+  // Truncate in decimal space before converting to avoid floating-point
+  // rounding. Sub-precision rates used to parse as inequalities and show 0%.
+  const percent = rate.toDec().mulTruncate(DecUtils.getTenExponentN(2));
+  const num = Number(percent.toString(opts.maxDecimals)) || 0;
+  const formatter = numberFormatter("en-US", options);
   return `${formatter.format(num)}${rate.options.symbol}`;
 }
 

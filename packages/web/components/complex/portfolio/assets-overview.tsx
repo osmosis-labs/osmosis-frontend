@@ -10,7 +10,7 @@ import classNames from "classnames";
 import dayjs from "dayjs";
 import { AreaData, Time } from "lightweight-charts";
 import { FunctionComponent, useEffect, useRef, useState } from "react";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useLocalStorage } from "react-use";
 import { useShallow } from "zustand/react/shallow";
 
@@ -215,6 +215,27 @@ export const AssetsOverview: FunctionComponent<
   useEffect(() => {
     totalValueRef.current = totalValue;
   }, [totalValue]);
+
+  const resetDataPoint = useCallback(() => {
+    // Use current ref values to ensure we have the latest data
+    const currentPortfolioData = portfolioDataRef.current;
+    const currentTotalValue = totalValueRef.current;
+
+    if (currentPortfolioData && currentPortfolioData.length > 0) {
+      setDataPoint(getLastDataPoint(currentPortfolioData));
+    } else if (currentTotalValue) {
+      setDataPoint({
+        time: dayjs().unix() as Time,
+        value: +currentTotalValue.toDec().toString(),
+      });
+    } else {
+      setDataPoint({
+        time: dayjs().unix() as Time,
+        value: undefined,
+      });
+    }
+    setShowDate(false);
+  }, []);
 
   const performance = calculatePortfolioPerformance(
     portfolioOverTimeData,
@@ -463,26 +484,7 @@ export const AssetsOverview: FunctionComponent<
           range={range}
           setRange={setRange}
           setShowDate={setShowDate}
-          resetDataPoint={() => {
-            // Use current ref values to ensure we have the latest data
-            const currentPortfolioData = portfolioDataRef.current;
-            const currentTotalValue = totalValueRef.current;
-
-            if (currentPortfolioData && currentPortfolioData.length > 0) {
-              setDataPoint(getLastDataPoint(currentPortfolioData));
-            } else if (currentTotalValue) {
-              setDataPoint({
-                time: dayjs().unix() as Time,
-                value: +currentTotalValue.toDec().toString(),
-              });
-            } else {
-              setDataPoint({
-                time: dayjs().unix() as Time,
-                value: undefined,
-              });
-            }
-            setShowDate(false);
-          }}
+          resetDataPoint={resetDataPoint}
         />
       </Transition>
     </div>

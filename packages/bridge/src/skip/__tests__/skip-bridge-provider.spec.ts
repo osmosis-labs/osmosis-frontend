@@ -49,6 +49,8 @@ jest.mock("viem", () => ({
       maxPriorityFeePerGas: BigInt("1000000000"),
     }),
     readContract: jest.fn().mockResolvedValue(BigInt("100")),
+    // Senders are key-held accounts unless a test says otherwise.
+    getCode: jest.fn().mockResolvedValue(undefined),
   })),
   encodeFunctionData: jest.fn().mockReturnValue("0xabcdef"),
   encodePacked: jest.fn().mockReturnValue("0xabcdef"),
@@ -1661,6 +1663,298 @@ describe("raiseMinAssetToDestinationInput", () => {
   });
 });
 
+describe("SkipBridgeProvider alloy deposits through a member", () => {
+  const allUsdc =
+    "factory/osmo147h5x9pcj7lm0cttlaefx6sqq5vdfnmwfcqxkmjd7exqm9gc7grqhr75m0/alloyed/allUSDC";
+  const usdcInj =
+    "ibc/794C7D7F3B857713878A3A1927251FA6AC1EEE520424C1F6FAFE9BA26D476138";
+  const ethereumUsdc = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+  const entryPoint =
+    "osmo10a3k4hvk37cc4hnxctw4p95fhscd2z6h2rmx0aukc6rm8u9qqx9smfsh7u";
+  const fromAddress = "0x7863Ec05b123885c7609B05c35Df777F3F180258";
+  const toAddress = "osmo107vyuer6wzfe7nrrsujppa0pvx35fvplp4t7tx";
+
+  /** Skip's live CCTP v2 route into USDC.inj: mint on Injective, then IBC. */
+  const bridgeRoute = {
+    source_asset_denom: ethereumUsdc,
+    source_asset_chain_id: "1",
+    dest_asset_denom: usdcInj,
+    dest_asset_chain_id: "osmosis-1",
+    amount_in: "100000000",
+    amount_out: "99999229",
+    operations: [
+      {
+        cctp_transfer_v2: {
+          from_chain_id: "1",
+          to_chain_id: "1776",
+          burn_token: ethereumUsdc,
+          denom_in: ethereumUsdc,
+          denom_out: "0xa00C59fF5a080D2b954d0c75e46E22a0c371235a",
+          bridge_id: "CCTP_V2",
+          smart_relay: true,
+        },
+        tx_index: 0,
+        amount_in: "100000000",
+        amount_out: "99999229",
+      },
+      {
+        transfer: {
+          port: "transfer",
+          channel: "channel-8",
+          from_chain_id: "injective-1",
+          to_chain_id: "osmosis-1",
+          chain_id: "injective-1",
+          pfm_enabled: true,
+          supports_memo: true,
+          dest_denom: usdcInj,
+        },
+        tx_index: 0,
+        amount_in: "99999229",
+        amount_out: "99999229",
+      },
+    ],
+    chain_ids: ["1", "injective-1", "osmosis-1"],
+    required_chain_addresses: ["1", "injective-1", "osmosis-1"],
+    does_swap: false,
+    txs_required: 1,
+    estimated_fees: [
+      {
+        fee_type: "SMART_RELAY",
+        bridge_id: "CCTP_V2",
+        amount: "771",
+        usd_amount: "0.00077",
+        origin_asset: {
+          denom: ethereumUsdc,
+          chain_id: "1",
+          origin_denom: ethereumUsdc,
+          origin_chain_id: "1",
+          trace: "",
+          is_cw20: false,
+          is_evm: true,
+          is_svm: false,
+          symbol: "USDC",
+          decimals: 6,
+          coingecko_id: "usd-coin",
+        },
+        chain_id: "1",
+        tx_index: 0,
+        fee_behavior: "FEE_BEHAVIOR_DEDUCTED",
+      },
+    ],
+    estimated_route_duration_seconds: 1110,
+  };
+
+  /** Skip's same-chain swap from USDC.inj into allUSDC (transmuter, 1:1). */
+  const swapRoute = {
+    source_asset_denom: usdcInj,
+    source_asset_chain_id: "osmosis-1",
+    dest_asset_denom: allUsdc,
+    dest_asset_chain_id: "osmosis-1",
+    amount_in: "99999229",
+    amount_out: "99999229",
+    operations: [
+      {
+        swap: {
+          swap_in: {
+            swap_venue: { name: "osmosis-poolmanager", chain_id: "osmosis-1" },
+            swap_operations: [
+              { pool: "3497", denom_in: usdcInj, denom_out: allUsdc },
+            ],
+            swap_amount_in: "99999229",
+            price_impact_percent: "0.0000",
+          },
+          estimated_affiliate_fee: `0${allUsdc}`,
+        },
+        tx_index: 0,
+        amount_in: "99999229",
+        amount_out: "99999229",
+      },
+    ],
+    chain_ids: ["osmosis-1"],
+    required_chain_addresses: ["osmosis-1", "osmosis-1"],
+    does_swap: true,
+    txs_required: 1,
+    swap_price_impact_percent: "0.0000",
+    estimated_route_duration_seconds: 6,
+  };
+
+  /** The swap Skip builds for that route, as one entry point execution. */
+  const swapAndAction = {
+    user_swap: {
+      swap_exact_asset_in: {
+        swap_venue_name: "osmosis-poolmanager",
+        operations: [{ pool: "3497", denom_in: usdcInj, denom_out: allUsdc }],
+      },
+    },
+    min_asset: { native: { denom: allUsdc, amount: "99499232" } },
+    timeout_timestamp: 1797342191387213797,
+    post_swap_action: { transfer: { to_address: toAddress } },
+    affiliates: [],
+  };
+
+  const axelarRoute = {
+    ...bridgeRoute,
+    dest_asset_denom: allUsdc,
+    amount_out: "100000000",
+    operations: [{ axelar_transfer: {} }, { swap: {} }],
+    estimated_fees: [],
+  };
+
+  let provider: SkipBridgeProvider;
+  let bridgeMsgsBody: SkipMsgsRequest | undefined;
+
+  const useSkipHandlers = (directRoute: object | undefined) => {
+    server.use(
+      http.get("https://api.skip.build/v2/info/chains", () =>
+        HttpResponse.json({
+          chains: [
+            ...SkipChains.chains,
+            {
+              ...SkipChains.chains.find((c) => c.chain_id === "osmosis-1")!,
+              chain_name: "injective",
+              chain_id: "injective-1",
+              bech32_prefix: "inj",
+            },
+          ],
+        })
+      ),
+      http.post(
+        "https://api.skip.build/v2/fungible/route",
+        async ({ request }) => {
+          const body = (await request.json()) as SkipMsgsRequest;
+          if (body.source_asset_denom === usdcInj)
+            return HttpResponse.json(swapRoute);
+          if (body.dest_asset_denom === usdcInj)
+            return HttpResponse.json(bridgeRoute);
+          return directRoute
+            ? HttpResponse.json(directRoute)
+            : HttpResponse.json(
+                { code: 5, message: "no routes found" },
+                { status: 404 }
+              );
+        }
+      ),
+      http.post(
+        "https://api.skip.build/v2/fungible/msgs",
+        async ({ request }) => {
+          const body = (await request.json()) as SkipMsgsRequest;
+          if (body.source_asset_chain_id === "osmosis-1") {
+            return HttpResponse.json({
+              msgs: [
+                {
+                  multi_chain_msg: {
+                    chain_id: "osmosis-1",
+                    path: ["osmosis-1"],
+                    msg: JSON.stringify({
+                      sender: body.address_list[0],
+                      contract: entryPoint,
+                      msg: { swap_and_action: swapAndAction },
+                      funds: [{ denom: usdcInj, amount: body.amount_in }],
+                    }),
+                    msg_type_url: "/cosmwasm.wasm.v1.MsgExecuteContract",
+                  },
+                },
+              ],
+            });
+          }
+          bridgeMsgsBody = body;
+          return HttpResponse.json({
+            msgs: [
+              {
+                evm_tx: {
+                  chain_id: "1",
+                  to: "0x400BB58033a7763A834199190B68F66A2661aE73",
+                  value: "0",
+                  data: "d1cc447d",
+                  required_erc20_approvals: [
+                    {
+                      token_contract: ethereumUsdc,
+                      spender: "0x400BB58033a7763A834199190B68F66A2661aE73",
+                      amount: "100000000",
+                    },
+                  ],
+                },
+              },
+            ],
+          });
+        }
+      )
+    );
+  };
+
+  beforeEach(() => {
+    bridgeMsgsBody = undefined;
+    provider = new SkipBridgeProvider({
+      env: "mainnet",
+      cache: new LRUCache<string, CacheEntry>({ max: 500 }),
+      assetLists: MockAssetLists,
+      // Injective keys are Ethereum-style (coin type 60).
+      chainList: [
+        { chain_id: "injective-1", slip44: 60 },
+      ] as BridgeProviderContext["chainList"],
+      getTimeoutHeight: jest.fn().mockResolvedValue({
+        revisionNumber: "1",
+        revisionHeight: "1000",
+      }),
+    });
+  });
+
+  it.each([
+    ["Skip has no route into the alloy", undefined],
+    ["Skip's only route into the alloy is over Axelar", axelarRoute],
+  ])(
+    "bridges into the member and swaps on arrival when %s",
+    async (_, directRoute) => {
+      useSkipHandlers(directRoute);
+
+      const quote = await provider.getQuote({
+        fromAmount: "100000000",
+        fromAsset: { denom: "USDC", address: ethereumUsdc, decimals: 6 },
+        fromChain: { chainId: 1, chainName: "Ethereum", chainType: "evm" },
+        toAsset: { denom: "USDC", address: allUsdc, decimals: 6 },
+        toChain: {
+          chainId: "osmosis-1",
+          chainName: "osmosis",
+          chainType: "cosmos",
+        },
+        fromAddress,
+        toAddress,
+        slippage: 0.5,
+      });
+
+      // One EVM signature for the bridge leg, with the swap attached.
+      expect(bridgeMsgsBody?.dest_asset_denom).toBe(usdcInj);
+      // The contract receives the transfer and pays out the alloy.
+      expect(bridgeMsgsBody?.address_list).toEqual([
+        fromAddress,
+        // The sender's own key on Injective, not a converted osmo1 address.
+        "inj10p37cpd3ywy9casfkpwrthmh0ul3sqjct2rs9z",
+        entryPoint,
+      ]);
+      expect(
+        bridgeMsgsBody?.post_route_handler?.wasm_msg.contract_address
+      ).toBe(entryPoint);
+      expect(
+        JSON.parse(bridgeMsgsBody!.post_route_handler!.wasm_msg.msg)
+      ).toEqual({
+        swap_and_action_with_recover: {
+          ...swapAndAction,
+          recovery_addr: toAddress,
+        },
+      });
+
+      expect(quote.transactionRequest?.type).toBe("evm");
+      expect(quote.transactionSteps).toBeUndefined();
+      expect(quote.viaAxelar).toBe(false);
+      // Output is the alloy the swap pays; fee and time are the bridge leg's.
+      expect(quote.expectedOutput.amount).toBe("99999229");
+      expect(quote.expectedOutput.address).toBe(allUsdc);
+      expect(quote.transferFee.amount).toBe("771");
+      expect(quote.estimatedTime).toBe(1110);
+    }
+  );
+});
+
 describe("SkipBridgeProvider.getExternalUrl", () => {
   let provider: SkipBridgeProvider;
   let ctx: BridgeProviderContext;
@@ -2187,22 +2481,31 @@ describe("SkipBridgeProvider multi-tx routes", () => {
     const routeBodies: Record<string, unknown>[] = [];
     useSingleTxRejectingRouteHandler(routeBodies);
 
+    // A deposit into allUSDC also tries the single-tx route through its
+    // member USDC.inj, which this handler rejects too.
+    const toAlloy = (b: Record<string, unknown>) =>
+      b.dest_asset_denom === multiTxQuoteParams.toAsset.address;
+
     // disabled: the no-single-tx error surfaces as NoQuotesError
     await expect(provider.getQuote(multiTxQuoteParams)).rejects.toThrow(
       "no single-tx routes found"
     );
-    expect(routeBodies).toHaveLength(1);
-    expect(routeBodies[0]).not.toHaveProperty("allow_multi_tx");
+    expect(routeBodies.filter(toAlloy)).toHaveLength(1);
+    expect(routeBodies).not.toContainEqual(
+      expect.objectContaining({ allow_multi_tx: true })
+    );
 
     // enabled: both variants quoted in parallel, only multi-tx succeeds
+    routeBodies.length = 0;
     const quote = await provider.getQuote({
       ...multiTxQuoteParams,
       allowMultiTx: true,
     });
-    expect(routeBodies).toHaveLength(3);
-    expect(
-      routeBodies.slice(1).filter((b) => b.allow_multi_tx === true)
-    ).toHaveLength(1);
+    const alloyBodies = routeBodies.filter(toAlloy);
+    expect(alloyBodies).toHaveLength(2);
+    expect(alloyBodies.filter((b) => b.allow_multi_tx === true)).toHaveLength(
+      1
+    );
     expect(quote.transactionSteps).toHaveLength(2);
   });
 

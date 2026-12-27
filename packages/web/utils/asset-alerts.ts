@@ -125,7 +125,7 @@ export function interpolateBannerText(
 
 /** Within range when now is past `startDate` and before `endDate`; a missing
  *  bound is treated as unbounded. */
-export function isAlertWithinDateRange(
+function isAlertWithinDateRange(
   { banner: { startDate, endDate } }: AssetAlert,
   now: Date
 ): boolean {

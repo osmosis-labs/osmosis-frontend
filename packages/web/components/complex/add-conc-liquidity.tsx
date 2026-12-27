@@ -140,14 +140,11 @@ const AddConcLiqView: FunctionComponent<
     quoteDepositOnly,
     depositPercentages,
     currentPriceWithDecimals,
-    shouldBeSuperfluidStaked,
     tickRange,
     singleAssetMode,
     singleAssetSide,
     setSingleAssetMode,
     setSingleAssetSide,
-    error: addLiqError,
-    setElectSuperfluidStaking,
     setMaxRange,
     setMinRange,
     setAnchorAsset,
@@ -170,21 +167,7 @@ const AddConcLiqView: FunctionComponent<
     }
   }, [isInactivePool, fullRange, setFullRange]);
 
-  const { data: superfluidPoolIds } =
-    api.edge.pools.getSuperfluidPoolIds.useQuery();
-  const isSuperfluidPool = Boolean(superfluidPoolIds?.includes(poolId));
-  const { data: superfluidApr } = api.edge.pools.getSuperfluidPoolApr.useQuery(
-    { poolId },
-    { enabled: isSuperfluidPool }
-  );
-  const { data: stakingParams } = api.edge.staking.getStakingParams.useQuery(
-    undefined,
-    { enabled: isSuperfluidPool }
-  );
-
   const { yRange, xRange, depthChartData, setPriceRange } = chartConfig;
-
-  const sfStakingDisabled = !fullRange || Boolean(addLiqError);
 
   // the full range tick range is already [minTick, maxTick]
   const { data: currentRangeApr, isFetching: isRangeAprFetching } =
@@ -418,42 +401,6 @@ const AddConcLiqView: FunctionComponent<
               }}
             />
           </div>
-          {!singleAssetMode && isSuperfluidPool && (
-            <div className="flex gap-3">
-              <Checkbox
-                id="superfluid-stake"
-                variant="secondary"
-                checked={shouldBeSuperfluidStaked}
-                onClick={() => {
-                  setElectSuperfluidStaking(!shouldBeSuperfluidStaked);
-                }}
-                disabled={sfStakingDisabled}
-              />
-              <label
-                htmlFor="superfluid-stake"
-                className={classNames("flex flex-col gap-1", {
-                  "opacity-30": sfStakingDisabled,
-                })}
-              >
-                <h6 className="md:text-subtitle1 md:font-subtitle1">
-                  {t("lockToken.superfluidStake")}{" "}
-                  {superfluidApr?.toDec().isPositive()
-                    ? `(+${superfluidApr.maxDecimals(0)} APR)`
-                    : undefined}
-                </h6>
-                {stakingParams && (
-                  <span className="caption text-osmoverse-300">
-                    {t("lockToken.bondingRequirement", {
-                      numDays: (
-                        stakingParams.unbondingTimeSeconds /
-                        (24 * 60 * 60)
-                      ).toString(),
-                    })}
-                  </span>
-                )}
-              </label>
-            </div>
-          )}
         </div>
         {singleAssetMode ? (
           <SingleAssetDeposit

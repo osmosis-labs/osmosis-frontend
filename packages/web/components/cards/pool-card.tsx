@@ -1,4 +1,3 @@
-import classNames from "classnames";
 import Link from "next/link";
 import { FunctionComponent } from "react";
 
@@ -12,32 +11,18 @@ export const PoolCard: FunctionComponent<
     poolId: string;
     poolAssets: PoolAssetInfo[];
     poolMetrics: Metric[];
-    isSuperfluid?: boolean;
     isSupercharged?: boolean;
     mobileShowFirstLabel?: boolean;
     onClick?: () => void;
   } & CustomClasses
-> = ({
-  poolId,
-  poolAssets,
-  poolMetrics,
-  isSuperfluid,
-  isSupercharged,
-  onClick,
-}) => {
+> = ({ poolId, poolAssets, poolMetrics, isSupercharged, onClick }) => {
   const { t } = useTranslation();
 
   return (
     <Link
       href={`/pool/${poolId}`}
       passHref
-      className={classNames(
-        "rounded-4xl p-[2px] text-left hover:bg-wosmongton-200",
-        {
-          "bg-osmoverse-800": !isSuperfluid,
-          "bg-superfluid hover:bg-none": isSuperfluid,
-        }
-      )}
+      className="rounded-4xl bg-osmoverse-800 p-[2px] text-left hover:bg-wosmongton-200"
       onClick={() => {
         onClick?.();
       }}

@@ -777,7 +777,6 @@ export interface AddConcentratedLiquidityState {
   base: DepositInputState;
   quote: DepositInputState;
   anchor: DepositSide;
-  superfluidStakingElected: boolean;
   /** The user deposits one asset and part of it is swapped (zap-in) to match
    *  the position's ratio. Distinct from `anchor`, which only drives the
    *  two-asset counterparty autocalc. */
@@ -795,7 +794,6 @@ export const INITIAL_ADD_CL_STATE: AddConcentratedLiquidityState = {
   base: INITIAL_DEPOSIT_INPUT,
   quote: INITIAL_DEPOSIT_INPUT,
   anchor: "base",
-  superfluidStakingElected: false,
   singleAssetMode: false,
   singleAssetSide: "base",
   rangeInitialized: false,
@@ -812,7 +810,6 @@ export type AddConcentratedLiquidityAction =
   | { type: "setFraction"; side: DepositSide; fraction: number | undefined }
   /** Anchor on `side` at max, releasing the other side's max. */
   | { type: "setMax"; side: DepositSide }
-  | { type: "setSuperfluid"; elected: boolean }
   | { type: "setSingleAssetMode"; enabled: boolean }
   | { type: "setSingleAssetSide"; side: DepositSide };
 
@@ -888,9 +885,6 @@ export function addConcentratedLiquidityReducer(
         [action.side]: setDepositFraction(state[action.side], 1),
       };
     }
-    case "setSuperfluid":
-      if (state.superfluidStakingElected === action.elected) return state;
-      return { ...state, superfluidStakingElected: action.elected };
     case "setSingleAssetMode": {
       if (state.singleAssetMode === action.enabled) return state;
       if (!action.enabled) return { ...state, singleAssetMode: false };

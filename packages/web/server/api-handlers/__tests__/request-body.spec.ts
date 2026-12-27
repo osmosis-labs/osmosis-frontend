@@ -50,6 +50,15 @@ describe("readBodyText", () => {
     expect(pulled()).toBe(0);
   });
 
+  it("cancels a declared oversized response even if cancellation fails", async () => {
+    const cancel = jest.fn().mockRejectedValue(new Error("closed"));
+    const response = new Response(new ReadableStream({ cancel }), {
+      headers: { "content-length": "17" },
+    });
+    expect(await readBodyText(response, 16)).toBeUndefined();
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
   it("stops reading a chunked body once it passes the limit", async () => {
     const chunk = bytes("x".repeat(10));
     const { request, pulled } = streamedPost([chunk, chunk, chunk, chunk]);

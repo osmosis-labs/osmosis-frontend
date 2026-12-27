@@ -4,6 +4,7 @@ import { LRUCache } from "lru-cache";
 import { DEFAULT_LRU_OPTIONS } from "../../../utils";
 import { cached, type CacheEntry } from "../../../utils/cached";
 import { queryUpcomingAssets } from "../../github";
+import { getAssetListIndex } from "./asset-list-index";
 
 /** An asset is considered "new" for this many ms after its listing date. */
 export const NEW_ASSET_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
@@ -36,11 +37,9 @@ export function getAssetListingDate({
   assetLists: AssetList[];
   coinMinimalDenom: string;
 }): Date | undefined {
-  const assets = assetLists.flatMap(({ assets }) => assets);
-
   const listed = parseListingDate(
-    assets.find((asset) => asset.coinMinimalDenom === coinMinimalDenom)
-      ?.listingDate
+    getAssetListIndex(assetLists).byMinimalDenom.get(coinMinimalDenom)?.asset
+      .listingDate
   );
 
   if (listed !== undefined) return new Date(listed);

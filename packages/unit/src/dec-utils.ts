@@ -3,27 +3,16 @@ import { Int } from "./int";
 
 export class DecUtils {
   public static trim(dec: Dec | string): string {
-    let decStr = typeof dec === "string" ? dec : dec.toString();
+    const decStr = typeof dec === "string" ? dec : dec.toString();
 
     if (decStr.indexOf(".") < 0) {
       return decStr;
     }
 
-    for (let i = decStr.length - 1; i >= 0; i--) {
-      if (decStr[i] === "0") {
-        decStr = decStr.slice(0, i);
-      } else {
-        break;
-      }
-    }
-
-    if (decStr.length > 0) {
-      if (decStr[decStr.length - 1] === ".") {
-        decStr = decStr.slice(0, decStr.length - 1);
-      }
-    }
-
-    return decStr;
+    let end = decStr.length;
+    while (decStr[end - 1] === "0") end--;
+    if (decStr[end - 1] === ".") end--;
+    return decStr.slice(0, end);
   }
 
   protected static tenExponentNs: { [n: string]: Dec } = {};

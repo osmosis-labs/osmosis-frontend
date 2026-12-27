@@ -10,7 +10,6 @@ let aminoConverters: Record<string, any>;
 export async function getAminoConverters() {
   if (!aminoConverters) {
     const {
-      cosmos,
       cosmosAminoConverters,
       cosmwasmAminoConverters,
       ibcAminoConverters: originalIbcAminoConverters,
@@ -26,22 +25,6 @@ export async function getAminoConverters() {
       }
     > = {
       ...originalOsmosisAminoConverters,
-      "/osmosis.superfluid.MsgUnbondConvertAndStake": {
-        ...originalOsmosisAminoConverters[
-          "/osmosis.superfluid.MsgUnbondConvertAndStake"
-        ],
-        fromAmino: (msg: any) => ({
-          lockId: BigInt(msg?.lock_id ?? 0),
-          sender: msg.sender,
-          valAddr: msg?.val_addr ?? "",
-          minAmtToStake: msg.min_amt_to_stake,
-          sharesToConvert: (
-            msg === null || msg === void 0 ? void 0 : msg.shares_to_convert
-          )
-            ? cosmos.base.v1beta1.Coin.fromAmino(msg.shares_to_convert)
-            : undefined,
-        }),
-      },
       "/osmosis.lockup.MsgBeginUnlocking": {
         ...originalOsmosisAminoConverters["/osmosis.lockup.MsgBeginUnlocking"],
         toAmino(message: MsgBeginUnlocking): MsgBeginUnlockingAmino {

@@ -7,7 +7,6 @@ import {
 } from "@osmosis-labs/server";
 import {
   prepareBeginUnlockingMsg,
-  prepareBeginUnlockingMsgOrSuperfluidUnbondLockMsgIfSyntheticLock,
   prepareExitPoolWithMinimumsMsg,
   prepareGuardedWithdrawPositionMsg,
   prepareMultiExecuteContractMsg,
@@ -219,7 +218,7 @@ function getUnlockEndsAfterDeadline(
       holding.unlockEndTime &&
       new Date(holding.unlockEndTime).getTime() > deadlineMs
     );
-  if (holding.state === "locked" || holding.state === "superfluidStaked")
+  if (holding.state === "locked")
     return (
       holding.unlockDurationSeconds !== undefined &&
       Date.now() + holding.unlockDurationSeconds * 1000 > deadlineMs
@@ -293,15 +292,7 @@ function getHoldingStateText(
 ): string | undefined {
   switch (holding.state) {
     case "locked":
-      return holding.kind === "share" &&
-        holding.locks.some((l) => l.isSynthetic)
-        ? t("forcedMigration.superfluidStaked")
-        : t("forcedMigration.bonded");
-    case "superfluidStaked":
-      // Undelegated but not unbonded: no longer staked, still locked.
-      return holding.kind === "cl" && holding.isUndelegating
-        ? t("forcedMigration.bonded")
-        : t("forcedMigration.superfluidStaked");
+      return t("forcedMigration.bonded");
     case "unlocking":
       return holding.unlockEndTime
         ? t("forcedMigration.unlockingUntil", {
@@ -502,8 +493,7 @@ const PoolHoldingAction: FunctionComponent<{
   tolerancePercent: number | undefined;
 }> = ({ holding, migration, oldDenom, tolerancePercent }) => {
   if (holding.state === "unlocking") return null;
-  if (holding.state === "locked" || holding.state === "superfluidStaked")
-    return <UnlockAction holding={holding} />;
+  if (holding.state === "locked") return <UnlockAction holding={holding} />;
   if (tolerancePercent === undefined || !oldDenom) return null;
   return (
     <WithdrawAction
@@ -754,8 +744,6 @@ export const useForcedPositionMigration = (
     // state from chain; the modal re-reads it before signing.
     lockStateKnown: holding.state === "available",
     isUnbonding: false,
-    isSuperfluidStaked: false,
-    isSuperfluidUnstaking: false,
     maxDivergencePercentOverride: tolerancePercent,
   });
 };
@@ -793,43 +781,20 @@ const MigrateAction: FunctionComponent<{
 };
 
 const UnlockAction: FunctionComponent<{
-  holding: ShareHolding | ConcentratedHolding;
+  holding: ShareHolding;
 }> = ({ holding }) => {
   const { t } = useTranslation();
   const { run, isRunning, isDisabled } = useHoldingTx();
 
   const unlock = () =>
-    run(async (context) => {
-      if (holding.kind === "cl") {
-        if (!holding.lockId) throw new Error("No superfluid lock id");
-        return prepareBeginUnlockingMsgOrSuperfluidUnbondLockMsgIfSyntheticLock(
-          context,
-          [
-            {
-              lockId: holding.lockId,
-              isSynthetic: true,
-              isUndelegating: holding.isUndelegating,
-            },
-          ]
-        );
-      }
+    run(async (context) =>
       // Ten locks per tx keeps it under the block gas limit, as the pool
       // page does; the rest stay listed for another click.
-      const locks = holding.locks.slice(0, 10);
-      if (
-        locks.some(
-          ({ isSynthetic, isUndelegating }) => isSynthetic || isUndelegating
-        )
-      )
-        return prepareBeginUnlockingMsgOrSuperfluidUnbondLockMsgIfSyntheticLock(
-          context,
-          locks
-        );
-      return prepareBeginUnlockingMsg(
+      prepareBeginUnlockingMsg(
         context,
-        locks.map(({ lockId }) => lockId)
-      );
-    });
+        holding.locks.slice(0, 10).map(({ lockId }) => lockId)
+      )
+    );
 
   return (
     <ActionButton

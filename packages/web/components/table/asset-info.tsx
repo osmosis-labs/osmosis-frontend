@@ -64,7 +64,7 @@ type SortKey =
  *  date-ordered, so a liquidity floor would hide legitimately new small
  *  listings, but a newly listed alloy constituent should not appear next to the
  *  alloy it backs. */
-export function getCategoryFilters(selectedCategory: string | undefined): {
+function getCategoryFilters(selectedCategory: string | undefined): {
   excludeVariants: boolean;
   excludeStablecoins: boolean;
   minLiquidity?: number;

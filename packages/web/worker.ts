@@ -1,8 +1,7 @@
 /**
  * Cloudflare Worker entry (wrangler.jsonc `main`). Wraps OpenNext's generated Worker with the edge
  * cache for optimized images (`utils/edge-cache.ts`). This build has no API routes: `/api/*` goes
- * to this frontend's own API Worker (`api-worker/`) over the `API` service binding, so the traffic
- * router only ever picks a frontend.
+ * to this frontend's own API Worker (`api-worker/`) over the `API` service binding.
  *
  * Excluded from tsconfig: after a build, tsc would follow the import below into the whole
  * generated Worker bundle and run out of memory.

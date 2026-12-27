@@ -35,6 +35,8 @@ export interface TradeWarningInput {
    * see `requiresValueDisparityAcknowledgement`. Ignored for limit orders.
    */
   isExtremeValueDisparity?: boolean;
+  /** True limit order on a base asset with no market price. Ignored for market orders. */
+  isMarketPriceUnknown?: boolean;
   orderType?: TradeOrderType;
 }
 
@@ -68,6 +70,7 @@ export function getTradeWarnings({
   isBeyondOppositePrice,
   percentAdjusted,
   isExtremeValueDisparity,
+  isMarketPriceUnknown,
   orderType,
 }: TradeWarningInput): Omit<LossFigures, "identityKey"> {
   const isLimit = orderType === "limit";
@@ -100,6 +103,10 @@ export function getTradeWarnings({
     // A resting limit order fills at its own price, so the market quote's
     // value comparison says nothing about it.
     warnValueDisparity: !isLimit && Boolean(isExtremeValueDisparity),
+
+    // With no market price, nothing above can tell whether the limit price is
+    // far from the market, so the order itself is what gets acknowledged.
+    warnUnknownMarketPrice: isLimit && Boolean(isMarketPriceUnknown),
   };
 }
 

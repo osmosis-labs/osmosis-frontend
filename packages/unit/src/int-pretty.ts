@@ -15,28 +15,49 @@ export type IntPrettyOptions = {
   inequalitySymbolSeparator: string;
 };
 
+const defaults: IntPrettyOptions = {
+  maxDecimals: 0,
+  trim: false,
+  shrink: false,
+  ready: true,
+  locale: true,
+  inequalitySymbol: false,
+  inequalitySymbolSeparator: " ",
+};
+
+type Amount = Dec | { toDec(): Dec } | number | string | bigint;
+
+function asDec(num: Amount): Dec {
+  if (typeof num === "object" && "toDec" in num) {
+    num = num.toDec();
+  } else if (!(num instanceof Dec)) {
+    num = new Dec(num);
+  }
+
+  return num;
+}
+
+/** Internal factory for wrappers that already know the display precision. */
+export function makeIntPretty(
+  amount: Amount,
+  options: Partial<IntPrettyOptions> & { maxDecimals: number }
+): IntPretty {
+  return Object.assign(Object.create(IntPretty.prototype), {
+    dec: asDec(amount),
+    floatingDecimalPointRight: 0,
+    _options: { ...defaults, ...options },
+  });
+}
+
 export class IntPretty {
   protected dec: Dec;
   protected floatingDecimalPointRight = 0;
 
-  protected _options: IntPrettyOptions = {
-    maxDecimals: 0,
-    trim: false,
-    shrink: false,
-    ready: true,
-    locale: true,
-    inequalitySymbol: false,
-    inequalitySymbolSeparator: " ",
-  };
+  protected _options = { ...defaults };
   // note if you add another field, update clone()
 
   constructor(num: Dec | { toDec(): Dec } | number | string | bigint) {
-    if (typeof num === "object" && "toDec" in num) {
-      num = num.toDec();
-    } else if (!(num instanceof Dec)) {
-      num = new Dec(num);
-    }
-
+    num = asDec(num);
     if (num.isZero()) {
       this.dec = num;
       return;
@@ -157,11 +178,7 @@ export class IntPretty {
       target = target.toDec();
     }
 
-    const pretty = new IntPretty(this.toDec().add(target));
-    pretty._options = {
-      ...this._options,
-    };
-    return pretty;
+    return makeIntPretty(this.toDec().add(target), this._options);
   }
 
   sub(target: Dec | { toDec(): Dec }): IntPretty {
@@ -169,11 +186,7 @@ export class IntPretty {
       target = target.toDec();
     }
 
-    const pretty = new IntPretty(this.toDec().sub(target));
-    pretty._options = {
-      ...this._options,
-    };
-    return pretty;
+    return makeIntPretty(this.toDec().sub(target), this._options);
   }
 
   mul(target: Dec | { toDec(): Dec }): IntPretty {
@@ -181,11 +194,7 @@ export class IntPretty {
       target = target.toDec();
     }
 
-    const pretty = new IntPretty(this.toDec().mul(target));
-    pretty._options = {
-      ...this._options,
-    };
-    return pretty;
+    return makeIntPretty(this.toDec().mul(target), this._options);
   }
 
   quo(target: Dec | { toDec(): Dec }): IntPretty {
@@ -193,11 +202,7 @@ export class IntPretty {
       target = target.toDec();
     }
 
-    const pretty = new IntPretty(this.toDec().quo(target));
-    pretty._options = {
-      ...this._options,
-    };
-    return pretty;
+    return makeIntPretty(this.toDec().quo(target), this._options);
   }
 
   toDec(): Dec {
@@ -270,14 +275,10 @@ export class IntPretty {
   }
 
   clone(): IntPretty {
-    // doing a constructor call is slow, so we use this method instead
-    return Object.setPrototypeOf(
-      {
-        dec: this.dec,
-        floatingDecimalPointRight: this.floatingDecimalPointRight,
-        _options: { ...this._options },
-      },
-      IntPretty.prototype
-    );
+    const pretty: IntPretty = Object.create(IntPretty.prototype);
+    pretty.dec = this.dec;
+    pretty.floatingDecimalPointRight = this.floatingDecimalPointRight;
+    pretty._options = { ...this._options };
+    return pretty;
   }
 }

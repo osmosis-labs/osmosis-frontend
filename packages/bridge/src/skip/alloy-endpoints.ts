@@ -116,6 +116,28 @@ const ALLOY_TRANSFER_ENDPOINTS: Record<string, AlloyTransferEndpoint[]> = {
     ],
 };
 
+/**
+ * The transmuter member to deliver an EVM deposit through when Skip has no
+ * one-transaction route into the alloy itself, or only one over Axelar. The
+ * quote then bridges into the member and swaps it into the alloy on arrival,
+ * with both legs built by Skip (see `SkipBridgeProvider.getAlloyDepositRoute`).
+ * Used only while Skip lacks a direct non-Axelar route, so a native route
+ * replaces it without a code change.
+ */
+const ALLOY_DEPOSIT_INTERMEDIATES: Record<string, string> = {
+  // allUSDC via USDC.inj: Skip's CCTP routes into Osmosis now mint on
+  // Injective and forward over IBC, and Skip adds no swap after a CCTP leg.
+  "factory/osmo147h5x9pcj7lm0cttlaefx6sqq5vdfnmwfcqxkmjd7exqm9gc7grqhr75m0/alloyed/allUSDC":
+    "ibc/794C7D7F3B857713878A3A1927251FA6AC1EEE520424C1F6FAFE9BA26D476138",
+};
+
+/** The member an EVM deposit into the alloy is delivered through, if any. */
+export function getAlloyDepositIntermediate(
+  alloyedDenom: string
+): string | undefined {
+  return ALLOY_DEPOSIT_INTERMEDIATES[alloyedDenom];
+}
+
 /** The extra endpoint counterparties of an alloy offered in `direction`. */
 export function getAlloyTransferEndpoints(
   alloyedDenom: string,

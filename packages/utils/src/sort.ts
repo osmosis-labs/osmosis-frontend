@@ -1,3 +1,5 @@
+import { Dec, Int } from "@osmosis-labs/unit";
+
 import { isNil } from "./common-utils";
 import { CommonCompareType, compareCommon } from "./compare";
 
@@ -19,23 +21,42 @@ export function sort<TItem extends Record<string, CommonCompareType | any>>(
     return list;
   }
 
-  return [...list].sort((a, b) => {
-    const aValue = getValueAtPath(a, keyPath);
-    const bValue = getValueAtPath(b, keyPath);
-
-    // nil values go last in either direction; `withDirection` must not flip them
-    const nilCompare = compareCommon(aValue, bValue);
-    if (isNil(aValue) || isNil(bValue)) return nilCompare;
-
-    const commonCompare = withDirection(nilCompare, direction);
-    if (commonCompare !== 0) return commonCompare;
-
-    if (typeof aValue === "string" && typeof bValue === "string") {
-      return withDirection(aValue.localeCompare(bValue), direction);
-    }
-
-    return 0;
+  const keys = keyPath.split(".");
+  let hasDecimals = false;
+  const rows = list.map((item) => {
+    let value: CommonCompareType = readPath(item, keys);
+    if (value instanceof Int) value = new Dec(value);
+    else if (value && typeof value === "object" && "toDec" in value)
+      value = value.toDec();
+    if (
+      value instanceof Dec ||
+      (typeof value === "number" && value !== 0 && Math.abs(value) < 0.01)
+    )
+      hasDecimals = true;
+    return { item, value };
   });
+  if (hasDecimals) {
+    for (const row of rows) {
+      if (typeof row.value === "number") row.value = new Dec(row.value);
+    }
+  }
+
+  return rows
+    .sort(({ value: aValue }, { value: bValue }) => {
+      // nil values go last in either direction; `withDirection` must not flip them
+      const nilCompare = compareCommon(aValue, bValue);
+      if (isNil(aValue) || isNil(bValue)) return nilCompare;
+
+      const commonCompare = withDirection(nilCompare, direction);
+      if (commonCompare !== 0) return commonCompare;
+
+      if (typeof aValue === "string" && typeof bValue === "string") {
+        return withDirection(aValue.localeCompare(bValue), direction);
+      }
+
+      return 0;
+    })
+    .map(({ item }) => item);
 }
 
 /**
@@ -48,7 +69,10 @@ export function getValueAtPath<
   TRecord extends Record<string, any>,
   TValue = any,
 >(record: TRecord, keyPath: string): TValue | undefined {
-  const keys = keyPath.split(".");
+  return readPath(record, keyPath.split("."));
+}
+
+function readPath(record: Record<string, any>, keys: string[]) {
   let result: any = record;
   for (const key of keys) {
     if (result === null || result === undefined) {

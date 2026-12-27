@@ -198,8 +198,6 @@ function getMarketIncentivesData(
   let totalLower = maybeMakeRatePretty(aprs?.total_apr.lower ?? 0);
   const swapFeeUpper = maybeMakeRatePretty(aprs?.swap_fees.upper ?? 0);
   const swapFeeLower = maybeMakeRatePretty(aprs?.swap_fees.lower ?? 0);
-  const superfluidUpper = maybeMakeRatePretty(aprs?.superfluid.upper ?? 0);
-  const superfluidLower = maybeMakeRatePretty(aprs?.superfluid.lower ?? 0);
   const osmosisUpper = maybeMakeRatePretty(aprs?.osmosis.upper ?? 0);
   const osmosisLower = maybeMakeRatePretty(aprs?.osmosis.lower ?? 0);
   let boostUpper = maybeMakeRatePretty(aprs?.boost.upper ?? 0);
@@ -221,26 +219,16 @@ function getMarketIncentivesData(
 
   // add list of incentives that are defined
   const incentiveTypes: PoolIncentiveType[] = [];
-  if (superfluidUpper && superfluidLower) incentiveTypes.push("superfluid");
   if (osmosisUpper && osmosisLower) incentiveTypes.push("osmosis");
   // OSMO pool incentives ended when minting stopped, so boost must not depend on them.
   if (boostUpper && boostLower) incentiveTypes.push("boost");
-  if (
-    !superfluidUpper &&
-    !superfluidLower &&
-    !osmosisUpper &&
-    !osmosisLower &&
-    !boostUpper &&
-    !boostLower
-  )
+  if (!osmosisUpper && !osmosisLower && !boostUpper && !boostLower)
     incentiveTypes.push("none");
   const hasBreakdownData =
     totalUpper ||
     totalLower ||
     swapFeeUpper ||
     swapFeeLower ||
-    superfluidUpper ||
-    superfluidLower ||
     osmosisUpper ||
     osmosisLower ||
     boostUpper ||
@@ -257,10 +245,6 @@ function getMarketIncentivesData(
             swapFee: {
               upper: swapFeeUpper,
               lower: swapFeeLower,
-            },
-            superfluid: {
-              upper: superfluidUpper,
-              lower: superfluidLower,
             },
             osmosis: {
               upper: osmosisUpper,

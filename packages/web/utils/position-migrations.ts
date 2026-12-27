@@ -104,7 +104,7 @@ type MigrationIneligibilityReason =
   | "denomOrderFlipped"
   /** Destination price is further from the source than the tolerance allows. */
   | "priceDivergence"
-  /** Locked, superfluid-staked, or unbonding positions cannot be withdrawn. */
+  /** Unbonding positions cannot be withdrawn. */
   | "positionLocked"
   /**
    * A pool does not hold the USDC denom the migration is defined in terms of,
@@ -147,26 +147,13 @@ export const isMigrationRevalidationCurrent = (
   revalidation?.eligibility.isEligible === true &&
   revalidation.minAmountTolerance === expectedMinAmountTolerance;
 
-/**
- * Lock state as derived per position by the concentrated-liquidity queries.
- *
- * Read these three booleans rather than the collapsed `PositionStatus`:
- * `calcPositionStatus` resolves to a single value through a precedence chain,
- * so a full-range superfluid position reports only `"superfluidStaked"` and a
- * status check would silently depend on that ordering.
- */
+/** Lock state as derived per position by the concentrated-liquidity queries. */
 export interface PositionLockState {
   isUnbonding: boolean;
-  isSuperfluidStaked: boolean;
-  isSuperfluidUnstaking: boolean;
 }
 
-export const isPositionUnlocked = ({
-  isUnbonding,
-  isSuperfluidStaked,
-  isSuperfluidUnstaking,
-}: PositionLockState) =>
-  !isUnbonding && !isSuperfluidStaked && !isSuperfluidUnstaking;
+export const isPositionUnlocked = ({ isUnbonding }: PositionLockState) =>
+  !isUnbonding;
 
 /** Finds the enabled mapping for a source pool, if any. */
 export const findMigration = ({

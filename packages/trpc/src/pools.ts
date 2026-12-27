@@ -12,8 +12,6 @@ import {
   getPools,
   getSharePool,
   getSharePoolBondDurations,
-  getSuperfluidPoolApr,
-  getSuperfluidPoolIds,
   getUserPools,
   getUserSharePools,
   IncentivePoolFilterSchema,
@@ -128,15 +126,6 @@ export const poolsRouter = createTRPCRouter({
           },
           sort: sortInput,
         })
-    ),
-  getSuperfluidPoolIds: publicProcedure.query(({ ctx }) =>
-    getSuperfluidPoolIds(ctx)
-  ),
-  /** Superfluid staking APR of a pool; zero if the pool isn't superfluid. */
-  getSuperfluidPoolApr: publicProcedure
-    .input(z.object({ poolId: PoolIdValueSchema }))
-    .query(({ input: { poolId }, ctx }) =>
-      getSuperfluidPoolApr({ ...ctx, poolId })
     ),
   getPoolIncentives: publicProcedure
     .input(z.object({ poolId: PoolIdValueSchema }))

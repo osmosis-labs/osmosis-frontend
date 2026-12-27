@@ -3,7 +3,7 @@
  * @description Sweeps surplus tokens from the E2E test accounts back to the
  * topup holding account.
  *
- * The monitoring tests slowly convert USDC into other tokens (buy/sell
+ * The wallet tests slowly convert USDC into other tokens (buy/sell
  * asymmetry, failed sell legs), so wallets accumulate balances far above what
  * the tests need. This script is the inverse of topup-accounts.ts: for each
  * account/token requirement, when the balance exceeds

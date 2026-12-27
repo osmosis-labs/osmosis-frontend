@@ -1,5 +1,4 @@
 import {
-  calcOsmoSuperfluidEquivalent,
   getAverageStakingApr,
   getValidatorsWithInfos,
   queryDelegations,
@@ -90,18 +89,5 @@ export const stakingRouter = createTRPCRouter({
         // The chain errors when the user has not set any preferences, which
         // the UI treats the same as an empty list.
         .catch(() => [])
-    ),
-  getOsmoEquivalent: publicProcedure
-    .input(
-      z.object({
-        denom: z.string(),
-        amount: z.string(),
-      })
-    )
-    .query(async ({ input, ctx }) =>
-      calcOsmoSuperfluidEquivalent({
-        ...ctx,
-        ...input,
-      })
     ),
 });

@@ -15,7 +15,7 @@ import { useWallet } from "~/hooks/use-wallet";
  * `order.price` is quote per base in display units, so the USD price of the
  * base is that times the quote's USD price.
  */
-export function orderToChartPriceLine(
+function orderToChartPriceLine(
   order: MappedLimitOrder,
   quoteUsdPrice: Dec
 ): ChartPriceLine | undefined {

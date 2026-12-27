@@ -22,6 +22,7 @@ import { FunctionComponent, memo, useCallback, useMemo } from "react";
 
 import { SkeletonLoader } from "~/components/loaders/skeleton-loader";
 import { ChartButton } from "~/components/ui/button";
+import { inter } from "~/config/fonts";
 import { type PriceRange, useTranslation } from "~/hooks";
 import { theme } from "~/tailwind.config";
 import { compressZeros } from "~/utils/formatter";
@@ -111,7 +112,7 @@ function useYAxisTickLayout(domain: [number, number]) {
     if (typeof document !== "undefined") {
       const ctx = document.createElement("canvas").getContext("2d");
       if (ctx) {
-        ctx.font = "500 12px Inter, ui-sans-serif, system-ui";
+        ctx.font = `500 12px ${inter.style.fontFamily}`;
         widestPx = Math.max(...labels.map((l) => ctx.measureText(l).width));
       }
     }

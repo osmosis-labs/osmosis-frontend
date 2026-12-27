@@ -22,6 +22,7 @@ import {
   queryPortfolioAssets,
 } from "../../sidecar";
 import { getAsset, isHoldingValueUnknown } from "../assets";
+import { getAssetListIndex } from "../assets/asset-list-index";
 import { DEFAULT_VS_CURRENCY } from "../assets/config";
 
 export interface Allocation {
@@ -76,14 +77,12 @@ export function getUnpricedAssets(
   assetLists: AssetList[],
   category: Category
 ): UnpricedAsset[] {
-  const assetListAssets = assetLists.flatMap((list) => list.assets);
+  const assetListAssets = getAssetListIndex(assetLists).byMinimalDenom;
   return (category.account_coins_result ?? [])
     .filter((coin) => isUnpricedCoin(assetLists, coin))
     .map(({ coin }) => ({
       coinMinimalDenom: coin.denom,
-      symbol: assetListAssets.find(
-        (asset) => asset.coinMinimalDenom === coin.denom
-      )?.symbol,
+      symbol: assetListAssets.get(coin.denom)?.asset?.symbol,
     }));
 }
 
@@ -342,15 +341,13 @@ export function getHeldAssets(
   categories: Categories,
   assetLists: AssetList[]
 ): HeldAsset[] {
-  const assetListAssets = assetLists.flatMap((list) => list.assets);
+  const assetListAssets = getAssetListIndex(assetLists).byMinimalDenom;
 
   return (
     categories["total-assets"]?.account_coins_result?.map(
       ({ coin, cap_value }) => ({
         denom: coin.denom,
-        coinDenom: assetListAssets.find(
-          (asset) => asset.coinMinimalDenom === coin.denom
-        )?.symbol,
+        coinDenom: assetListAssets.get(coin.denom)?.asset?.symbol,
         amount: coin.amount,
         fiatValue: cap_value,
       })
@@ -548,13 +545,11 @@ export function checkAssetVariants(
   userBalanceDenoms: { denom: string; amount: string; fiatValue: string }[],
   assetLists: AssetList[]
 ): AssetVariant[] {
-  const assetListAssets = assetLists.flatMap((list) => list.assets);
+  const assetListAssets = getAssetListIndex(assetLists).byMinimalDenom;
 
   return userBalanceDenoms
     .map(({ denom, amount, fiatValue }) => {
-      const asset = assetListAssets.find(
-        (asset) => asset.coinMinimalDenom === denom
-      );
+      const asset = assetListAssets.get(denom)?.asset;
 
       // check if it's a variant
       if (

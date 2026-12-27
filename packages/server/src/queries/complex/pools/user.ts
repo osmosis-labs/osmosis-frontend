@@ -21,7 +21,6 @@ import { captureErrorAndReturn } from "../../../utils/error";
 import { getUserLocks } from "../osmosis/lockup";
 import { getPools } from "./index";
 import { getGammShareUnderlyingCoins, makeShareCoin } from "./share";
-import { getSuperfluidPoolIds } from "./superfluid";
 
 /** Gets info for all user pools of all types (excluding cosmwasm pools). */
 export async function getUserPools(params: {
@@ -31,28 +30,22 @@ export async function getUserPools(params: {
 }) {
   const { assetLists } = params;
 
-  const [accountPositions, poolIncentives, superfluidPoolIds] =
-    await Promise.all([
-      timeout(
-        () =>
-          queryAccountPositions(params)
-            .then(({ positions }) => positions)
-            .catch(() => [] as LiquidityPosition[]),
-        10_000, // 10 seconds
-        "queryCLPositions"
-      )().catch(() => [] as LiquidityPosition[]),
-      // Undefined when the APRs are unavailable, so they aren't shown as 0%.
-      timeout(
-        () => getCachedPoolIncentivesMap().catch(() => undefined),
-        10_000, // 10 seconds
-        "getCachedPoolIncentivesMap"
-      )().catch(() => undefined),
-      timeout(
-        () => getSuperfluidPoolIds(params).catch(() => [] as string[]),
-        10_000, // 10 seconds
-        "getSuperfluidPoolIds"
-      )().catch(() => [] as string[]),
-    ]);
+  const [accountPositions, poolIncentives] = await Promise.all([
+    timeout(
+      () =>
+        queryAccountPositions(params)
+          .then(({ positions }) => positions)
+          .catch(() => [] as LiquidityPosition[]),
+      10_000, // 10 seconds
+      "queryCLPositions"
+    )().catch(() => [] as LiquidityPosition[]),
+    // Undefined when the APRs are unavailable, so they aren't shown as 0%.
+    timeout(
+      () => getCachedPoolIncentivesMap().catch(() => undefined),
+      10_000, // 10 seconds
+      "getCachedPoolIncentivesMap"
+    )().catch(() => undefined),
+  ]);
 
   const { locked: lockedShares, poolIds } = await getUserShareRawCoins(params);
 
@@ -143,9 +136,6 @@ export async function getUserPools(params: {
         userValueUnknown:
           userValueUnknown ||
           Boolean(tvlUnknown && (type === "weighted" || type === "stable")),
-        isSuperfluid: superfluidPoolIds.some(
-          (superfluidPoolId) => superfluidPoolId === id
-        ),
         /** Note: if it's a share pool it is just locked shares value. */
         userValue,
       };

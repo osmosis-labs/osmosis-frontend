@@ -26,9 +26,9 @@ import {
   initialCreatePoolState,
 } from "./create-pool";
 
-export type { CreatePoolConfigOpts, CreatePoolType };
+export type { CreatePoolConfigOpts };
 
-export type CreatePoolAssetConfig = {
+type CreatePoolAssetConfig = {
   percentage?: string;
   scalingFactor?: number;
   amountConfig: {

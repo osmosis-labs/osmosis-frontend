@@ -3,12 +3,16 @@ import { defaultShouldDehydrateQuery, Query } from "@tanstack/react-query";
 /**
  * tRPC procedures whose results must never be persisted across sessions.
  */
-const PERSIST_EXCLUDED_KEYS = [
+const PERSIST_EXCLUDED_KEYS = new Set([
   "local.bridgeTransfer.getSupportedAssetsBalances",
+  "edge.assets.getAssetHistoricalPrice",
+  "edge.pools.getPairDepth",
+  "edge.orderbooks.getAllOrders",
+  "edge.orderbooks.getClaimableOrders",
   // Live trades: a restored page could predate an SQS restart.
   "local.trades.getTrades",
   "trades.olderPages",
-];
+]);
 
 /**
  * Version of the persisted cache. Bump it whenever the shape of persisted data
@@ -25,8 +29,10 @@ const PERSIST_EXCLUDED_KEYS = [
  * v8: `local.portfolio.getPortfolioAssets` gained `unpricedAssets`.
  * v9: `local.portfolio.getForcedMigrationHoldings` order rows gained
  * `unfilledOutput`.
+ * v10: superfluid fields removed from pool, bond duration, position and
+ * forced-migration holding results.
  */
-export const PERSIST_BUSTER = "v9";
+export const PERSIST_BUSTER = "v10";
 
 /**
  * Which queries the persisted cache keeps. Only successful queries: v5
@@ -41,8 +47,14 @@ export function shouldPersistQuery(query: Query): boolean {
   const [key] = query.queryKey as [string[] | string];
   // `useFeatureFlags` keeps its own validated cache and must refetch on load.
   if (key === "feature-flags") return false;
-  if (Array.isArray(key) && PERSIST_EXCLUDED_KEYS.includes(key.join("."))) {
-    return false;
+  if (Array.isArray(key)) {
+    const [scope, router] = key;
+    if (
+      scope === "local" &&
+      (router === "quoteRouter" || router === "orderbooks")
+    )
+      return false;
+    return !PERSIST_EXCLUDED_KEYS.has(key.join("."));
   }
   return true;
 }

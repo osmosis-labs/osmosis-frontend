@@ -440,7 +440,6 @@ it.each(["amino", "direct"] as const)(
           { tickSpacing: 100, currentSqrtPrice: new BigDec(0) },
           new Int(-108_000_000),
           new Int(342_000_000),
-          undefined,
           { currency: ion, amount: "10" },
           { currency: osmo, amount: "10" }
         ))

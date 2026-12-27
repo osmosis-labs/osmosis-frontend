@@ -37,19 +37,23 @@ const ExcludedExternalBoostPools: string[] =
 dayjs.extend(duration);
 dayjs.extend(relativeTime);
 
+/** "superfluid" is only accepted as a filter input: pages loaded before its
+ *  removal still send it. It is ignored, and can go after one release. */
 const allPoolIncentiveTypes = [
-  "superfluid",
   "osmosis",
   "boost",
   "none",
+  "superfluid",
 ] as const;
-export type PoolIncentiveType = (typeof allPoolIncentiveTypes)[number];
+export type PoolIncentiveType = Exclude<
+  (typeof allPoolIncentiveTypes)[number],
+  "superfluid"
+>;
 
 export type PoolIncentives = Partial<{
   aprBreakdown: Partial<{
     total: PoolDataRange<RatePretty | undefined>;
     swapFee: PoolDataRange<RatePretty | undefined>;
-    superfluid: PoolDataRange<RatePretty | undefined>;
     osmosis: PoolDataRange<RatePretty | undefined>;
     boost: PoolDataRange<RatePretty | undefined>;
   }>;
@@ -60,10 +64,6 @@ export const IncentivePoolFilterSchema = z.object({
   /** Only include pools of given incentive types. */
   incentiveTypes: z.array(z.enum(allPoolIncentiveTypes)).optional(),
 });
-
-export function getPoolIncentives(poolId: string) {
-  return getCachedPoolIncentivesMap().then((map) => map.get(poolId));
-}
 
 const incentivePoolsCache = new LRUCache<string, CacheEntry>({ max: 1 });
 /** Get a cached Map with pool IDs mapped to incentives for that pool. */
@@ -83,8 +83,6 @@ export function getCachedPoolIncentivesMap(): Promise<
         let totalLower = maybeMakeRatePretty(apr.total_apr.lower);
         const swapFeeUpper = maybeMakeRatePretty(apr.swap_fees.upper);
         const swapFeeLower = maybeMakeRatePretty(apr.swap_fees.lower);
-        const superfluidUpper = maybeMakeRatePretty(apr.superfluid.upper);
-        const superfluidLower = maybeMakeRatePretty(apr.superfluid.lower);
         const osmosisUpper = maybeMakeRatePretty(apr.osmosis.upper);
         const osmosisLower = maybeMakeRatePretty(apr.osmosis.lower);
         let boostUpper = maybeMakeRatePretty(apr.boost.upper);
@@ -110,27 +108,16 @@ export function getCachedPoolIncentivesMap(): Promise<
 
         // add list of incentives that are defined
         const incentiveTypes: PoolIncentiveType[] = [];
-        if (superfluidUpper && superfluidLower)
-          incentiveTypes.push("superfluid");
         if (osmosisUpper && osmosisLower) incentiveTypes.push("osmosis");
         // OSMO pool incentives ended when minting stopped, so boost must not depend on them.
         if (boostUpper && boostLower) incentiveTypes.push("boost");
-        if (
-          !superfluidUpper &&
-          !superfluidLower &&
-          !osmosisUpper &&
-          !osmosisLower &&
-          !boostUpper &&
-          !boostLower
-        )
+        if (!osmosisUpper && !osmosisLower && !boostUpper && !boostLower)
           incentiveTypes.push("none");
         const hasBreakdownData =
           totalUpper ||
           totalLower ||
           swapFeeUpper ||
           swapFeeLower ||
-          superfluidUpper ||
-          superfluidLower ||
           osmosisUpper ||
           osmosisLower ||
           boostUpper ||
@@ -146,10 +133,6 @@ export function getCachedPoolIncentivesMap(): Promise<
                 swapFee: {
                   upper: swapFeeUpper,
                   lower: swapFeeLower,
-                },
-                superfluid: {
-                  upper: superfluidUpper,
-                  lower: superfluidLower,
                 },
                 osmosis: {
                   upper: osmosisUpper,

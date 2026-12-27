@@ -1,7 +1,7 @@
 import { DeepReadonly } from "utility-types";
 
 import { Dec } from "./decimal";
-import { IntPretty, IntPrettyOptions } from "./int-pretty";
+import { IntPretty, IntPrettyOptions, makeIntPretty } from "./int-pretty";
 
 export type RatePrettyOptions = {
   separator: string;
@@ -23,14 +23,11 @@ export class RatePretty {
   constructor(
     protected amount: Dec | { toDec(): Dec } | number | string | bigint
   ) {
-    this.intPretty = new IntPretty(amount);
-
-    this.intPretty = this.intPretty
-      .maxDecimals(3)
-      .shrink(false)
-      .trim(true)
-      .locale(true)
-      .inequalitySymbol(true);
+    this.intPretty = makeIntPretty(amount, {
+      maxDecimals: 3,
+      trim: true,
+      inequalitySymbol: true,
+    });
   }
 
   get options(): DeepReadonly<
@@ -157,7 +154,8 @@ export class RatePretty {
   }
 
   clone(): RatePretty {
-    const pretty = new RatePretty(this.amount);
+    const pretty: RatePretty = Object.create(RatePretty.prototype);
+    pretty.amount = this.amount;
     pretty._options = {
       ...this._options,
     };

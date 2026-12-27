@@ -9,6 +9,8 @@ import {
   isValidDecimalString,
 } from "@osmosis-labs/unit";
 
+import { scaledDec } from "./scaled-dec";
+
 // These helpers used to be defined here and are part of this package's public
 // surface; they now live in unit and are re-exported unchanged.
 export {
@@ -30,9 +32,11 @@ export class BigDec {
     "238954404268933865125126537965647370348186772435315621289825771761405069515984212194479937258429577313733767604974644713064293001386859963477865690977385256586189347544846179894960090613343571873484581297429015320656710070604819135113469266235546964237890007694823296373534385169983015617629084799101278271338071223315759934627648900036785340415"
   );
 
-  protected static readonly precisionMultipliers: {
-    [key: string]: bigint | undefined;
-  } = {};
+  protected static readonly precisionMultipliers: readonly bigint[] =
+    Array.from({ length: BigDec.precision + 1 }, (_, i) =>
+      pow(BigInt(10), BigInt(BigDec.precision - i))
+    );
+
   protected static calcPrecisionMultiplier(prec: number): bigint {
     if (prec < 0) {
       throw new Error("Invalid prec");
@@ -40,14 +44,8 @@ export class BigDec {
     if (prec > BigDec.precision) {
       throw new Error("Too much precision");
     }
-    if (BigDec.precisionMultipliers[prec.toString()]) {
-      return BigDec.precisionMultipliers[prec.toString()]!;
-    }
-
-    const zerosToAdd = BigDec.precision - prec;
-    const multiplier = pow(BigInt(10), BigInt(zerosToAdd));
-    BigDec.precisionMultipliers[prec.toString()] = multiplier;
-    return multiplier;
+    if (!Number.isInteger(prec)) throw new RangeError("Invalid prec");
+    return BigDec.precisionMultipliers[prec];
   }
 
   protected static reduceDecimalsFromString(str: string): {
@@ -92,7 +90,8 @@ export class BigDec {
     }
 
     if (value instanceof Dec) {
-      value = value.toString();
+      prec = Dec.precision;
+      value = scaledDec(value);
     }
 
     if (typeof value === "string") {
@@ -121,7 +120,7 @@ export class BigDec {
       }
       this.int = BigInt(value);
     } else if (value instanceof Int) {
-      this.int = BigInt(value.toString());
+      this.int = value.toBigNumber();
     } else {
       this.int = BigInt(value);
     }
@@ -154,7 +153,10 @@ export class BigDec {
   }
 
   public toDec(): Dec {
-    return new Dec(this.toString());
+    return new Dec(
+      this.int / BigDec.calcPrecisionMultiplier(Dec.precision),
+      Dec.precision
+    );
   }
 
   /**

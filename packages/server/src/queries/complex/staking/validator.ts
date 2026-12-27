@@ -4,10 +4,22 @@ import { LRUCache } from "lru-cache";
 
 import { queryValidators } from "../../../queries/cosmos";
 import { queryValidatorThumbnail } from "../../../queries/keybase";
-import { DEFAULT_LRU_OPTIONS } from "../../../utils/cache";
+import { LARGE_LRU_OPTIONS } from "../../../utils/cache";
 import { cached, type CacheEntry } from "../../../utils/cached";
 
-const validatorsCache = new LRUCache<string, CacheEntry>(DEFAULT_LRU_OPTIONS);
+const validatorsCache = new LRUCache<string, CacheEntry>(LARGE_LRU_OPTIONS);
+
+const thumbnails = new LRUCache<string, CacheEntry>(LARGE_LRU_OPTIONS);
+type Validators = Awaited<ReturnType<typeof getValidators>>;
+const indexes = new WeakMap<Validators, Map<string, Validators[number]>>();
+function lookup(validators: Validators, address: string) {
+  let index = indexes.get(validators);
+  if (!index) {
+    index = new Map(validators.map((v) => [v.operator_address, v]));
+    indexes.set(validators, index);
+  }
+  return index.get(address);
+}
 
 export async function getValidators({
   chainList,
@@ -38,43 +50,31 @@ export async function getValidatorInfo({
     key: `validator-${validatorBech32Address}`,
     ttl: 1000 * 30, // 30 seconds
     getFreshValue: async () => {
-      let jailed = false;
-      let inactive = false;
-      let validators = await getValidators({
+      const bonded = await getValidators({
         chainList,
         status: BondStatus.Bonded,
       });
-      let validator = validators.find(
-        (validator) => validator.operator_address === validatorBech32Address
-      );
-
+      let validator = lookup(bonded, validatorBech32Address);
+      const inactive = !validator;
       if (!validator) {
-        validators = await getValidators({
+        const unbonded = await getValidators({
           chainList,
           status: BondStatus.Unbonded,
         });
-        validator = validators.find(
-          (validator) => validator.operator_address === validatorBech32Address
-        );
-        inactive = true;
-        if (validator?.jailed) jailed = true;
+        validator = lookup(unbonded, validatorBech32Address);
       }
-
-      let thumbnail: string | undefined;
-      if (validator) {
-        const validator = validators.find(
-          (val) => val.operator_address === validatorBech32Address
-        );
-
-        if (!validator) {
-          thumbnail = "";
-        } else if (!validator.description.identity) {
-          thumbnail = "";
-        } else {
-          const identity = validator.description.identity;
-          thumbnail = await queryValidatorThumbnail({ identity });
-        }
-      }
+      const jailed = inactive && validator?.jailed;
+      const identity = validator?.description.identity;
+      const thumbnail = identity
+        ? await cached({
+            cache: thumbnails,
+            key: identity,
+            ttl: 24 * 60 * 60 * 1000,
+            getFreshValue: () => queryValidatorThumbnail({ identity }),
+          }).catch(() => "")
+        : validator
+          ? ""
+          : undefined;
 
       const commissionRateRaw = validator?.commission.commission_rates.rate;
 

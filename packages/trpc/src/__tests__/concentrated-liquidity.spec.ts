@@ -55,19 +55,19 @@ describe("compareUserPositionsByStatusThenValue", () => {
     ]);
   });
 
-  it("buckets unbonding and superfluid statuses with unknowns (not ranked here)", () => {
+  it("buckets the unbonding status with unknowns (not ranked here)", () => {
     const positions = [
       pos("p-unbonding", "unbonding", 100),
       pos("p-in", "inRange", 0),
-      pos("p-superfluid", "superfluidStaked", 100),
+      pos("p-unknown", undefined, 100),
     ];
     const sorted = [...positions].sort(compareUserPositionsByStatusThenValue);
     // inRange has a known order (2), the others fall to UNKNOWN_STATUS_ORDER (99);
     // tiebreaker on id within the unknown bucket.
     expect(sorted.map((p) => p.id)).toEqual([
       "p-in",
-      "p-superfluid",
       "p-unbonding",
+      "p-unknown",
     ]);
   });
 

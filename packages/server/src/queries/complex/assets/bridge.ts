@@ -4,6 +4,8 @@ import {
   MinimalAsset,
 } from "@osmosis-labs/types";
 
+import { getAssetListIndex } from "./asset-list-index";
+
 /** A bridgeable asset. */
 export type BridgeAsset = {
   transferMethods: AssetListAsset["transferMethods"];
@@ -17,9 +19,9 @@ export function getBridgeAsset<TAsset extends MinimalAsset>(
   assetLists: AssetList[],
   asset: TAsset
 ): TAsset & BridgeAsset {
-  const assetListAsset = assetLists
-    .flatMap(({ assets }) => assets)
-    .find((a) => a.coinMinimalDenom === asset.coinMinimalDenom);
+  const assetListAsset = getAssetListIndex(assetLists).byMinimalDenom.get(
+    asset.coinMinimalDenom
+  )?.asset;
 
   if (!assetListAsset)
     throw new Error("Bridge asset not found in asset list: " + asset.coinDenom);

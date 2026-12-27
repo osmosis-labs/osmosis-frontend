@@ -37,9 +37,6 @@ type Pool = RouterOutputs["edge"]["pools"]["getPools"]["items"][number];
 export type PoolType = Pool["type"];
 /** UI doesn't support cosmwasm pools as first class so exclude it from list of filter options. */
 export type PoolTypeFilter = Exclude<Pool["type"], "cosmwasm">;
-export type PoolIncentiveFilter = NonNullable<
-  NonNullable<Pool["incentives"]>["incentiveTypes"]
->[number];
 
 /** Pool types supported by the add liquidity modal. The modal has no
  *  cosmwasm support, so cosmwasm pools get no quick action; their liquidity
@@ -73,17 +70,8 @@ export const marketIncentivePoolsSortKeys = [
 type MarketIncentivePoolsSortKey =
   (typeof marketIncentivePoolsSortKeys)[number];
 
-export const incentiveTypes: PoolIncentiveFilter[] = [
-  "superfluid",
-  "osmosis",
-  "boost",
-  "none",
-];
-
 export interface PoolsTableFilters {
   searchQuery: string | null;
-  /** Optional. When omitted, all incentive types are included (no filtering). */
-  poolIncentivesFilter?: PoolIncentiveFilter[];
   poolTypesFilter: PoolTypeFilter[];
   denoms?: string[];
 }
@@ -120,7 +108,6 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
       poolTypesFilter: poolFilterTypes.filter(
         (type) => type !== "cosmwasm-transmuter"
       ),
-      poolIncentivesFilter: incentiveTypes,
       denoms: [],
     },
     sortParams = {
@@ -210,7 +197,6 @@ export const PoolsTable = (props: PropsWithChildren<PoolsTableProps>) => {
         ),
         "cosmwasm",
       ],
-      incentiveTypes: filters.poolIncentivesFilter ?? incentiveTypes,
       sort: sortKey
         ? {
             keyPath: sortKey,
@@ -746,10 +732,7 @@ const AprBreakdownCell: PoolCellComponent = ({
     aprBreakdown.boost?.upper || aprBreakdown.osmosis?.upper
   );
 
-  const disabled =
-    !available &&
-    !Boolean(aprBreakdown.superfluid?.upper) &&
-    Boolean(aprBreakdown.swapFee?.upper);
+  const disabled = !available && Boolean(aprBreakdown.swapFee?.upper);
 
   return (
     <Tooltip

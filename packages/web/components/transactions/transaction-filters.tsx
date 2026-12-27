@@ -14,7 +14,7 @@ import { Breakpoint, useTranslation, useWindowSize } from "~/hooks";
 import { DataFilter } from "~/hooks/data/data-filter";
 import { HistoryTransaction } from "~/hooks/use-transaction-history";
 
-export const TRANSACTION_KINDS = ["swap", "deposit", "withdraw"] as const;
+const TRANSACTION_KINDS = ["swap", "deposit", "withdraw"] as const;
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
 
 /** Whether every kind is selected (a URL can repeat kinds, so not by length). */
@@ -76,7 +76,7 @@ const MIN_ADDRESS_TERM_LENGTH = 3;
  *   characters; a shortened `0xc8E4...A487` must match at both ends)
  * - `0x` alone matches transfers to or from an EVM address
  */
-export function filterTransactions(
+function filterTransactions(
   transactions: HistoryTransaction[],
   { kinds, query }: { kinds: readonly TransactionKind[]; query: string | null }
 ): HistoryTransaction[] {

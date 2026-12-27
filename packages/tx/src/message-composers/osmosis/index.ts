@@ -6,5 +6,4 @@ export * from "./incentives";
 export * from "./lockup";
 export * from "./poolmanager";
 export * from "./stableswap";
-export * from "./superfluid";
 export * from "./valsetpref";

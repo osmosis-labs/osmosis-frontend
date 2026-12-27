@@ -7,6 +7,6 @@ export * from "./dec-utils";
 export * from "./decimal";
 export * from "./etc";
 export * from "./int";
-export * from "./int-pretty";
+export { IntPretty, type IntPrettyOptions } from "./int-pretty";
 export * from "./price-pretty";
 export * from "./rate-pretty";

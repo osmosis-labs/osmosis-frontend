@@ -3,7 +3,6 @@ import Link from "next/link";
 import { FunctionComponent, useMemo } from "react";
 
 import {
-  incentiveTypes,
   poolFilterTypes,
   PoolsTabelSortParams,
   PoolsTable,
@@ -22,7 +21,6 @@ const defaultFilters: PoolsTableFilters = {
   poolTypesFilter: poolFilterTypes.filter(
     (type) => type !== "cosmwasm-transmuter"
   ),
-  poolIncentivesFilter: incentiveTypes,
 };
 
 const sortParams: PoolsTabelSortParams = {

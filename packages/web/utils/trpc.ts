@@ -69,9 +69,10 @@ export const api = createTRPCNext<AppRouter>({
                 return item ?? null;
               },
               setItem: (key, value) => storage.set(key, value),
-              removeItem: (key) => storage.set(key, undefined),
+              removeItem: (key) => storage.set(key, null),
             }
           : undefined,
+      throttleTime: 5_000,
       serialize: (client) => superjson.stringify(client),
       deserialize: (cachedString) => superjson.parse(cachedString),
     });

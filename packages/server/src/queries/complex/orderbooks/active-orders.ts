@@ -1,7 +1,6 @@
 import { tickToPrice } from "@osmosis-labs/math";
 import { AssetList, Chain } from "@osmosis-labs/types";
 import { Dec, Int } from "@osmosis-labs/unit";
-import { getAssetFromAssetList } from "@osmosis-labs/utils";
 import dayjs from "dayjs";
 import { LRUCache } from "lru-cache";
 
@@ -9,6 +8,10 @@ import { DEFAULT_LRU_OPTIONS } from "../../../utils/cache";
 import { cached, type CacheEntry } from "../../../utils/cached";
 import { LimitOrder, queryOrderbookActiveOrders } from "../../osmosis";
 import { queryActiveOrdersSQS } from "../../sidecar/orderbooks";
+import {
+  getAssetListIndex,
+  getOrderbookAsset,
+} from "../assets/asset-list-index";
 import {
   getOrderbookTickState,
   getOrderbookTickUnrealizedCancels,
@@ -35,6 +38,7 @@ export function getOrderbookActiveOrdersSQS({
       queryActiveOrdersSQS({
         userOsmoAddress,
       }).then(async ({ orders }) => {
+        const index = getAssetListIndex(assetList);
         const mappedOrders: MappedLimitOrder[] = orders.map((o) => {
           return {
             ...o,
@@ -44,14 +48,8 @@ export function getOrderbookActiveOrdersSQS({
             percentClaimed: new Dec(o.percentClaimed),
             totalFilled: parseInt(o.totalFilled),
             percentFilled: new Dec(o.percentFilled),
-            quoteAsset: getAssetFromAssetList({
-              coinMinimalDenom: o.quote_asset.symbol,
-              assetLists: assetList,
-            }),
-            baseAsset: getAssetFromAssetList({
-              coinMinimalDenom: o.base_asset.symbol,
-              assetLists: assetList,
-            }),
+            quoteAsset: getOrderbookAsset(index, o.quote_asset.symbol),
+            baseAsset: getOrderbookAsset(index, o.base_asset.symbol),
             output: new Dec(o.output),
           };
         });
@@ -70,8 +68,8 @@ export function getOrderbookActiveOrders({
   orderbookAddress: string;
   userOsmoAddress: string;
   chainList: Chain[];
-  baseAsset: ReturnType<typeof getAssetFromAssetList>;
-  quoteAsset: ReturnType<typeof getAssetFromAssetList>;
+  baseAsset: ReturnType<typeof getOrderbookAsset>;
+  quoteAsset: ReturnType<typeof getOrderbookAsset>;
 }) {
   return cached({
     cache: activeOrdersCache,
@@ -110,8 +108,8 @@ async function getTickInfoAndTransformOrders(
   orderbookAddress: string,
   orders: LimitOrder[],
   chainList: Chain[],
-  quoteAsset: ReturnType<typeof getAssetFromAssetList>,
-  baseAsset: ReturnType<typeof getAssetFromAssetList>
+  quoteAsset: ReturnType<typeof getOrderbookAsset>,
+  baseAsset: ReturnType<typeof getOrderbookAsset>
 ): Promise<MappedLimitOrder[]> {
   if (orders.length === 0) return [];
 
@@ -130,16 +128,11 @@ async function getTickInfoAndTransformOrders(
     }),
   ]);
 
-  const fullTickState = tickStates.map(({ tick_id, tick_state }) => ({
-    tickId: tick_id,
-    tickState: tick_state,
-    unrealizedCancels: unrealizedTickCancels.find((c) => c.tick_id === tick_id),
-  }));
-
+  const cancels = new Map(unrealizedTickCancels.map((c) => [c.tick_id, c]));
+  const states = new Map(tickStates.map((t) => [t.tick_id, t.tick_state]));
   return orders.map((o) => {
-    const { tickState, unrealizedCancels } = fullTickState.find(
-      ({ tickId }) => tickId === o.tick_id
-    ) ?? { tickState: undefined, unrealizedCancels: undefined };
+    const tickState = states.get(o.tick_id);
+    const unrealizedCancels = tickState && cancels.get(o.tick_id);
 
     const quantity = parseInt(o.quantity);
     const placedQuantity = parseInt(o.placed_quantity);
