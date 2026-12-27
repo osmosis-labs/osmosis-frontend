@@ -11,6 +11,7 @@ const PERSIST_EXCLUDED_KEYS = new Set([
   "edge.orderbooks.getClaimableOrders",
   // Live trades: a restored page could predate an SQS restart.
   "local.trades.getTrades",
+  "local.trades.getTradesAggregates",
   "trades.olderPages",
 ]);
 

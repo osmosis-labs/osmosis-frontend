@@ -1194,10 +1194,7 @@
     "ariaViewOn": "مشاهده در {name}",
     "collapse": "سقوط - فروپاشی",
     "info": {
-      "title": "اطلاعات",
-      "show": "نمایش دهید",
-      "collapse": "سقوط - فروپاشی",
-      "moreStats": "آمار بیشتر"
+      "title": "اطلاعات"
     },
     "chart": {
       "xHour": "{h} H",
@@ -1225,6 +1222,28 @@
       "of": "of {denom}",
       "viewBackingHistory": "مشاهده تاریخچه پشتوانه"
     }
+  },
+  "tradesAggregates": {
+    "title": "Trading activity",
+    "window24h": "24h",
+    "window7d": "7d",
+    "since": "Since {time}",
+    "stat": {
+      "totalVolume": "total volume",
+      "pricedVolume": "priced volume",
+      "volume": "Volume",
+      "trades": "Trades",
+      "wallets": "Wallets"
+    },
+    "side": {
+      "buy": "Buy",
+      "sell": "Sell"
+    },
+    "filter": {
+      "activeWallet": "Trades by {wallet}",
+      "clear": "Clear filter"
+    },
+    "empty": "No trading activity yet"
   },
   "tradesStream": {
     "title": "Recent trades",
