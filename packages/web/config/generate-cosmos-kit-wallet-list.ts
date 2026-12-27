@@ -6,7 +6,6 @@ import { Wallet as DefaultWallet } from "@cosmos-kit/core";
 import { keplrExtensionInfo } from "@cosmos-kit/keplr-extension";
 import { keplrMobileInfo } from "@cosmos-kit/keplr-mobile";
 import { OkxwalletExtensionInfo as okxWalletExtensionInfo } from "@cosmos-kit/okxwallet-extension";
-import { stationExtensionInfo } from "@cosmos-kit/station-extension";
 import { trustExtensionInfo } from "@cosmos-kit/trust-extension";
 import { xdefiExtensionInfo } from "@cosmos-kit/xdefi-extension";
 import { isFunction } from "@osmosis-labs/utils";
@@ -28,7 +27,6 @@ const CosmosKitWalletList: Wallet[] = [
   okxWalletExtensionInfo,
   trustExtensionInfo,
   xdefiExtensionInfo,
-  stationExtensionInfo,
   cdcwalletExtensionInfo,
 ];
 

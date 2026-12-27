@@ -17,5 +17,4 @@ export const walletInstallers: Record<
   "okxwallet-extension": browserOnly,
   "cdcwallet-extension": browserOnly,
   "xdefi-extension": browserOnly,
-  "station-extension": browserOnly,
 };

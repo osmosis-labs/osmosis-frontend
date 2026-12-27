@@ -22,8 +22,4 @@ export const walletInstallers = {
     ),
   "xdefi-extension": () =>
     import("@cosmos-kit/xdefi-extension").then((m) => m.XDEFIExtensionWallet),
-  "station-extension": () =>
-    import("@cosmos-kit/station-extension").then(
-      (m) => m.StationExtensionWallet
-    ),
 };
