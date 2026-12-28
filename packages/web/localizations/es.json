@@ -453,6 +453,13 @@
       "startButton": "Comience a operar con 1 clic",
       "editSessionButton": "Guardar cambios",
       "endingSession": "Finalizando sesión",
+      "otherSessions": {
+        "title": "Otras sesiones activas ({count})",
+        "description": "Siguen activas en tu cuenta, pero este navegador no tiene sus claves. Esto ocurre si desconectaste tu billetera, borraste los datos del sitio o las iniciaste en otro dispositivo.",
+        "endsIn": "Termina en {time}",
+        "spentToday": "{spent} de {limit} gastado hoy",
+        "endButton": "Finalizar sesión"
+      },
       "feeToDisable": "Tarifa para desactivar el comercio con 1 clic:",
       "spendLimitScreen": {
         "spendLimitDescription": "Opere sin límites con activos confiables (50 principales por capitalización de mercado).",

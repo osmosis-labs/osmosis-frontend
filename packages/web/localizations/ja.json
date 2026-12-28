@@ -453,6 +453,13 @@
       "startButton": "1-Click取引を開始する",
       "editSessionButton": "変更内容を保存",
       "endingSession": "セッションの終了",
+      "otherSessions": {
+        "title": "他の有効なセッション ({count})",
+        "description": "アカウントではまだ有効ですが、このブラウザにはそのキーがありません。ウォレットの接続を解除した、サイトデータを消去した、または別のデバイスで開始した場合に発生します。",
+        "endsIn": "残り {time}",
+        "spentToday": "本日 {limit} 中 {spent} 使用済み",
+        "endButton": "セッションを終了"
+      },
       "feeToDisable": "1-Click 取引を無効にする料金:",
       "spendLimitScreen": {
         "spendLimitDescription": "信頼できる資産（時価総額上位 50 位）を制限なく取引します。",

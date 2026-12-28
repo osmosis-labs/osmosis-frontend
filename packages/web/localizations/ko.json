@@ -453,6 +453,13 @@
       "startButton": "1-클릭 거래 시작",
       "editSessionButton": "변경 사항을 저장하다",
       "endingSession": "세션 종료",
+      "otherSessions": {
+        "title": "다른 활성 세션 ({count})",
+        "description": "계정에서 아직 활성 상태이지만 이 브라우저에는 해당 키가 없습니다. 지갑 연결을 해제했거나, 사이트 데이터를 삭제했거나, 다른 기기에서 시작한 경우 발생합니다.",
+        "endsIn": "{time} 후 종료",
+        "spentToday": "오늘 {limit} 중 {spent} 사용",
+        "endButton": "세션 종료"
+      },
       "feeToDisable": "1-클릭 거래 비활성화 수수료:",
       "spendLimitScreen": {
         "spendLimitDescription": "신뢰할 수 있는 자산(시가총액 기준 상위 50위)에 대해 제한 없이 거래하세요.",

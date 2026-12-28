@@ -453,6 +453,13 @@
       "startButton": "Start 1-Click Trading",
       "editSessionButton": "Save changes",
       "endingSession": "Ending session",
+      "otherSessions": {
+        "title": "Other active sessions ({count})",
+        "description": "Still active on your account, but this browser doesn't have their keys. This happens if you disconnected your wallet, cleared site data, or started them on another device.",
+        "endsIn": "Ends in {time}",
+        "spentToday": "{spent} of {limit} spent today",
+        "endButton": "End session"
+      },
       "feeToDisable": "Fee to disable 1-Click Trading:",
       "spendLimitScreen": {
         "spendLimitDescription": "Trade without limits on trusted assets (top 50 by market cap).",

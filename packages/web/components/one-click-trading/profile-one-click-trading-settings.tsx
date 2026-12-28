@@ -1,9 +1,21 @@
+import { DEFAULT_VS_CURRENCY } from "@osmosis-labs/server";
+import { Dec, DecUtils, PricePretty } from "@osmosis-labs/unit";
+import dayjs from "dayjs";
+import { useMemo } from "react";
+
 import { displayErrorRemovingSessionToast } from "~/components/alert/one-click-trading-toasts";
 import { isRejectedTxErrorMessage } from "~/components/alert/prettify";
-import { OneClickTradingSettings } from "~/components/one-click-trading/one-click-trading-settings";
+import {
+  OneClickTradingSettings,
+  OrphanedOneClickTradingSession,
+} from "~/components/one-click-trading/one-click-trading-settings";
 import { useOneClickTradingParams, useOneClickTradingSession } from "~/hooks";
 import { useCreateOneClickTradingSession } from "~/hooks/mutations/one-click-trading";
-import { useRemoveOneClickTradingSession } from "~/hooks/mutations/one-click-trading/use-remove-one-click-trading-session";
+import { getOrphanedOneClickTradingSessions } from "~/hooks/mutations/one-click-trading/use-create-one-click-trading-session";
+import {
+  useRemoveOneClickTradingSession,
+  useRemoveOrphanedOneClickTradingSessions,
+} from "~/hooks/mutations/one-click-trading/use-remove-one-click-trading-session";
 import { useWallet } from "~/hooks/use-wallet";
 import { api } from "~/utils/trpc";
 
@@ -35,6 +47,51 @@ export const ProfileOneClickTradingSettings = ({
     }
   );
 
+  /**
+   * With no usable session in this browser, look for live 1CT sessions on the
+   * account that this browser can't use (site data cleared, another device),
+   * so the user can end them.
+   */
+  const shouldFetchOrphanedSessions = !!address && !isOneClickTradingEnabled;
+  const { data: accountAuthenticators } =
+    api.local.oneClickTrading.getAuthenticators.useQuery(
+      { userOsmoAddress: address ?? "" },
+      {
+        enabled: shouldFetchOrphanedSessions,
+        staleTime: 15_000,
+        retry: false,
+      }
+    );
+  const orphanedSessions = useMemo(() => {
+    if (!shouldFetchOrphanedSessions || !accountAuthenticators) return [];
+    return getOrphanedOneClickTradingSessions({
+      authenticators: accountAuthenticators.authenticators,
+      currentPublicKey: oneClickTradingInfo?.publicKey,
+      nowUnixSeconds: dayjs().unix(),
+    }).live;
+  }, [
+    accountAuthenticators,
+    oneClickTradingInfo?.publicKey,
+    shouldFetchOrphanedSessions,
+  ]);
+  const orphanedSessionsSpent = api.useQueries((t) =>
+    orphanedSessions.map(({ id }) =>
+      t.local.oneClickTrading.getAmountSpent(
+        { userOsmoAddress: address ?? "", authenticatorId: id },
+        { enabled: !!address, staleTime: 15_000, retry: false }
+      )
+    )
+  );
+  const removeOrphanedSessions = useRemoveOrphanedOneClickTradingSessions({
+    queryOptions: {
+      onError: (e) => {
+        if (!isRejectedTxErrorMessage({ message: (e as Error)?.message })) {
+          displayErrorRemovingSessionToast();
+        }
+      },
+    },
+  });
+
   const create1CTSession = useCreateOneClickTradingSession({
     queryOptions: {
       onSuccess: () => {
@@ -54,6 +111,23 @@ export const ProfileOneClickTradingSettings = ({
     defaultIsOneClickEnabled: isOneClickTradingEnabled ? true : false,
   });
 
+  const orphanedSessionRows: OrphanedOneClickTradingSession[] = orphanedSessions
+    .map(({ id, endUnix, limit }, index) => ({
+      id,
+      endUnix,
+      spendLimit:
+        limit !== undefined && spendLimitTokenDecimals !== undefined
+          ? new PricePretty(
+              DEFAULT_VS_CURRENCY,
+              new Dec(limit).quo(
+                DecUtils.getTenExponentN(spendLimitTokenDecimals)
+              )
+            )
+          : undefined,
+      amountSpent: orphanedSessionsSpent[index]?.data?.amountSpent,
+    }))
+    .sort((a, b) => a.endUnix - b.endUnix);
+
   return (
     <OneClickTradingSettings
       transaction1CTParams={transaction1CTParams}
@@ -64,7 +138,11 @@ export const ProfileOneClickTradingSettings = ({
           ? isLoadingSessionAuthenticator
           : false)
       }
-      isSendingTx={create1CTSession.isPending}
+      // Ending another session is a tx too: block Start until it lands, so the
+      // create tx is built from the updated authenticator list.
+      isSendingTx={
+        create1CTSession.isPending || removeOrphanedSessions.isPending
+      }
       onStartTrading={() => {
         create1CTSession.mutate(
           {
@@ -124,6 +202,15 @@ export const ProfileOneClickTradingSettings = ({
         );
       }}
       isEndingSession={removeSession.isPending}
+      orphanedSessions={orphanedSessionRows}
+      onEndOrphanedSession={(id) =>
+        removeOrphanedSessions.mutate({ authenticatorIds: [id] })
+      }
+      endingOrphanedSessionId={
+        removeOrphanedSessions.isPending
+          ? removeOrphanedSessions.variables?.authenticatorIds[0]
+          : undefined
+      }
     />
   );
 };
