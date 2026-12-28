@@ -44,6 +44,22 @@ const textEncoder = new TextEncoder();
 /** How long after its end a 1CT session is removed when creating a new one. */
 const EXPIRED_SESSION_REMOVAL_GRACE_SECONDS = 60 * 60;
 
+/** Messages a 1-Click Trading session may sign. */
+const ONE_CLICK_TRADING_MESSAGES: AvailableOneClickTradingMessages[] = [
+  "/osmosis.poolmanager.v1beta1.MsgSwapExactAmountIn",
+  "/osmosis.poolmanager.v1beta1.MsgSplitRouteSwapExactAmountIn",
+  "/osmosis.poolmanager.v1beta1.MsgSwapExactAmountOut",
+  "/osmosis.poolmanager.v1beta1.MsgSplitRouteSwapExactAmountOut",
+  "/osmosis.concentratedliquidity.v1beta1.MsgWithdrawPosition",
+  "/osmosis.valsetpref.v1beta1.MsgSetValidatorSetPreference",
+];
+
+/**
+ * Whether an authenticator has the shape this app creates for 1-Click Trading:
+ * a key, the spend-limit contract with a daily reset, and message filters for
+ * 1CT messages only (earlier app versions allowed a subset of today's list).
+ * Other permissions built on the same contract are left alone.
+ */
 function isAuthenticatorOneClickTradingSession({
   authenticator,
 }: {
@@ -57,12 +73,18 @@ function isAuthenticatorOneClickTradingSession({
     authenticator.subAuthenticators.some(
       (sub) =>
         sub.type === "CosmwasmAuthenticatorV1" &&
-        sub.contract === SPEND_LIMIT_CONTRACT_ADDRESS
+        sub.contract === SPEND_LIMIT_CONTRACT_ADDRESS &&
+        sub.params?.reset_period === "day"
     ) &&
     authenticator.subAuthenticators.some(
       (sub) =>
         sub.type === "AnyOf" &&
-        sub.subAuthenticators.every((sub) => sub.type === "MessageFilter")
+        sub.subAuthenticators.length > 0 &&
+        sub.subAuthenticators.every(
+          (sub) =>
+            sub.type === "MessageFilter" &&
+            (ONE_CLICK_TRADING_MESSAGES as string[]).includes(sub["@type"])
+        )
     )
   );
 }
@@ -384,6 +406,11 @@ export async function makeCreate1CTSessionMessage({
       "Failed to fetch account public key and authenticators."
     );
   }
+  // This tx changes the list, so don't let the profile reuse it from cache.
+  await apiUtils.local.oneClickTrading.getAuthenticators.invalidate(
+    { userOsmoAddress },
+    { refetchType: "none" }
+  );
 
   const key = PrivKeySecp256k1.generateRandomKey();
   const allowedAmount = transaction1CTParams.spendLimit
@@ -391,14 +418,7 @@ export async function makeCreate1CTSessionMessage({
     .mul(DecUtils.getTenExponentN(spendLimitTokenDecimals))
     .truncate()
     .toString();
-  const allowedMessages: AvailableOneClickTradingMessages[] = [
-    "/osmosis.poolmanager.v1beta1.MsgSwapExactAmountIn",
-    "/osmosis.poolmanager.v1beta1.MsgSplitRouteSwapExactAmountIn",
-    "/osmosis.poolmanager.v1beta1.MsgSwapExactAmountOut",
-    "/osmosis.poolmanager.v1beta1.MsgSplitRouteSwapExactAmountOut",
-    "/osmosis.concentratedliquidity.v1beta1.MsgWithdrawPosition",
-    "/osmosis.valsetpref.v1beta1.MsgSetValidatorSetPreference",
-  ];
+  const allowedMessages = ONE_CLICK_TRADING_MESSAGES;
 
   let sessionPeriod: OneClickTradingTimeLimit;
   switch (transaction1CTParams.sessionPeriod.end) {
@@ -455,7 +475,9 @@ export async function makeCreate1CTSessionMessage({
   ]);
 
   // The account holds at most 15 authenticators. If it would still be full,
-  // remove the oldest remaining 1CT session to make room for the new one.
+  // remove the oldest remaining 1CT session to make room for the new one, as
+  // before: this exception can end a live session, or one whose end can't be
+  // read, without asking.
   if (authenticators.length - authenticatorIdsToRemove.size >= 15) {
     const oldestSessionId = authenticators
       .filter(

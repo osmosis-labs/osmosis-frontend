@@ -41,6 +41,14 @@ export async function onEnd1CTSession({
 }
 
 /**
+ * How long a stored session must have existed before its absence from the
+ * authenticator list counts as ended elsewhere. A REST node that is behind
+ * can omit a session created after its latest block; nodes trail by seconds,
+ * not minutes.
+ */
+const REST_LAG_MARGIN_SECONDS = 10 * 60;
+
+/**
  * Whether a failed remove tx failed because the session is already gone, for
  * example ended from another browser. Checked against a fresh authenticator
  * list, because the chain's "does not exist" error doesn't reach the client
@@ -146,8 +154,10 @@ export const useRemoveOrphanedOneClickTradingSessions = ({
       }
 
       // REST nodes can trail the RPC node that confirmed this tx, so refetching
-      // now can bring the ended session back. Drop it from the cache and let the
-      // next mount or focus refetch the list.
+      // now can bring the ended session back. Cancel a refetch already in
+      // flight (returning from the wallet popup triggers one), drop the ended
+      // ids from the cache and let the next mount or focus refetch the list.
+      await authenticatorsQuery.cancel({ userOsmoAddress });
       authenticatorsQuery.setData(
         { userOsmoAddress },
         (previous) =>
@@ -212,7 +222,15 @@ export const useRemoveOneClickTradingSession = ({
       } catch (error) {
         // Ended from another browser: clear the local session too, or this
         // browser keeps showing 1-Click Trading as on and can't turn it off.
+        // Only a session older than the REST lag margin counts, so a node that
+        // is behind can't make a live session look ended and lose its key.
+        const storedSession = await walletApi.getOneClickTradingInfo();
+        const startedLongAgo =
+          storedSession?.authenticatorId === authenticatorId &&
+          Date.now() / 1000 - storedSession.sessionStartedAtUnix >
+            REST_LAG_MARGIN_SECONDS;
         if (
+          !startedLongAgo ||
           !(await isSessionAlreadyEnded({
             error,
             authenticatorId,
