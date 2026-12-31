@@ -102,9 +102,14 @@ try {
     chainId
   );
   await cli("collect-gentxs");
+  // Note: `osmosisd start` rewrites config.toml defaults on disk after CometBFT
+  // has parsed these values, so the throwaway chain still boots with them.
   const configPath = join(chainHome, "config/config.toml");
   const config = (await readFile(configPath, "utf8"))
-    .replace(/timeout_commit = ".*"/, 'timeout_commit = "500ms"')
+    .replace(/timeout_commit = ".*"/, 'timeout_commit = "100ms"')
+    .replace(/timeout_propose = ".*"/, 'timeout_propose = "300ms"')
+    .replace(/timeout_prevote = ".*"/, 'timeout_prevote = "100ms"')
+    .replace(/timeout_precommit = ".*"/, 'timeout_precommit = "100ms"')
     .replace(/^seeds = ".*"/m, 'seeds = ""')
     .replace(/^persistent_peers = ".*"/m, 'persistent_peers = ""')
     .replace(/^pprof_laddr = ".*"/m, 'pprof_laddr = ""');

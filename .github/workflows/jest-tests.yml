@@ -16,6 +16,10 @@ permissions:
 jobs:
   test-web:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -40,6 +44,7 @@ jobs:
         run: corepack yarn install --immutable
 
       - name: Cache workspace packages build
+        id: cache-packages
         uses: actions/cache@v5
         with:
           path: |
@@ -47,8 +52,21 @@ jobs:
             packages/*/tsconfig.tsbuildinfo
           key: ${{ runner.OS }}-packages-build-${{ hashFiles('packages/*/src/**', 'packages/*/package.json', 'packages/*/tsconfig.json', 'tsconfig.json', 'tsconfig.packages.json', 'yarn.lock') }}
 
-      - name: Run web tests
-        run: corepack yarn build:packages && corepack yarn workspace @osmosis-labs/web test
+      - name: Cache Jest transform cache
+        uses: actions/cache@v5
+        with:
+          path: packages/web/.jest-cache
+          key: ${{ runner.OS }}-jest-web-${{ matrix.shard }}-${{ hashFiles('yarn.lock', 'packages/web/jest.config.js', 'jest.swc.js') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.OS }}-jest-web-${{ matrix.shard }}-${{ hashFiles('yarn.lock', 'packages/web/jest.config.js', 'jest.swc.js') }}-
+            ${{ runner.OS }}-jest-web-${{ matrix.shard }}-
+
+      - name: Build workspace packages
+        if: steps.cache-packages.outputs.cache-hit != 'true'
+        run: corepack yarn build:packages
+
+      - name: Run web tests (shard ${{ matrix.shard }}/2)
+        run: corepack yarn workspace @osmosis-labs/web test --shard=${{ matrix.shard }}/2 --cacheDirectory .jest-cache
         # web's test script runs generate, which queries the GitHub API for the
         # latest assetlists commit; the token avoids the shared unauthenticated rate limit.
         env:
@@ -81,6 +99,7 @@ jobs:
         run: corepack yarn install --immutable
 
       - name: Cache workspace packages build
+        id: cache-packages
         uses: actions/cache@v5
         with:
           path: |
@@ -88,22 +107,33 @@ jobs:
             packages/*/tsconfig.tsbuildinfo
           key: ${{ runner.OS }}-packages-build-${{ hashFiles('packages/*/src/**', 'packages/*/package.json', 'packages/*/tsconfig.json', 'tsconfig.json', 'tsconfig.packages.json', 'yarn.lock') }}
 
+      - name: Build workspace packages
+        if: steps.cache-packages.outputs.cache-hit != 'true'
+        run: corepack yarn build:packages
+
       - name: Run workspace package tests
-        run: corepack yarn test:packages
+        run: corepack yarn workspaces foreach -A -p -i --exclude osmosis-frontend --exclude @osmosis-labs/web --exclude app-osmosis-e2e run test
 
   # Signs real transactions in amino and direct mode against a throwaway
   # single-validator chain started on the runner (swaps, pool joins and exits,
   # concentrated liquidity, 1-click trading authenticators, endpoint failover).
+  # Runs amino and direct in parallel shards so each mode gets its own isolated
+  # chain and cuts critical-path wall time in half.
   # No real funds; see packages/web/__tests_wallet_local__.
   wallet-local-chain:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [amino, direct]
     env:
       # Must match expectedVersion in scripts/run-wallet-local-chain.mjs.
       OSMOSISD_VERSION: 32.0.0
       # sha256 of the release's osmosisd-<version>-linux-amd64, pinned so a
       # replaced release asset fails the job instead of running.
       OSMOSISD_SHA256: 32ccbba9b04b4704dfb195eea77ad7e3db5e31f4edbc45a58850d25342e18b22
+      WALLET_LOCAL_CHAIN_MODE: ${{ matrix.mode }}
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -128,6 +158,7 @@ jobs:
         run: corepack yarn install --immutable
 
       - name: Cache workspace packages build
+        id: cache-packages
         uses: actions/cache@v5
         with:
           path: |
@@ -157,6 +188,7 @@ jobs:
           echo "OSMOSISD_BINARY=$bin" >> "$GITHUB_ENV"
 
       - name: Build workspace packages
+        if: steps.cache-packages.outputs.cache-hit != 'true'
         run: corepack yarn build:packages
 
       - name: Generate web config
@@ -165,5 +197,5 @@ jobs:
           GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SKIP_ASSET_IMAGES: "true"
 
-      - name: Run local-chain wallet tests
+      - name: Run local-chain wallet tests (${{ matrix.mode }})
         run: corepack yarn workspace @osmosis-labs/web test:wallet-local-chain

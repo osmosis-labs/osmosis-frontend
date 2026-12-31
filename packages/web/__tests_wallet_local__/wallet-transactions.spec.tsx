@@ -220,7 +220,20 @@ const poolIdFrom = (tx: DeliverTxResponse) => {
   return value;
 };
 
-it.each(["amino", "direct"] as const)(
+const allModes = ["amino", "direct"] as const;
+const selectedMode = process.env.WALLET_LOCAL_CHAIN_MODE;
+if (
+  selectedMode !== undefined &&
+  selectedMode !== "amino" &&
+  selectedMode !== "direct"
+) {
+  throw new Error(
+    `Invalid WALLET_LOCAL_CHAIN_MODE "${selectedMode}" (expected "amino" or "direct")`
+  );
+}
+const modes = selectedMode ? ([selectedMode] as const) : allModes;
+
+it.each(modes)(
   "estimates, signs and includes %s swaps and liquidity operations through useWallet",
   async (mode) => {
     const signer = await (
