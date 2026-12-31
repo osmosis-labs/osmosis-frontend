@@ -17,6 +17,7 @@ jobs:
   test:
     name: Server E2E
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -64,7 +65,7 @@ jobs:
             echo "SQS Server URL: https://sqs.osmosis.zone"
             NEXT_PUBLIC_SIDECAR_BASE_URL="https://sqs.osmosis.zone" \
             NEXT_PUBLIC_TIMESERIES_DATA_URL="https://data.app.osmosis.zone" \
-              corepack yarn workspace @osmosis-labs/server test:e2e
+              corepack yarn workspace @osmosis-labs/trpc test:e2e
           ) > "$log_dir/production.log" 2>&1 &
           prod_pid=$!
 
@@ -74,7 +75,7 @@ jobs:
               echo "SQS Server URL: https://sqs.stage.osmosis.zone"
               NEXT_PUBLIC_SIDECAR_BASE_URL="https://sqs.stage.osmosis.zone" \
               NEXT_PUBLIC_TIMESERIES_DATA_URL="https://data.app.osmosis.zone" \
-                corepack yarn workspace @osmosis-labs/server test:e2e
+                corepack yarn workspace @osmosis-labs/trpc test:e2e
             ) > "$log_dir/staging.log" 2>&1 &
             stage_pid=$!
           fi
