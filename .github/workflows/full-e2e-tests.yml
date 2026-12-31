@@ -78,7 +78,7 @@ jobs:
           path: |
             node_modules
             packages/e2e/node_modules
-          key: ${{ runner.os }}-24.x-e2e-${{ hashFiles('yarn.lock', 'package.json', 'packages/e2e/package.json') }}
+          key: ${{ runner.os }}-24.x-e2e-${{ hashFiles('yarn.lock', '.yarnrc.yml', '.yarn-*.cjs', 'package.json', 'packages/e2e/package.json') }}
       - name: Install E2E dependencies
         if: steps.cache-e2e-deps.outputs.cache-hit != 'true'
         run: yarn workspaces focus app-osmosis-e2e
@@ -142,7 +142,7 @@ jobs:
           path: |
             node_modules
             packages/e2e/node_modules
-          key: ${{ runner.os }}-24.x-e2e-${{ hashFiles('yarn.lock', 'package.json', 'packages/e2e/package.json') }}
+          key: ${{ runner.os }}-24.x-e2e-${{ hashFiles('yarn.lock', '.yarnrc.yml', '.yarn-*.cjs', 'package.json', 'packages/e2e/package.json') }}
       - name: Install E2E dependencies
         if: steps.cache-e2e-deps.outputs.cache-hit != 'true'
         run: yarn workspaces focus app-osmosis-e2e
