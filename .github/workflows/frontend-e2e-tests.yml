@@ -26,7 +26,7 @@ permissions:
 jobs:
   prepare:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.fork == false
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     outputs:
       run: ${{ steps.resolve.outputs.run }}
       draft: ${{ steps.resolve.outputs.draft }}
@@ -47,7 +47,7 @@ jobs:
   resolve-deployment:
     needs: prepare
     if: needs.prepare.outputs.run == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 50
     permissions:
       actions: read
@@ -75,7 +75,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-${{ needs.prepare.outputs.branch }}-check-balances
       cancel-in-progress: true
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     permissions:
       actions: write
       contents: read
@@ -237,7 +237,7 @@ jobs:
       cancel-in-progress: true
     timeout-minutes: 15
     needs: [prepare, resolve-deployment]
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -361,7 +361,7 @@ jobs:
     # ranged from 5m31s to 9m17s, leaving 43 seconds under a 10 minute cap.
     timeout-minutes: 15
     needs: [prepare, resolve-deployment]
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -421,7 +421,7 @@ jobs:
         preview-smoke-tests,
         preview-pools-and-select-pair-tests,
       ]
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - name: Check every suite passed
         env:

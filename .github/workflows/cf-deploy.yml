@@ -93,7 +93,7 @@ jobs:
       matrix:
         target: ${{ fromJSON(github.event_name != 'pull_request' && github.ref_name == 'stage' && '["stage","testnet"]' || '["default"]') }}
     continue-on-error: ${{ matrix.target == 'testnet' }}
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 45
     environment:
       name: ${{ matrix.target == 'testnet' && 'cloudflare-testnet' || github.event_name == 'pull_request' && 'cloudflare-preview' || github.ref_name == 'master' && 'cloudflare-production' || 'cloudflare-stage' }}
@@ -373,7 +373,7 @@ jobs:
       github.event_name == 'pull_request'
       && github.event.action == 'closed'
       && github.event.pull_request.head.repo.fork == false
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - name: Delete pages Preview

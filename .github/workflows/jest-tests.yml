@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   test-web:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -56,7 +56,7 @@ jobs:
           SKIP_ASSET_IMAGES: "true"
 
   test-packages:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -96,7 +96,7 @@ jobs:
   # concentrated liquidity, 1-click trading authenticators, endpoint failover).
   # No real funds; see packages/web/__tests_wallet_local__.
   wallet-local-chain:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     timeout-minutes: 20
     env:
       # Must match expectedVersion in scripts/run-wallet-local-chain.mjs.

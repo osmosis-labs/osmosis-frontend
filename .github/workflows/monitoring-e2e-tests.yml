@@ -7,7 +7,7 @@ on:
 
 jobs:
   setup-matrix:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
@@ -18,7 +18,7 @@ jobs:
   server-e2e-tests:
     name: ${{ matrix.env }}-server-tests
     needs: setup-matrix
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     strategy:
       fail-fast: false
       matrix: ${{fromJson(needs.setup-matrix.outputs.matrix)}}
@@ -77,7 +77,7 @@ jobs:
           echo "✅ Metrics sent to Datadog successfully"
 
   delete-deployments:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     if: always()
     needs: [server-e2e-tests]
     steps:

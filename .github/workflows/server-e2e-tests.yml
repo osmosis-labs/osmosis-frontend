@@ -16,7 +16,7 @@ permissions:
 jobs:
   test:
     name: Server E2E
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6

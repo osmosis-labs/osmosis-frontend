@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -46,7 +46,7 @@ jobs:
   # Unused files, exports and dependencies across all workspaces (config: knip.jsonc).
   # Config hints fail too, so stale ignores and entries get pruned instead of piling up.
   knip:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -87,7 +87,7 @@ jobs:
         run: corepack yarn knip --no-progress --treat-config-hints-as-errors
 
   typecheck-web:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
