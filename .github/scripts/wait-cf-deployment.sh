@@ -4,10 +4,13 @@
 set -euo pipefail
 : "${REPO:?}" "${SHA:?}" "${EVENT:?}" "${GITHUB_OUTPUT:?}"
 
-for _ in $(seq 1 270); do
-  run=$(gh api "repos/$REPO/actions/workflows/cf-deploy.yml/runs" --method GET \
+for _ in $(seq 1 450); do
+  if ! run=$(gh api "repos/$REPO/actions/workflows/cf-deploy.yml/runs" --method GET \
     -f head_sha="$SHA" -f event="$EVENT" -f per_page=1 \
-    --jq '.workflow_runs[0] // empty | [.id, .status, .conclusion] | @tsv')
+    --jq '.workflow_runs[0] // empty | [.id, .status, .conclusion] | @tsv'); then
+    sleep 5
+    continue
+  fi
   read -r run_id status conclusion <<< "$run"
   if [ "$status" = "completed" ]; then
     if [ "$conclusion" != "success" ]; then
@@ -23,7 +26,7 @@ for _ in $(seq 1 270); do
     echo "Cloudflare deployment for $SHA: $url" | tee -a "$GITHUB_STEP_SUMMARY"
     exit 0
   fi
-  sleep 10
+  sleep 5
 done
 
 echo "Timed out waiting for the Cloudflare deployment of $SHA."

@@ -71,8 +71,26 @@ jobs:
         with:
           package-manager-cache: false
           node-version: 24.x
-      - name: Install Playwright
-        run: yarn workspaces focus app-osmosis-e2e && npx playwright install chromium
+      - name: Cache E2E dependencies
+        id: cache-e2e-deps
+        uses: actions/cache@v5
+        with:
+          path: |
+            node_modules
+            packages/e2e/node_modules
+          key: ${{ runner.os }}-24.x-e2e-${{ hashFiles('yarn.lock', '.yarnrc.yml', '.yarn-*.cjs', 'package.json', 'packages/e2e/package.json') }}
+      - name: Install E2E dependencies
+        if: steps.cache-e2e-deps.outputs.cache-hit != 'true'
+        run: yarn workspaces focus app-osmosis-e2e
+      - name: Cache Playwright browser
+        id: cache-playwright
+        uses: actions/cache@v5
+        with:
+          path: ~/Library/Caches/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('yarn.lock', 'packages/e2e/package.json') }}
+      - name: Install Playwright Chromium
+        if: steps.cache-playwright.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
       - name: Cancel leftover open orders
         continue-on-error: true
         env:
@@ -117,14 +135,32 @@ jobs:
         with:
           package-manager-cache: false
           node-version: 24.x
-      - name: Install Playwright
-        run: yarn workspaces focus app-osmosis-e2e && npx playwright install chromium
+      - name: Cache E2E dependencies
+        id: cache-e2e-deps
+        uses: actions/cache@v5
+        with:
+          path: |
+            node_modules
+            packages/e2e/node_modules
+          key: ${{ runner.os }}-24.x-e2e-${{ hashFiles('yarn.lock', '.yarnrc.yml', '.yarn-*.cjs', 'package.json', 'packages/e2e/package.json') }}
+      - name: Install E2E dependencies
+        if: steps.cache-e2e-deps.outputs.cache-hit != 'true'
+        run: yarn workspaces focus app-osmosis-e2e
+      - name: Cache Playwright browser
+        id: cache-playwright
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('yarn.lock', 'packages/e2e/package.json') }}
+      - name: Install Playwright Chromium
+        if: steps.cache-playwright.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
       - name: Run pools and pair selection tests
         working-directory: packages/e2e
         env:
           BASE_URL: https://stage.osmosis.zone
           E2E_FULL: "true"
-        run: npx playwright test pools select trade-quote-select --workers 2
+        run: npx playwright test pools select trade-quote-select --workers 3
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v6
