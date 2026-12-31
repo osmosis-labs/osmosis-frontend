@@ -126,17 +126,20 @@ jobs:
             ${{ runner.OS }}-web-typecheck-${{ hashFiles('yarn.lock', 'packages/web/tsconfig*.json', 'tsconfig.json') }}-
             ${{ runner.OS }}-web-typecheck-
 
-      # Web and knip both resolve workspace packages through their build/ output.
+      # Web and knip both resolve workspace packages through their build/ output
+      # (package main). Without it knip cannot link cross-workspace imports and
+      # silently under-reports.
       - name: Build workspace packages
         if: steps.cache-packages.outputs.cache-hit != 'true'
         run: corepack yarn build:packages
 
-      # Run knip (unused files/exports/deps) in parallel with generate + incremental typecheck.
-      # knip honors .gitignore (ignoring config/generated, .next, and *.tsbuildinfo).
+      # Run knip (unused files/exports/deps) in parallel with generate + incremental
+      # typecheck (replaces the type check skipped by `next build` and also covers
+      # test files). knip honors .gitignore (ignoring config/generated, .next, and
+      # *.tsbuildinfo).
       - name: Type check web and run knip in parallel
         env:
-          GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SKIP_ASSET_IMAGES: "true"
+          GEN_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           log_dir=$(mktemp -d)
           trap 'rm -rf "$log_dir"' EXIT
@@ -152,7 +155,8 @@ jobs:
             corepack yarn knip --no-progress --treat-config-hints-as-errors
 
           start "Generate web config & incremental typecheck" bash -euo pipefail -c '
-            corepack yarn workspace @osmosis-labs/web generate
+            GITHUB_API_TOKEN="$GEN_GITHUB_API_TOKEN" SKIP_ASSET_IMAGES="true" \
+              corepack yarn workspace @osmosis-labs/web generate
             corepack yarn workspace @osmosis-labs/web exec next typegen
             corepack yarn workspace @osmosis-labs/web exec tsc --noEmit --incremental --tsBuildInfoFile tsconfig.typecheck.tsbuildinfo -p tsconfig.typecheck.json
           '
