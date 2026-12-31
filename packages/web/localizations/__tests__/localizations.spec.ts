@@ -30,15 +30,19 @@ describe("Localization JSON files", () => {
   });
 
   it("should have all keys be found somewhere in tsx source files", async () => {
-    const files = (await glob("**/*.ts?(x)")).filter(
-      (relativePath) =>
-        !relativePath.includes("node_modules") &&
-        !relativePath.includes(".d.") &&
-        !relativePath.includes("dist") &&
-        !relativePath.includes("build") &&
-        !relativePath.includes(".next") &&
-        !relativePath.includes("__tests__")
-    );
+    const files = (
+      await glob("**/*.ts?(x)", {
+        ignore: [
+          "**/node_modules/**",
+          "**/.next/**",
+          "**/.open-next/**",
+          "**/.wrangler/**",
+          "**/dist/**",
+          "**/build/**",
+          "**/__tests__/**",
+        ],
+      })
+    ).filter((relativePath) => !relativePath.includes(".d."));
 
     // get all file contents
     const fileContents: string[] = [];
