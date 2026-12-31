@@ -6,22 +6,9 @@ on:
     - cron: "*/15 * * * *"
 
 jobs:
-  setup-matrix:
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.set-matrix.outputs.matrix }}
-    steps:
-      - id: set-matrix
-        run: |
-          echo "matrix={\"include\":[{ \"server-url\":\"https://sqs.osmosis.zone\", \"env\": \"production\", \"timeseries-url\":\"https://data.app.osmosis.zone\"}, { \"server-url\":\"https://sqs.stage.osmosis.zone\", \"env\": \"staging\", \"timeseries-url\":\"https://data.app.osmosis.zone\"}]}" >> "$GITHUB_OUTPUT"
-
   server-e2e-tests:
-    name: ${{ matrix.env }}-server-tests
-    needs: setup-matrix
+    name: Server E2E (production + staging)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{fromJson(needs.setup-matrix.outputs.matrix)}}
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v6
@@ -45,15 +32,57 @@ jobs:
         if: steps.cache-deps.outputs.cache-hit != 'true'
         run: corepack yarn install --immutable
 
-      - name: Echo Current Server URL
-        run: echo "SQS Server URL:${{ matrix.server-url }}"
+      - name: Cache workspace packages build
+        id: cache-packages
+        uses: actions/cache@v5
+        with:
+          path: |
+            packages/*/build
+            packages/*/tsconfig.tsbuildinfo
+          key: ${{ runner.OS }}-packages-build-${{ hashFiles('packages/*/src/**', 'packages/*/package.json', 'packages/*/tsconfig.json', 'tsconfig.json', 'tsconfig.packages.json', 'yarn.lock') }}
 
-      - name: Run Tests
+      - name: Build workspace packages
+        if: steps.cache-packages.outputs.cache-hit != 'true'
+        run: corepack yarn build:packages
+
+      - name: Run production and staging server E2E tests in parallel
         id: tests
-        run: corepack yarn build:packages && corepack yarn workspaces foreach -A -p -i --include @osmosis-labs/server run test:e2e
-        env:
-          NEXT_PUBLIC_SIDECAR_BASE_URL: ${{ matrix.server-url }}
-          NEXT_PUBLIC_TIMESERIES_DATA_URL: ${{ matrix.timeseries-url }}
+        run: |
+          log_dir=$(mktemp -d)
+          trap 'rm -rf "$log_dir"' EXIT
+
+          (
+            echo "SQS Server URL: https://sqs.osmosis.zone"
+            NEXT_PUBLIC_SIDECAR_BASE_URL="https://sqs.osmosis.zone" \
+            NEXT_PUBLIC_TIMESERIES_DATA_URL="https://data.app.osmosis.zone" \
+              corepack yarn workspace @osmosis-labs/server test:e2e
+          ) > "$log_dir/production.log" 2>&1 &
+          prod_pid=$!
+
+          (
+            echo "SQS Server URL: https://sqs.stage.osmosis.zone"
+            NEXT_PUBLIC_SIDECAR_BASE_URL="https://sqs.stage.osmosis.zone" \
+            NEXT_PUBLIC_TIMESERIES_DATA_URL="https://data.app.osmosis.zone" \
+              corepack yarn workspace @osmosis-labs/server test:e2e
+          ) > "$log_dir/staging.log" 2>&1 &
+          stage_pid=$!
+
+          prod_status=0
+          wait "$prod_pid" || prod_status=$?
+          echo "::group::production server E2E (exit $prod_status)"
+          cat "$log_dir/production.log"
+          echo "::endgroup::"
+
+          stage_status=0
+          wait "$stage_pid" || stage_status=$?
+          echo "::group::staging server E2E (exit $stage_status)"
+          cat "$log_dir/staging.log"
+          echo "::endgroup::"
+
+          if [ "$prod_status" -ne 0 ] || [ "$stage_status" -ne 0 ]; then
+            echo "::error::Server E2E failed (production=$prod_status, staging=$stage_status)"
+            exit 1
+          fi
 
       - name: Verify Datadog CI Installation
         if: failure() && github.run_attempt == 1
